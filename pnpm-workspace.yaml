@@ -12,7 +12,7 @@ allowBuilds:
 catalogMode: strict
 
 catalog:
-  "@axe-core/playwright": 4.14.0
+  "@axe-core/playwright": 4.14.1
   "@ai-sdk/anthropic": 4.0.102
   "@ai-sdk/cerebras": 3.0.90
   "@ai-sdk/cohere": 4.0.81
