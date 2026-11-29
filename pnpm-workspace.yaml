@@ -44,7 +44,7 @@ catalog:
   "@tailwindcss/postcss": 4.3.5
   "@types/node": 24.19.2
   "@types/pg": 8.23.1
-  "@types/react": 19.3.0
+  "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@vitest/coverage-v8": 5.1.1
   ai: 7.0.169
