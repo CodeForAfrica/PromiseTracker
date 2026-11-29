@@ -27,7 +27,7 @@ catalog:
   "@ai-sdk/perplexity": 5.0.31
   "@ai-sdk/togetherai": 3.0.91
   "@ai-sdk/xai": 5.0.43
-  "@aws-sdk/client-s3": 3.1169.0
+  "@aws-sdk/client-s3": 3.1178.0
   "@biomejs/biome": 2.6.8
   "@biomejs/js-api": 6.1.0
   "@biomejs/wasm-nodejs": 2.6.8
