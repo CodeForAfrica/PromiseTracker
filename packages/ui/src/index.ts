@@ -43,8 +43,7 @@ export {
   shortDate,
   shortPartialDate,
 } from './format'
-export type { UpdateContext } from './forms'
-export { SubscribeForm, UpdateForm } from './forms'
+export { SubscribeForm } from './forms'
 export { ClaimHistoryView, historyPath } from './history'
 export type { FocusPerson, FocusPlace } from './home'
 export {
@@ -150,3 +149,5 @@ export { kindOf } from './submissionKind'
 export { ArrowLink, Dots, Kicker, SectionLabel, Tag } from './Text'
 export type { SubjectCountry } from './TopicView'
 export { figuresOf, sumFigures, TopicView } from './TopicView'
+export type { UpdateContext } from './UpdateForm'
+export { UpdateForm } from './UpdateForm'
