@@ -99,9 +99,9 @@ test('a county has its own page, with the seats that answer for it', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: 'Nairobi County' })).toBeVisible()
   const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
   await expect(breadcrumb.getByRole('link', { name: full.en })).toBeVisible()
-  const seats = page.getByRole('region', { name: 'Who answers for this place' })
+  const seats = page.getByRole('region', { name: 'Who represents you here' })
   for (const office of ['Governor', 'Senator', 'Woman Representative']) {
-    await expect(seats.getByText(office, { exact: true })).toBeVisible()
+    await expect(seats.getByText(office, { exact: true }).first()).toBeVisible()
   }
   await expectAccessible(page)
 })
@@ -135,6 +135,8 @@ test('a right-to-left language lays out without breaking', async ({ page }) => {
   )
   expect(overflow).toBeLessThanOrEqual(0)
   // The logo starts the line, which is on the right in Arabic, with the language switch after it.
+  // On a phone the languages are in the menu, so this is checked on a wider screen.
+  await page.setViewportSize({ width: 1024, height: 844 })
   const logo = await page.getByRole('link', { name: 'PromiseTracker home' }).boundingBox()
   const languages = await page.getByRole('navigation', { name: 'Language' }).boundingBox()
   expect(logo?.x ?? 0).toBeGreaterThan(languages?.x ?? Number.POSITIVE_INFINITY)
@@ -149,14 +151,15 @@ test('a seat leads to its holder today, and a former holder keeps an archived pa
   await page.goto(`/en/${full.code}/nairobi-county/governor`)
   await expect(page).toHaveURL(new RegExp(`/en/${full.code}/e/achieng-wekesa$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Achieng Wekesa' })).toBeVisible()
-  await expect(page.getByText('Governor, Nairobi County').first()).toBeVisible()
+  await expect(page.getByText('In office', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Nairobi County' }).first()).toBeVisible()
   await expectAccessible(page)
 
   await page.goto(`/en/${full.code}/e/baraka-njoroge`)
-  await expect(page.getByText('Former office holder')).toBeVisible()
-  const closing = page.getByRole('region', { name: 'How the term closed' })
+  await expect(page.getByText('Archived record')).toBeVisible()
+  const closing = page.getByRole('region', { name: 'Closing summary' })
   await expect(closing).toContainText('Two of five housing pledges were met.')
-  await closing.getByRole('link', { name: 'Achieng Wekesa' }).click()
+  await page.getByRole('link', { name: 'Who holds this seat now →' }).click()
   await expect(page).toHaveURL(/\/e\/achieng-wekesa$/)
 })
 
@@ -173,7 +176,7 @@ test('an area with one seat leads to its holder, and a national seat to its own'
 test('a county page names who holds each seat', async ({ page }) => {
   const { full } = seed()
   await page.goto(`/en/${full.code}/nairobi-county`)
-  const seats = page.getByRole('region', { name: 'Who answers for this place' })
+  const seats = page.getByRole('region', { name: 'Who represents you here' })
   for (const name of ['Achieng Wekesa', 'Halima Yusuf', 'Wanjiru Kamau']) {
     await expect(seats.getByRole('link', { name: new RegExp(name) })).toBeVisible()
   }
@@ -182,17 +185,16 @@ test('a county page names who holds each seat', async ({ page }) => {
 test('the country page shows the officials, and those who held office before', async ({ page }) => {
   const { full } = seed()
   await page.goto(`/en/${full.code}`)
-  await expect(page.getByRole('region', { name: 'Who is delivering' })).toContainText(
-    'Amani Otieno',
-  )
-  await expect(page.getByRole('region', { name: 'Officials' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Past administrations' })).toContainText(
-    'Baraka Njoroge',
-  )
+  // Officials with claims lead the page below the threshold; the rest are in Who is delivering.
+  await expect(page.getByRole('main')).toContainText('Amani Otieno')
+  const delivering = page.getByRole('region', { name: 'Who is delivering' })
+  await expect(delivering).toContainText('Baraka Njoroge')
+  await expect(delivering).toContainText('Past administration')
+  await expect(delivering.getByRole('link', { name: /^All \d+ officials →$/ })).toBeVisible()
   await expectAccessible(page)
   // The English-only country has no office holders, so its page has none of these sections.
   await page.goto(`/en/${seed().englishOnly.code}`)
-  await expect(page.getByRole('region', { name: 'Officials' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Who is delivering' })).toHaveCount(0)
 })
 
 test('the officials list filters by office, and keeps the filter in the address', async ({
@@ -200,15 +202,21 @@ test('the officials list filters by office, and keeps the filter in the address'
 }) => {
   const { full } = seed()
   await page.goto(`/en/${full.code}/officials`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Officials' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Officials we are tracking' }),
+  ).toBeVisible()
   await expectAccessible(page)
-  await page.getByLabel('Office', { exact: true }).selectOption('governor')
-  await page.getByRole('button', { name: 'Show' }).click()
+  await page.getByRole('main').getByRole('combobox').first().selectOption('governor')
   await expect(page).toHaveURL(/office=governor/)
-  const list = page.getByRole('main').getByRole('list').last()
-  await expect(list.getByRole('link')).toHaveCount(2)
-  await expect(list).toContainText('Achieng Wekesa')
-  await expect(list).toContainText('Zawadi Mutua')
+  const table = page.getByRole('table')
+  // The header row, then one row for each governor.
+  await expect(table.getByRole('row')).toHaveCount(3)
+  await expect(table).toContainText('Achieng Wekesa')
+  await expect(table).toContainText('Zawadi Mutua')
+  await expect(page.getByRole('button', { name: 'Remove filter Governor' })).toBeVisible()
+  // A shared address opens filtered, before any script runs.
+  await page.reload()
+  await expect(page.getByRole('table').getByRole('row')).toHaveCount(3)
 })
 
 test('seat addresses answer with a real redirect, not a page', async ({ request }) => {
@@ -232,7 +240,7 @@ test('a claim page shows the claim, who made it, when it is due and its rating',
   await expect(page.getByText('Unstarted', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('We will build five thousand homes in Kibra.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Achieng Wekesa' })).toBeVisible()
-  await expect(page.getByText('2027', { exact: true })).toBeVisible()
+  await expect(page.getByText('2027', { exact: true }).first()).toBeVisible()
   // How it was checked, credited to PromiseTracker, never to a person (section 13).
   const checked = page.getByRole('region', { name: 'How it was checked' })
   await expect(checked).toContainText('Verified by PromiseTracker on')
@@ -245,18 +253,21 @@ test('an actor page lists their claims, the key claim and their record so far', 
 }) => {
   const { full } = seed()
   await page.goto(`/en/${full.code}/e/achieng-wekesa`)
-  await expect(page.getByRole('region', { name: 'Key claim' })).toContainText(
-    'Her flagship housing pledge.',
-  )
-  await expect(page.getByRole('region', { name: 'Record so far' })).toContainText('2 of 2')
-  const claims = page.getByRole('region', { name: 'Claims' })
+  await expect(
+    page.getByRole('region', { name: 'Key promise · chosen by an editor' }),
+  ).toContainText('Her flagship housing pledge.')
+  // Two claims are below the threshold, so the record is counts, never a percentage.
+  const record = page.getByRole('region', { name: 'Record so far' })
+  await expect(record).toContainText('n=2')
+  await expect(record).toContainText('Too few for a proportion')
+  await expect(record).not.toContainText('%')
+  const claims = page.getByRole('region', { name: 'Promise list' })
   await expect(claims.getByRole('link')).toHaveCount(2)
   await expectAccessible(page)
 
+  // The list filters in the browser.
   await claims.getByLabel('Topic').selectOption('housing')
-  await claims.getByRole('button', { name: 'Show' }).click()
-  await expect(page).toHaveURL(/topic=housing/)
-  await expect(page.getByRole('region', { name: 'Claims' }).getByRole('link')).toHaveCount(1)
+  await expect(claims.getByRole('link')).toHaveCount(1)
 })
 
 test('a claim page shows how the rating changed, the evidence and a citation', async ({
@@ -265,14 +276,15 @@ test('a claim page shows how the rating changed, the evidence and a citation', a
 }) => {
   const { full } = seed()
   await page.goto(`/en/${full.code}/p/a-clinic-in-every-county`)
-  await expect(page.getByText('Rating last reviewed on')).toBeVisible()
-  // The timeline is a real ordered list, newest first (section 10.5).
+  await expect(page.getByText('Last reviewed', { exact: true })).toBeVisible()
+  // The timeline is a real ordered list, oldest first (section 10.5): the promise, then each rating.
   const timeline = page.getByRole('region', { name: 'How the rating changed' })
   const entries = timeline.locator('ol > li')
-  await expect(entries).toHaveCount(3)
-  await expect(entries.first()).toContainText('We counted the clinics wrong')
-  await expect(entries.first()).toContainText('Correction')
-  await expect(entries.last()).toContainText('Work starts on ten clinics')
+  await expect(entries).toHaveCount(4)
+  await expect(entries.first()).toContainText('Promise made')
+  await expect(entries.nth(1)).toContainText('Work starts on ten clinics')
+  await expect(entries.last()).toContainText('We counted the clinics wrong')
+  await expect(entries.last()).toContainText('Correction')
   const evidence = page.getByRole('region', { name: 'Evidence' })
   await expect(evidence.getByRole('link', { name: 'The recount' })).toHaveAttribute(
     'href',
@@ -281,12 +293,13 @@ test('a claim page shows how the rating changed, the evidence and a citation', a
   await expectAccessible(page)
 
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.getByRole('button', { name: 'Copy citation' }).click()
-  await expect(page.getByRole('status')).toHaveText('Citation copied')
+  const cite = page.getByRole('region', { name: 'Cite this promise' })
+  await cite.getByRole('button', { name: 'Copy citation' }).click()
+  await expect(cite.getByRole('button')).toHaveText('Copied')
   const copied = await page.evaluate(() => navigator.clipboard.readText())
   // The address is absolute, so it works pasted anywhere.
-  expect(copied).toMatch(new RegExp(`https?://[^ ]+/en/${full.code}/p/a-clinic-in-every-county\\.`))
-  expect(copied).toContain('Rating last reviewed on')
+  expect(copied).toMatch(new RegExp(`https?://[^ ]+/en/${full.code}/p/a-clinic-in-every-county`))
+  expect(copied).toContain('A clinic in every county')
 })
 
 test('a claim’s history page lists every update, and the actor page the latest', async ({
@@ -295,17 +308,21 @@ test('a claim’s history page lists every update, and the actor page the latest
   const { full } = seed()
   await page.goto(`/en/${full.code}/p/a-clinic-in-every-county/history`)
   await expect(
-    page.getByRole('heading', { level: 1, name: 'A clinic in every county' }),
+    page.getByRole('heading', { level: 1, name: 'How this rating changed' }),
   ).toBeVisible()
-  await expect(page.locator('main ol > li')).toHaveCount(3)
+  await expect(page.locator('main tbody tr')).toHaveCount(3)
+  await expect(page.locator('main tbody tr').first()).toContainText('Correction')
   await expectAccessible(page)
-  await page.getByRole('link', { name: 'Back to the claim' }).click()
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: 'A clinic in every county' })
+    .click()
   await expect(page).toHaveURL(new RegExp(`/en/${full.code}/p/a-clinic-in-every-county$`))
 
   await page.goto(`/en/${full.code}/e/amani-otieno`)
-  await expect(page.getByRole('region', { name: 'Latest changes' })).toContainText(
-    'We counted the clinics wrong',
-  )
+  const latest = page.getByRole('region', { name: 'Latest promises' })
+  await expect(latest).toContainText('A clinic in every county')
+  await expect(latest).toContainText('We counted the clinics wrong')
 })
 
 test('a topic page shows its claims, with figures by country', async ({ page }) => {
@@ -314,10 +331,29 @@ test('a topic page shows its claims, with figures by country', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1, name: 'Health' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'By country' })).toContainText(full.en)
   // Other countries may have claims on Health too, so only this country's are checked.
-  await expect(page.getByRole('region', { name: 'Claims on this topic' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Promises on this topic' })).toContainText(
     'Clean water for every ward',
   )
   await expectAccessible(page)
+})
+
+test('the methodology is an editor page, with every rating from the scale', async ({ page }) => {
+  await page.goto('/en/methodology')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Methodology')
+  await expect(page.getByRole('heading', { name: 'Rating a claim' })).toBeVisible()
+  const main = page.getByRole('main')
+  for (const text of ['Promise kept', 'Completed', 'Evidence of delivery', 'Deadline required']) {
+    await expect(main).toContainText(text)
+  }
+  await expectAccessible(page)
+})
+
+test('the homepage search box starts a search', async ({ page }) => {
+  await page.goto('/en')
+  const hero = page.locator('#hero-search')
+  await hero.getByRole('searchbox').fill('Wekesa')
+  await hero.getByRole('button', { name: 'Search' }).click()
+  await expect(page).toHaveURL(/\/en\/search\?q=Wekesa$/)
 })
 
 test('a claim page ships under 150 KB of JavaScript, compressed (section 17)', async ({ page }) => {
@@ -340,8 +376,11 @@ test('a search for a place lists everyone who represents it, from the president 
 }) => {
   await page.goto('/en/search?q=Nairobi')
   await expect(page.getByRole('heading', { level: 1, name: 'Nairobi' })).toBeVisible()
-  const place = page.getByRole('region', { name: 'Nairobi County' })
-  const names = place.getByRole('link').filter({ hasNotText: 'Open the page' })
+  await expect(page.getByRole('region', { name: 'The place itself' })).toContainText(
+    'Nairobi County',
+  )
+  const place = page.getByRole('region', { name: 'Who represents people there' })
+  const names = place.getByRole('link')
   await expect(names).toContainText([
     'Amani Otieno',
     'Achieng Wekesa',
@@ -355,27 +394,34 @@ test('a search for a place lists everyone who represents it, from the president 
   await expectAccessible(page)
 })
 
-test('on a phone, search is the first link in the menu', async ({ page }) => {
+test('on a phone, the menu holds search and the languages', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/en')
-  await expect(page.getByRole('banner').getByRole('link', { name: 'Search' })).toBeHidden()
+  await page.goto('/en/ke')
+  // The header keeps search as an icon; the languages move into the menu so nothing overflows.
+  await expect(page.getByRole('banner').getByRole('navigation', { name: 'Language' })).toBeHidden()
   await page.getByRole('button', { name: 'Menu' }).click()
   const menu = page.getByRole('dialog')
-  await expect(menu.getByRole('navigation').getByRole('link').first()).toHaveText('Search')
-  await menu.getByRole('link', { name: 'Search' }).click()
+  await expect(menu.getByRole('navigation', { name: 'Language' })).toBeVisible()
+  await menu.getByRole('link', { name: 'Search a name, a place or a topic' }).click()
   await expect(page).toHaveURL(/\/en\/search$/)
 })
 
 test('the header leads to search, and the address keeps the search', async ({ page }) => {
-  await page.goto('/en')
-  await page.getByRole('banner').getByRole('link', { name: 'Search' }).click()
+  // The home page searches from its hero, so the header's search pill is on the other pages.
+  await page.goto('/en/ke')
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Search a name, a place or a topic' })
+    .click()
   await expect(page).toHaveURL(/\/en\/search$/)
   await page
     .getByRole('searchbox', { name: 'Search for a place, a person or a claim' })
     .fill('Wekesa')
   await page.getByRole('button', { name: 'Search' }).click()
   await expect(page).toHaveURL(/\/en\/search\?q=Wekesa$/)
-  await expect(page.getByRole('region', { name: 'People' })).toContainText('Achieng Wekesa')
+  await expect(page.getByRole('region', { name: 'People matching “Wekesa”' })).toContainText(
+    'Achieng Wekesa',
+  )
   await page.goto('/en/search?q=zzqxv')
   await expect(
     page.getByText('Nothing on the record matches “zzqxv”.', { exact: false }),
@@ -385,27 +431,30 @@ test('the header leads to search, and the address keeps the search', async ({ pa
 
 test('the home page shows every section an editor filled in (section 10.2)', async ({ page }) => {
   await page.goto('/en')
-  const claim = page.getByRole('region', { name: 'A real claim' })
+  const claim = page.getByRole('region', { name: 'A real promise' })
   await expect(claim.getByRole('link', { name: 'Build 5000 homes in Kibra' })).toBeVisible()
   const focus = page.getByRole('region', { name: 'In focus' })
   await expect(
-    focus.getByRole('link', { name: /Homes and water, across 2 countries/ }),
+    focus.getByRole('link', { name: /Homes and water, across two countries/ }),
   ).toBeVisible()
+  // The people the theme's claims name.
+  await expect(focus.getByRole('link', { name: /Achieng Wekesa/ }).first()).toBeVisible()
   const how = page.getByRole('region', { name: 'How a rating is decided' })
-  await expect(how.getByRole('link', { name: 'Read the full methodology' })).toHaveAttribute(
+  await expect(how.getByRole('link', { name: 'Read the full methodology →' })).toHaveAttribute(
     'href',
     '/en/methodology',
   )
-  await expect(page.getByRole('region', { name: 'What we have tracked' })).toBeVisible()
+  // What we have tracked sits in the same band.
+  await expect(how).toContainText('elected entities')
+  // Who we work with is the partners' strip above the footer.
   await expect(
-    page
-      .getByRole('region', { name: 'Who we work with' })
-      .getByRole('link', { name: 'Code for Africa' }),
+    page.getByRole('contentinfo').getByRole('link', { name: 'Code for Africa' }).first(),
   ).toBeVisible()
   await expect(
     page
       .getByRole('region', { name: 'Other tools from PesaCheck' })
-      .getByRole('link', { name: /PesaCheck/ }),
+      .getByRole('link', { name: /PesaCheck/ })
+      .first(),
   ).toHaveAttribute('href', 'https://pesacheck.org')
   // The live reader counter is gone (D28).
   await expect(page.getByText(/Readers on PromiseTracker/)).toHaveCount(0)
@@ -413,29 +462,33 @@ test('the home page shows every section an editor filled in (section 10.2)', asy
 })
 
 test('a theme page lists its claims, with figures by country', async ({ page }) => {
+  const { full } = seed()
   await page.goto('/en/themes/e2e-homes-and-water')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Homes and water')
   await expect(page.getByRole('link', { name: 'Build 5000 homes in Kibra' })).toBeVisible()
-  await expect(page.getByRole('link', { name: seed().full.en }).first()).toBeVisible()
+  await expect(
+    page
+      .getByRole('region', { name: 'By country' })
+      .getByRole('link', { name: new RegExp(full.en) }),
+  ).toBeVisible()
   await expectAccessible(page)
 })
 
 test('a claim page shows its latest analysis, which opens the article', async ({ page }) => {
   const { code } = seed().full
   await page.goto(`/en/${code}/p/kibra-housing`)
-  const analysis = page.getByRole('region', { name: 'Latest analysis' })
-  await analysis.getByRole('link', { name: 'Why the Kibra homes are late' }).click()
-  await expect(page).toHaveURL(`/en/${code}/a/why-the-kibra-homes-are-late`)
+  const analysis = page.getByRole('region', { name: 'Analysis' })
+  await expect(analysis).toContainText('Why the Kibra homes are late')
+  await analysis.getByRole('link', { name: 'Read the article →' }).click()
+  // The article's route may compile on its first visit in development.
+  await expect(page).toHaveURL(`/en/${code}/a/why-the-kibra-homes-are-late`, { timeout: 30_000 })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Why the Kibra homes are late')
   await expect(page.getByText('By A. Reporter')).toBeVisible()
   await expect(page.getByText('The first phase was funded in the second budget.')).toBeVisible()
-  await expectAccessible(page)
-})
-
-test('an editor page renders at its own address', async ({ page }) => {
-  await page.goto('/en/methodology')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Methodology')
-  await expect(page.getByRole('heading', { name: 'Rating a claim' })).toBeVisible()
+  // The claim it is about sits beside it.
+  await expect(page.getByRole('link', { name: 'Build 5000 homes in Kibra' })).toBeVisible()
+  // The click leaves the pointer over the page, where a hovered link would fade.
+  await page.mouse.move(0, 0)
   await expectAccessible(page)
 })
 
@@ -444,6 +497,6 @@ test('the country page leads with In focus and the snapshot', async ({ page }) =
   const focus = page.getByRole('region', { name: 'In focus' })
   await expect(focus.getByRole('link', { name: 'Clean water for every ward' })).toBeVisible()
   await expect(focus.getByRole('link', { name: /Achieng Wekesa/ }).first()).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Snapshot' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Country snapshot' })).toBeVisible()
   await expectAccessible(page)
 })

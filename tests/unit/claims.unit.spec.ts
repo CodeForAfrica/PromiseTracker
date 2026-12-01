@@ -59,6 +59,7 @@ describe('figures across scales', () => {
     slug,
     label: slug,
     definition: null,
+    requirement: null,
     tier,
     colour: '#1b4fd8',
     textColour: '#ffffff',

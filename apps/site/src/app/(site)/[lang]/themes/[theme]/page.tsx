@@ -1,5 +1,5 @@
 import { isNotAvailable } from '@promisetracker/sdk'
-import { NotAvailableNotice, PageShell, ThemeView } from '@promisetracker/ui'
+import { NotAvailableNotice, PageShell, sumFigures, TopicView } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -27,7 +27,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       }
 }
 
-/** A theme's page (section 10.2): its claims across countries, with figures by country. */
+/**
+ * A theme's page (sections 7.7 and 10.2): an editor's set of claims across
+ * countries, with figures by country, laid out as the redesign's topic page.
+ */
 export default async function ThemePage({ params }: Props) {
   const { lang, theme: slug } = await params
   const shell = await loadShell(lang)
@@ -44,9 +47,22 @@ export default async function ThemePage({ params }: Props) {
       </PageShell>
     )
   }
+  const t = shell.site.strings
+  const byCountry = theme.figures.filter((c) => c.figures.total > 0)
   return (
     <PageShell {...shell} logo={LOGO}>
-      <ThemeView site={shell.site} theme={theme} />
+      <TopicView
+        site={shell.site}
+        kicker={t.themeKicker}
+        title={theme.title}
+        lede={theme.introduction ?? ''}
+        image={theme.image}
+        figures={sumFigures(byCountry.map((c) => c.figures))}
+        byCountry={byCountry}
+        claims={theme.claims}
+        claimsTitle={t.themeClaims}
+        countryNames={Object.fromEntries(theme.countries.map((c) => [c.code, c.name]))}
+      />
     </PageShell>
   )
 }

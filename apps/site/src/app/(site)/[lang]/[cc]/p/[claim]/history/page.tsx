@@ -50,7 +50,11 @@ export default async function ClaimHistoryPage({ params }: Props) {
   }
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
-      <ClaimHistoryView site={shell.site} history={history} />
+      <ClaimHistoryView
+        site={shell.site}
+        history={history}
+        countryName={shell.countries.find((c) => c.code === cc)?.name ?? cc.toUpperCase()}
+      />
     </PageShell>
   )
 }

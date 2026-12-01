@@ -196,11 +196,216 @@ export const FORM_STRING_KEYS = [
   'confirmDone',
   'confirmFailed',
 ] as const
-export type StringKey = (typeof STRING_KEYS)[number] | (typeof FORM_STRING_KEYS)[number]
+
+/**
+ * The redesign's text for the shell and the pages that browse the record:
+ * home, country, area, officials, topic, theme, search and methodology. In the
+ * defaults only, for the reason given above FORM_STRING_KEYS.
+ */
+export const BROWSE_STRING_KEYS = [
+  'follow',
+  // Shared cards: promise cards and rows, person cards, the county card.
+  'cardPromise',
+  'cardPromises',
+  'cardKept',
+  'cardKeptOf',
+  'cardDue',
+  'cardReviewed',
+  'cardSource',
+  'cardSources',
+  'cardFullRecord',
+  'cardInOffice',
+  'cardTerm',
+  'cardAreaKept',
+  'cardAreaKeptOne',
+  'cardAnswerForOne',
+  'timingMonthLeft',
+  'timingMonthsLeft',
+  'timingYearLeft',
+  'timingYearsLeft',
+  'timingOverdueMonth',
+  'timingOverdueMonths',
+  'timingOverdueYear',
+  'timingOverdueYears',
+  'timingMet',
+  'timingPassed',
+  'timingFinal',
+  'listOfficial',
+  'listSort',
+  'listSoonest',
+  'listReviewed',
+  'listNone',
+  'listClear',
+  'listMore',
+  'listOverdue',
+  'listMet',
+  'countryParty',
+  'countryOfKept',
+  'countryPastTerm',
+  'countryPastAdmin',
+  'featureSummary',
+  'featureSummaryOne',
+  'featurePromises',
+  'featureFullRecordFor',
+  // Home
+  'homeTry',
+  'homeReviewed',
+  'homeOneOnTopic',
+  'tooFew',
+  'officialOne',
+  'officialMany',
+  // Hero figures on the country, topic and theme pages
+  'statPromises',
+  'statOfficials',
+  'statCountries',
+  'statKept',
+  // Country
+  'countryLastReviewed',
+  'countryKeptWhole',
+  'countryAllOfficials',
+  'countryTrackingOne',
+  'countryTrackingMany',
+  'countryThinKept',
+  'countryThinNote',
+  'countryNoBar',
+  'countryThinNoteZero',
+  // Area
+  'areaSnapshot',
+  'areaRepresents',
+  'areaPromisesFor',
+  'areaAllN',
+  'areaOnePerson',
+  'areaNote',
+  // Officials index
+  'officialsTracking',
+  'officialsFilter',
+  'officialsTitle',
+  'officialsWhere',
+  'officialsMostKept',
+  'officialsMostKeptFirst',
+  'officialsMostPromises',
+  'officialsClearAll',
+  'officialsTrackedAs',
+  'officialsTrackedAll',
+  'officialsAnswersFor',
+  'officialsRecord',
+  'officialsShowRemaining',
+  'officialsNone',
+  'officialsRemove',
+  'officialsNoClaims',
+  // Topic and theme
+  'topicKicker',
+  'themeKicker',
+  'topicIntro',
+  'topicPromises',
+  // Search
+  'searchTry',
+  'searchPlaceItself',
+  'searchSeatsAnswer',
+  'searchSeatAnswers',
+  'searchRepresent',
+  'searchPeopleMatching',
+  'searchMentioning',
+  'searchPlaceOne',
+  'searchPlaceMany',
+  'searchPersonOne',
+  'searchPersonMany',
+  'searchPlaceIn',
+  'searchSeats',
+  'searchSeat',
+  // Methodology
+  'methodRatingsTitle',
+  'methodTierOne',
+  'methodTierMany',
+  'methodTierOneDeadline',
+  'methodTierTwoDeadline',
+  'methodTierManyDeadline',
+] as const
+
+/**
+ * The redesign's text for the pages about one record: actor, claim, rating
+ * history, submit an update and article. In the defaults only, like the above.
+ */
+export const RECORD_STRING_KEYS = [
+  'whatIsPromise',
+  'whatIsPromiseBody',
+  // Actor
+  'keyPromise',
+  'openPromise',
+  'whyThis',
+  'whyThin',
+  'changedNote',
+  'recordReviewed',
+  'keptLine',
+  'keptOf',
+  'ofPromisesKept',
+  'thinRecordNote',
+  'promiseList',
+  'wasRating',
+  'changedOn',
+  'archivedRecord',
+  'archivedLine',
+  'successor',
+  'archivedPast',
+  'archivedFinal',
+  'whySummary',
+  'whySummaryBody',
+  'finalList',
+  'finalDate',
+  // Claim
+  'promisedBy',
+  'whereSaid',
+  'ratingAndDate',
+  'reviewedLabel',
+  'firstPublished',
+  'ratingChanges',
+  'howDecided',
+  'promiseMade',
+  'timelineDeadline',
+  'toNow',
+  'allCited',
+  'oneCited',
+  'citeTitle',
+  'citeText',
+  'claimAnalysis',
+  'readArticle',
+  'submitUpdate',
+  'seenBody',
+  'evidenceDocument',
+  'evidenceDataset',
+  'evidenceSocialPost',
+  'evidenceArticle',
+  'evidenceOpen',
+  // Rating history
+  'historyHeading',
+  'historyLede',
+  'historyDate',
+  'historyFrom',
+  'historyTo',
+  'historyWhy',
+  'historyNote1Title',
+  'historyNote1',
+  'historyNote2Title',
+  'historyNote2',
+  'historyNote3Title',
+  'historyNote3',
+  // Submit an update
+  'addAnother',
+  // Article
+  'articleAbout',
+] as const
+
+export type StringKey =
+  | (typeof STRING_KEYS)[number]
+  | (typeof FORM_STRING_KEYS)[number]
+  | (typeof BROWSE_STRING_KEYS)[number]
+  | (typeof RECORD_STRING_KEYS)[number]
 
 export const Strings = z.object(
   Object.fromEntries(
-    [...STRING_KEYS, ...FORM_STRING_KEYS].map((key) => [key, z.string()]),
+    [...STRING_KEYS, ...FORM_STRING_KEYS, ...BROWSE_STRING_KEYS, ...RECORD_STRING_KEYS].map(
+      (key) => [key, z.string()],
+    ),
   ) as Record<StringKey, z.ZodString>,
 )
 export type Strings = z.infer<typeof Strings>
@@ -233,6 +438,8 @@ export const Rating = z.object({
   slug: z.string().min(1),
   label: z.string().min(1),
   definition: z.string().nullable(),
+  /** What evidence it needs, for the methodology page, such as "Evidence of delivery". */
+  requirement: z.string().nullable(),
   /** The slug of its tier. */
   tier: z.string().min(1),
   colour: Colour,
@@ -256,6 +463,27 @@ export const RatingScale = z.object({
   ratings: z.array(Rating),
 })
 export type RatingScale = z.infer<typeof RatingScale>
+
+/** A public image, such as an actor's photo. */
+export const Image = z.object({
+  url: z.string().min(1),
+  alt: z.string(),
+  credit: z.string().nullable(),
+})
+export type Image = z.infer<typeof Image>
+
+/**
+ * Rating figures, the same shape everywhere (section 12.2): counts by rating
+ * and by tier, the total, and whether to show counts or percentages. Below the
+ * threshold in Settings a page shows "1 of 3", not "33%" (section 10.4).
+ */
+export const Figures = z.object({
+  total: z.number().int().nonnegative(),
+  form: z.enum(['counts', 'percentages']),
+  byRating: z.record(z.string(), z.number().int().nonnegative()),
+  byTier: z.record(z.string(), z.number().int().nonnegative()),
+})
+export type Figures = z.infer<typeof Figures>
 
 /**
  * The sections an editor can force on or off (sections 10.3 and 10.6). A
@@ -291,6 +519,19 @@ export const Partner = z.object({
 })
 export type Partner = z.infer<typeof Partner>
 
+export const SOCIAL_PLATFORMS = [
+  'facebook',
+  'whatsapp',
+  'x',
+  'instagram',
+  'linkedin',
+  'youtube',
+  'tiktok',
+] as const
+
+export const SocialLink = z.object({ platform: z.enum(SOCIAL_PLATFORMS), url: z.string().min(1) })
+export type SocialLink = z.infer<typeof SocialLink>
+
 export const SisterTool = z.object({
   name: z.string().min(1),
   description: z.string().nullable(),
@@ -312,7 +553,15 @@ export const SiteInfo = z.object({
   explainer: z.string().nullable(),
   strings: Strings,
   navigation: z.array(NavLink),
-  footer: z.object({ about: z.string().nullable(), links: z.array(NavLink) }),
+  footer: z.object({
+    about: z.string().nullable(),
+    links: z.array(NavLink),
+    /** Imprint, privacy and other small links beside the copyright. */
+    legal: z.array(NavLink),
+    social: z.array(SocialLink),
+    /** A round mark such as a fact-checking network's signatory badge, as lines of text. */
+    badge: z.object({ lines: z.array(z.string()).min(1), url: z.string().nullable() }).nullable(),
+  }),
   /** Every rating scale, so any page can show any claim's rating. */
   ratingScales: z.array(RatingScale),
   /** What editors picked for the homepage (section 10.6), as addresses to read. */
@@ -334,6 +583,12 @@ export const CountrySummary = z.object({
   code: z.string().length(2),
   name: z.string().min(1),
   region: z.string().nullable(),
+  /** The country's photograph, for its hero and cards. */
+  image: Image.nullable(),
+  /** Every published claim in the country. */
+  figures: Figures,
+  /** People holding an office today. */
+  officials: z.number().int().nonnegative(),
 })
 export type CountrySummary = z.infer<typeof CountrySummary>
 
@@ -379,14 +634,6 @@ export type AreaList = z.infer<typeof AreaList>
 export const ACTOR_KINDS = ['person', 'party', 'institution'] as const
 export const TERM_STAGES = ['candidate', 'current', 'past'] as const
 
-/** A public image, such as an actor's photo. */
-export const Image = z.object({
-  url: z.string().min(1),
-  alt: z.string(),
-  credit: z.string().nullable(),
-})
-export type Image = z.infer<typeof Image>
-
 /** An actor named on another record: a holder, a party or a successor. */
 export const ActorRef = z.object({
   slug: z.string().min(1),
@@ -425,6 +672,12 @@ export const ActorSummary = Holder.extend({
   /** Current while they hold a seat. Past once every term has ended (section 7.3). */
   stage: z.enum(['current', 'past']),
   seats: z.array(SeatRef),
+  /** The figures of every published claim the actor made. */
+  record: Figures,
+  /** The latest term: its dates and seat, for cards that show the term. */
+  term: z
+    .object({ startsOn: z.string(), endsOn: z.string().nullable(), seat: SeatRef.nullable() })
+    .nullable(),
 })
 export type ActorSummary = z.infer<typeof ActorSummary>
 
@@ -467,19 +720,6 @@ export const PartialDate = z.object({
 })
 export type PartialDate = z.infer<typeof PartialDate>
 
-/**
- * Rating figures, the same shape everywhere (section 12.2): counts by rating
- * and by tier, the total, and whether to show counts or percentages. Below the
- * threshold in Settings a page shows "1 of 3", not "33%" (section 10.4).
- */
-export const Figures = z.object({
-  total: z.number().int().nonnegative(),
-  form: z.enum(['counts', 'percentages']),
-  byRating: z.record(z.string(), z.number().int().nonnegative()),
-  byTier: z.record(z.string(), z.number().int().nonnegative()),
-})
-export type Figures = z.infer<typeof Figures>
-
 /** A topic, such as Health, with the broader one it sits under. */
 export const TopicSummary = z.object({
   slug: z.string().min(1),
@@ -501,6 +741,13 @@ export const ClaimSummary = z.object({
   saidOn: PartialDate.nullable(),
   deadline: PartialDate.nullable(),
   deadlineText: z.string().nullable(),
+  /** The claim's photograph, for cards. */
+  image: Image.nullable(),
+  /** Where it applies: its area, or its seat's area. Null for a national claim. */
+  place: z.string().nullable(),
+  lastReviewedAt: z.string().nullable(),
+  /** Pieces of evidence across its published updates. */
+  sources: z.number().int().nonnegative(),
 })
 export type ClaimSummary = z.infer<typeof ClaimSummary>
 
@@ -517,6 +764,10 @@ export type ClaimList = z.infer<typeof ClaimList>
 export const Country = CountrySummary.extend({
   about: z.string().nullable(),
   defaultLanguage: z.string().nullable(),
+  /** The latest review of any of its claims. */
+  lastReviewedAt: z.string().nullable(),
+  /** Parties with claims of their own, and their figures. */
+  parties: z.array(z.object({ party: ActorRef, note: z.string().nullable(), figures: Figures })),
   /** What the rules for the country page's sections need (section 10.3). */
   counts: z.object({
     /** People holding an office today. */
@@ -650,6 +901,7 @@ export type TopicList = z.infer<typeof TopicList>
 /** `GET /api/v1/topics/{slug}`: a topic, the ones under it, and figures by country. */
 export const Topic = TopicSummary.extend({
   description: z.string().nullable(),
+  image: Image.nullable(),
   children: z.array(TopicSummary),
   countries: z.array(z.object({ country: CountrySummary, figures: Figures })),
 })
@@ -725,8 +977,8 @@ export const Actor = ActorSummary.extend({
   terms: z.array(Term),
   /** The claim an editor marked as the one that matters most, and why. */
   keyClaim: z.object({ claim: ClaimSummary, note: z.string().nullable() }).nullable(),
-  /** The figures of every published claim the actor made. */
-  record: Figures,
+  /** Published updates on the actor's claims in the last twelve months. */
+  changedLastYear: z.number().int().nonnegative(),
   /** The latest updates on the actor's claims, newest first. */
   latestChanges: z.array(ClaimChange),
   /** The latest published articles about the actor, newest first (section 10.2). */
@@ -788,8 +1040,21 @@ export const Area = AreaSummary.extend({
   hasPage: z.boolean(),
   /** How many areas sit directly in it. */
   children: z.number().int().nonnegative(),
+  image: Image.nullable(),
+  description: z.string().nullable(),
+  /** Every published claim of the people holding its seats today, combined. */
+  figures: Figures,
+  /** People holding its seats today. */
+  officials: z.number().int().nonnegative(),
 })
 export type Area = z.infer<typeof Area>
+
+/** An area as a card shows it, such as the homepage's featured place. */
+export const AreaCard = AreaSummary.extend({
+  figures: Figures,
+  officials: z.number().int().nonnegative(),
+})
+export type AreaCard = z.infer<typeof AreaCard>
 
 /**
  * A record that exists but is not published in the language asked for
@@ -858,7 +1123,8 @@ export const LocaleQuery = z.strictObject({
   locale: z.string().min(1).describe('A language the site runs in, such as `en` or `fr`.'),
 })
 
-export const ACTOR_SORTS = ['name', 'office'] as const
+/** `kept` puts the largest share of claims in the first tier first, `claims` the most claims. */
+export const ACTOR_SORTS = ['name', 'office', 'kept', 'claims'] as const
 export const CLAIM_SORTS = ['recent', 'deadline', 'title'] as const
 
 export const ActorsQuery = LocaleQuery.extend({
@@ -874,6 +1140,8 @@ export const ActorsQuery = LocaleQuery.extend({
 
 export const ClaimsQuery = LocaleQuery.extend({
   actor: Slug.optional(),
+  /** Claims of everyone holding a seat in this area today. */
+  area: Slug.optional(),
   topic: Slug.optional(),
   type: Slug.optional(),
   rating: Slug.optional(),
@@ -1014,7 +1282,8 @@ export const V1_ENDPOINTS = [
   },
   {
     path: '/countries/{code}/claims',
-    summary: 'Claims, filtered by actor, type, topic, rating or tier, and sorted, with figures',
+    summary:
+      'Claims, filtered by actor, area, type, topic, rating or tier, and sorted, with figures',
     query: ClaimsQuery,
     response: ClaimList,
     notAvailable: true,

@@ -21,6 +21,8 @@ type DefaultRating = {
   tier: string
   label: Text
   definition: Text
+  /** What evidence it needs, for the methodology page. */
+  requirement: Text
   colour: string
   textColour: string
   value: number
@@ -50,6 +52,7 @@ export const DELIVERY_SCALE = {
         en: 'The promise is mostly or completely fulfilled.',
         fr: 'La promesse est tenue en grande partie ou en totalité.',
       },
+      requirement: { en: 'Evidence of delivery', fr: 'Preuve de livraison' },
       colour: '#1b4fd8',
       textColour: '#ffffff',
       value: 5,
@@ -64,6 +67,7 @@ export const DELIVERY_SCALE = {
         en: 'The promise is in the works or being considered.',
         fr: "La promesse est en chantier ou à l'étude.",
       },
+      requirement: { en: 'Evidence of activity', fr: "Preuve d'activité" },
       colour: '#7fc4e8',
       textColour: '#122031',
       value: 4,
@@ -77,6 +81,10 @@ export const DELIVERY_SCALE = {
       definition: {
         en: 'Every promise begins here and stays here until there is evidence of progress or proof it has been shelved.',
         fr: "Chaque promesse commence ici et y reste jusqu'à ce qu'une preuve de progrès ou d'abandon apparaisse.",
+      },
+      requirement: {
+        en: 'The default. No deadline needed',
+        fr: 'Par défaut. Aucune échéance requise',
       },
       colour: '#e4e5e8',
       textColour: '#2a2c26',
@@ -92,6 +100,7 @@ export const DELIVERY_SCALE = {
         en: 'There is not yet enough evidence to tell whether the promise is being kept.',
         fr: "Il n'y a pas encore assez d'éléments pour dire si la promesse est tenue.",
       },
+      requirement: { en: 'Partial delivery', fr: 'Livraison partielle' },
       colour: '#6b5b95',
       textColour: '#ffffff',
       value: 3,
@@ -106,6 +115,7 @@ export const DELIVERY_SCALE = {
         en: 'No progress, perhaps due to financial limits, opposition from lawmakers or a change in priorities.',
         fr: "Aucun progrès, peut-être faute de moyens, à cause de l'opposition des élus ou d'un changement de priorités.",
       },
+      requirement: { en: 'Deadline required', fr: 'Échéance requise' },
       colour: '#f5d33a',
       textColour: '#241f00',
       value: 2,
@@ -120,6 +130,7 @@ export const DELIVERY_SCALE = {
         en: 'Inaction by the administration, or lack of support from the legislature.',
         fr: "Inaction de l'administration, ou absence de soutien du corps législatif.",
       },
+      requirement: { en: 'Deadline required', fr: 'Échéance requise' },
       colour: '#c93b2c',
       textColour: '#ffffff',
       value: 1,
@@ -147,6 +158,7 @@ const scaleIn = (lang: Lang) => ({
     ...r,
     label: r.label[lang],
     definition: r.definition[lang],
+    requirement: r.requirement[lang],
   })),
 })
 

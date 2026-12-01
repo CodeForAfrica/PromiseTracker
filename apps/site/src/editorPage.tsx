@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { isNotAvailable } from '@promisetracker/sdk'
-import { EditorPageView, NotAvailableNotice, PageShell } from '@promisetracker/ui'
+import { EditorPageView, METHODOLOGY_PATH, NotAvailableNotice, PageShell } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
@@ -44,7 +44,8 @@ export async function EditorPage({ lang, path }: { lang: string; path: string })
   // A page marked as a link leads to the sister site (section 7.7).
   if (page.link) redirect(page.link)
   return (
-    <PageShell {...shell} logo={LOGO}>
+    // The redesign's methodology leaves the search out of the masthead.
+    <PageShell {...shell} logo={LOGO} search={page.path !== METHODOLOGY_PATH}>
       <EditorPageView site={shell.site} page={page} />
     </PageShell>
   )

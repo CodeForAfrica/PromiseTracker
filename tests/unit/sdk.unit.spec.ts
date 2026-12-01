@@ -11,8 +11,13 @@ const country = {
   code: 'ke',
   name: 'Kenya',
   region: null,
+  image: null,
+  figures: { total: 0, form: 'counts', byRating: {}, byTier: {} },
+  officials: 0,
   about: null,
   defaultLanguage: 'en',
+  lastReviewedAt: null,
+  parties: [],
   counts: { currentHolders: 0, pastTerms: 0, articles: 0 },
   picks: { actors: [], claims: [] },
 }

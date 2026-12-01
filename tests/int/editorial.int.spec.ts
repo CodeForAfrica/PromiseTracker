@@ -1,6 +1,14 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+
 import { getPayload } from '@promisetracker/cms'
-import type { CountryCode } from '@promisetracker/plugin-core'
-import { setTagRefresher } from '@promisetracker/plugin-core'
+import type { CountryCode, ImportTarget } from '@promisetracker/plugin-core'
+import {
+  csvImporter,
+  guessMapping,
+  runImportPlan,
+  setTagRefresher,
+} from '@promisetracker/plugin-core'
 import { sectionField } from '@promisetracker/plugin-site'
 import { createSdk, isNotAvailable } from '@promisetracker/sdk'
 import type { CollectionSlug, Payload } from 'payload'
@@ -461,5 +469,178 @@ describe('editorial content', () => {
         }),
       ).rejects.toThrow(/no longer exists|invalid/i)
     })
+  })
+})
+
+/**
+ * What the redesign's cards and pages show (sections 10.2 and 12.1): a
+ * claim's sources and place, an actor's record and term, the share-kept and
+ * claim-count sorts, and the figures of an area and a country. With the
+ * fictional records in tests/fixtures, in a small country no one tracks.
+ */
+describe('what the cards show', () => {
+  let payload: Payload
+  let code: CountryCode
+  let country: string
+  const topics: string[] = []
+  const sdk = createSdk(testTransport())
+
+  const load = async (target: ImportTarget, name: string) => {
+    const data = readFileSync(path.resolve(import.meta.dirname, '../fixtures', name))
+    const content = { filename: name, mimeType: 'text/csv', data: new Uint8Array(data) }
+    const { headings } = await csvImporter.inspect(content, {} as never)
+    const rows = []
+    for await (const row of csvImporter.rows(content, {} as never)) rows.push(row)
+    const mapping =
+      target === 'areas'
+        ? { name: 'Name', type: 'Type', parent: 'Parent' }
+        : guessMapping(target, headings)
+    return runImportPlan(payload, {
+      target,
+      country,
+      headings,
+      rows,
+      mapping,
+      commit: true,
+      ...(target === 'claims' || target === 'claim-updates'
+        ? { onCreate: { recordStatus: 'ready' } }
+        : {}),
+    })
+  }
+
+  beforeAll(async () => {
+    payload = await getPayload()
+    setTagRefresher(async () => {})
+    ;[code = 'sc'] = (await unusedCountryCodes(payload, 1)) as CountryCode[]
+    // Test set-up writes as the system.
+    country = (
+      await payload.create({
+        collection: 'countries',
+        locale: 'en',
+        data: { code, recordStatus: 'ready' },
+        overrideAccess: true,
+      })
+    ).id
+    for (const [target, name] of [
+      ['offices', 'kenya-offices.csv'],
+      ['areas', 'kenya-areas.csv'],
+      ['actors', 'kenya-actors.csv'],
+      ['terms', 'kenya-terms.csv'],
+    ] as const) {
+      expect((await load(target, name)).errors).toEqual([])
+    }
+    await payload.update({
+      collection: 'actors',
+      where: { country: { equals: country } },
+      data: { recordStatus: 'ready' },
+      overrideAccess: true,
+    })
+    // The fixtures' claims name Housing and Health, which another test may have made.
+    for (const name of ['Housing', 'Health']) {
+      const { totalDocs } = await payload.count({
+        collection: 'topics',
+        where: { name: { equals: name } },
+        overrideAccess: true,
+      })
+      if (totalDocs === 0) {
+        const created = await payload.create({
+          collection: 'topics',
+          locale: 'en',
+          data: { name },
+          overrideAccess: true,
+        })
+        topics.push(created.id)
+      }
+    }
+    expect((await load('claims', 'kenya-claims.csv')).errors).toEqual([])
+    expect((await load('claim-updates', 'kenya-claim-updates.csv')).errors).toEqual([])
+  })
+
+  afterAll(async () => {
+    for (const collection of ['claims', 'terms', 'actors', 'areas', 'offices'] as const) {
+      await payload.delete({
+        collection,
+        where: { country: { equals: country } },
+        overrideAccess: true,
+      })
+    }
+    await payload.delete({ collection: 'countries', id: country, overrideAccess: true })
+    for (const id of topics) {
+      await payload.delete({ collection: 'topics', id, trash: true, overrideAccess: true })
+    }
+  })
+
+  it('counts a claim’s sources, and gives its place and last review', async () => {
+    const claim = await sdk.getClaim('en', code, 'a-clinic-in-every-county')
+    if (isNotAvailable(claim)) throw new Error('The claim is not public.')
+    // Three updates, each with its own piece of evidence.
+    expect(claim.sources).toBe(3)
+    expect(claim.lastReviewedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    // The President's claim is national, so it names no place.
+    expect(claim.place).toBeNull()
+    const { items } = await sdk.getClaims('en', code, { actor: 'amani-otieno' })
+    expect(items[0]).toMatchObject({ sources: 3, image: null })
+  })
+
+  it('filters claims by the people holding an area’s seats today', async () => {
+    const claims = await sdk.getClaims('en', code, { area: 'nairobi-county' })
+    expect(claims.items.map((c) => c.actor.slug)).toEqual(['achieng-wekesa', 'achieng-wekesa'])
+    expect((await sdk.getClaims('en', code, { area: 'mombasa-county' })).total).toBe(0)
+    expect((await sdk.getClaims('en', code, { area: 'nowhere' })).total).toBe(0)
+  })
+
+  it('gives each actor their record and latest term, and sorts by claims and share kept', async () => {
+    const byClaims = await sdk.getActors('en', code, { kind: 'person', sort: 'claims' })
+    expect(byClaims.items[0]).toMatchObject({
+      slug: 'achieng-wekesa',
+      record: { total: 2 },
+      term: { startsOn: '2022-08-25', endsOn: null, seat: { office: { slug: 'governor' } } },
+    })
+    // Amani Otieno's one claim is in progress, in the first tier; Achieng Wekesa's are not.
+    const byKept = await sdk.getActors('en', code, { kind: 'person', sort: 'kept' })
+    expect(byKept.items[0]?.slug).toBe('amani-otieno')
+    expect(byKept.items.find((a) => a.slug === 'baraka-njoroge')?.term).toMatchObject({
+      endsOn: '2022-08-25',
+    })
+  })
+
+  it('counts an actor’s updates in the last year, and gives their latest term', async () => {
+    const actor = await sdk.getActor('en', code, 'amani-otieno')
+    if (isNotAvailable(actor)) throw new Error('The actor is not public.')
+    // The fixtures' updates are from 2023 and 2024.
+    expect(actor.changedLastYear).toBe(0)
+    expect(actor.term?.seat?.office.slug).toBe('president')
+    expect(actor.record.total).toBe(1)
+  })
+
+  it('gives an area its officials and their combined figures', async () => {
+    const area = await sdk.getArea('en', code, 'nairobi-county')
+    if (isNotAvailable(area)) throw new Error('The area is not public.')
+    expect(area).toMatchObject({ officials: 3, figures: { total: 2 }, image: null })
+    expect(area.description).toBeNull()
+  })
+
+  it('gives a country its figures, officials and latest review', async () => {
+    const found = await sdk.getCountry('en', code)
+    if (isNotAvailable(found)) throw new Error('The country is not public.')
+    expect(found.figures.total).toBe(3)
+    expect(found.officials).toBe(found.counts.currentHolders)
+    expect(found.lastReviewedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    // No party in the fixtures has claims of its own.
+    expect(found.parties).toEqual([])
+    const list = await sdk.getCountries('en')
+    expect(list.items.find((c) => c.code === code)).toMatchObject({
+      figures: { total: 3 },
+      officials: found.officials,
+    })
+  })
+
+  it('says what evidence each default rating needs, in each language', async () => {
+    const requirement = async (locale: 'en' | 'fr') =>
+      (await sdk.getSiteInfo(locale)).ratingScales
+        .flatMap((scale) => scale.ratings)
+        .find((r) => r.slug === 'completed')?.requirement
+    expect(await requirement('en')).toBe('Evidence of delivery')
+    expect(await requirement('fr')).toBe('Preuve de livraison')
   })
 })

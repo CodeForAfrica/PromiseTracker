@@ -39,6 +39,33 @@ Kenya has past holders, so the site shows archived records, successors and "Past
 Senegal is French first, so it shows the site in French. Actors the seed creates are marked ready,
 so they appear on the site at once.
 
+### Partners and the footer
+
+`seed/data/editorial.json` lists the partners: Code for Africa, PesaCheck, The Star, Piga Firimbi,
+DW Akademie, Meedan and AWS. The last six have the redesign's logos, in `seed/data/partners`. The
+Star and Piga Firimbi are Kenyan, so they show for Kenya only; the rest show everywhere. A partner
+that exists, matched by name, keeps what it has, and gets a logo only when it has none.
+
+The same file fills the footer where an editor has left it empty: the redesign's "about" text in
+English and French, Privacy policy beside the copyright, and the IFCN signatory badge's lines. No
+social accounts: neither v2's code nor the redesign names any, so add them in the admin.
+
+### Photos
+
+`seed/photos.ts` gives photos from Wikimedia Commons to 25 people (23 Kenyan, 2 Senegalese),
+Kenya, Senegal, 31 Kenyan counties and one Senegalese region. Each one is the image Wikidata lists
+for that person or place (property P18), under CC0, CC BY, CC BY-SA, a public-domain mark or an
+attribution-only licence. The country pages use a view of each capital, since Wikidata's image for
+a country is a map. `seed/data/photos.csv` lists each file in `seed/data/photos` with its credit,
+which the site shows beside the photo, and its page on Commons. A record that already has an image
+keeps it.
+
+Photos were checked by eye against their names. Mutula Kilonzo Jr. was left out, since his photo
+looked like someone else. Everyone and everywhere else shows without a photo, as do topics, claims
+and themes.
+
+### Who the office holders are
+
 The office holders are real public officials. The list was compiled without checking each row
 against an official source, so check a name against the Independent Electoral and Boundaries
 Commission, the county's own site or the Gazette before relying on it, and fix it here if it is
@@ -64,8 +91,9 @@ checked the way an editor's file is.
 - **It loads in order:** the shared topics first, then for each country offices, areas, actors,
   terms, claims and claim updates, because each names records loaded before it. Last comes
   `seed/data/editorial.json`: partners, sister tools, a theme, an article, the methodology page
-  and the homepage and country picks. It loads only when every country is seeded, since it names
-  claims in both. Picks an editor already set are kept.
+  and the homepage and country picks, the partners and the footer. It loads only when every
+  country is seeded, since it names claims in both. Picks and footer text an editor already set
+  are kept. The photos come after it.
 
 `seed/seed.ts` holds the loader. `tests/unit/seed.unit.spec.ts` checks every row without a
 database, and `tests/int/seed.int.spec.ts` loads it all into the test database.

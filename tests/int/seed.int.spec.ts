@@ -37,6 +37,18 @@ describe('seed data', () => {
   const seedTopicSlugs = readTopics().map((topic) => slugify(topic.name.en ?? ''))
   // Topics another test made stay; the ones this test adds go again.
   let topicsBefore = new Set<string>()
+  // The footer the editorial seed fills, in each language, put back after.
+  const readFooter = async (locale: 'en' | 'fr') => {
+    const site = await payload.findGlobal({
+      slug: 'site',
+      locale,
+      fallbackLocale: false,
+      depth: 0,
+      overrideAccess: true,
+    })
+    return site.footer ?? {}
+  }
+  const footers = new Map<'en' | 'fr', Awaited<ReturnType<typeof readFooter>>>()
 
   beforeAll(async () => {
     payload = await getPayload()
@@ -52,6 +64,7 @@ describe('seed data', () => {
     const topics = await seedTopics(payload)
     expect(topics.create).toBe(seedTopicSlugs.length - topicsBefore.size)
     expect((await seedTopics(payload)).create).toBe(0)
+    for (const locale of ['en', 'fr'] as const) footers.set(locale, await readFooter(locale))
   })
 
   afterAll(async () => {
@@ -62,6 +75,9 @@ describe('seed data', () => {
       data: { picks: { featuredClaim: null, inFocus: null, featuredArea: null }, countryPicks: [] },
       overrideAccess: true,
     })
+    for (const [locale, footer] of footers) {
+      await payload.updateGlobal({ slug: 'site', locale, data: { footer }, overrideAccess: true })
+    }
     for (const [collection, where] of [
       ['themes', { slug: { in: editorial.themes.map((t) => t.slug) } }],
       ['pages', { slug: { in: editorial.pages.map((p) => p.slug) } }],
@@ -70,6 +86,12 @@ describe('seed data', () => {
     ] as const) {
       await payload.delete({ collection, where, overrideAccess: true, trash: true })
     }
+    const logos = editorial.partners.flatMap((p) => (p.logo ? [p.logo] : []))
+    await payload.delete({
+      collection: 'media',
+      where: { filename: { in: logos } },
+      overrideAccess: true,
+    })
     for (const { id } of await seedCountries()) {
       await payload.delete({
         collection: 'articles',
@@ -122,8 +144,24 @@ describe('seed data', () => {
       inFocus: 'public-money',
       featuredArea: { country: 'ke', slug: 'nairobi-county' },
     })
-    expect(site.partners.map((p) => p.name)).toEqual(['Code for Africa', 'PesaCheck'])
+    expect(site.partners.map((p) => p.name)).toEqual(readEditorial().partners.map((p) => p.name))
+    // A Kenyan partner shows for Kenya only, with its logo.
+    expect(site.partners.find((p) => p.name === 'The Star')).toMatchObject({
+      countries: ['ke'],
+      logo: { url: expect.stringContaining('the-star'), alt: 'The Star logo' },
+    })
     expect(site.sisterTools.map((t) => t.name)).toEqual(['PesaCheck'])
+    expect(site.footer).toMatchObject({
+      about: expect.stringContaining('Code for Africa'),
+      legal: [{ label: 'Privacy policy', url: '/privacy' }],
+      social: [],
+      badge: { lines: ['IFCN', 'SIGNATORY', 'PesaCheck ✓'], url: null },
+    })
+    const french = await sdk.getSiteInfo('fr')
+    expect(french.footer.legal).toEqual([
+      { label: 'Politique de confidentialité', url: '/privacy' },
+    ])
+    expect(french.footer.about).toContain('Code for Africa, le plus grand réseau')
 
     const theme = await sdk.getTheme('fr', 'public-money')
     if (isNotAvailable(theme)) throw new Error('The theme is not public in French.')

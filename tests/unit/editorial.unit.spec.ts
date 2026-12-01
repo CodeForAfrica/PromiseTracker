@@ -1,10 +1,13 @@
 import type {
+  ActorSummary,
   Area,
   Article,
   ArticleSummary,
   Claim,
   ClaimSummary,
+  CountrySummary,
   Figures,
+  Overview,
   Page,
   RatingScale,
   SiteInfo,
@@ -17,17 +20,17 @@ import {
   CountryInFocus,
   CountryPicker,
   EditorPageView,
-  FeaturedClaim,
-  HowRatingsWork,
+  FeaturedPromise,
   InFocus,
   LatestAnalysis,
-  Partners,
   pageHref,
+  RatingsExplainer,
   RichText,
   SisterTools,
-  Snapshot,
-  ThemeView,
-  Tracked,
+  SiteFooter,
+  searchExamples,
+  sumFigures,
+  TopicView,
 } from '@promisetracker/ui'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -38,8 +41,8 @@ import { richText } from '../../seed/seed'
 
 /**
  * The editorial layer's parts that need no database (sections 7.7, 10.2 and
- * 11.2): each section renders what it is handed, the slug and interface-text
- * rules, and rich text made safe.
+ * 11.2), in the redesign's components: each section renders what it is
+ * handed, the slug and interface-text rules, and rich text made safe.
  */
 
 const scale: RatingScale = {
@@ -56,6 +59,7 @@ const scale: RatingScale = {
       slug: 'completed',
       label: 'Completed',
       definition: 'Done as promised.',
+      requirement: 'Evidence of delivery',
       tier: 'kept',
       colour: '#17694e',
       textColour: '#ffffff',
@@ -68,6 +72,7 @@ const scale: RatingScale = {
       slug: 'stalled',
       label: 'Stalled',
       definition: null,
+      requirement: null,
       tier: 'not-kept',
       colour: '#b42318',
       textColour: '#ffffff',
@@ -88,7 +93,7 @@ const site = (extra: Partial<SiteInfo> = {}): SiteInfo => ({
   explainer: null,
   strings: resolveStrings('en', null),
   navigation: [],
-  footer: { about: null, links: [] },
+  footer: { about: null, links: [], legal: [], social: [], badge: null },
   ratingScales: [scale],
   picks: { featuredClaim: null, inFocus: null, featuredArea: null },
   sections: {},
@@ -98,6 +103,13 @@ const site = (extra: Partial<SiteInfo> = {}): SiteInfo => ({
 })
 
 const html = (element: ReactElement | null) => (element ? renderToStaticMarkup(element) : '')
+
+const figures = (form: Figures['form']): Figures => ({
+  total: 4,
+  form,
+  byRating: { completed: 3, stalled: 1 },
+  byTier: { kept: 3, 'not-kept': 1 },
+})
 
 const summary: ClaimSummary = {
   slug: 'kibra-housing',
@@ -110,14 +122,33 @@ const summary: ClaimSummary = {
   saidOn: null,
   deadline: null,
   deadlineText: null,
+  image: null,
+  place: 'Nairobi County',
+  lastReviewedAt: '2024-06-01',
+  sources: 2,
 }
 
-const figures = (form: Figures['form']): Figures => ({
-  total: 4,
-  form,
-  byRating: { completed: 3, stalled: 1 },
-  byTier: {},
+const country = (code: string): CountrySummary => ({
+  code,
+  name: code.toUpperCase(),
+  region: null,
+  image: null,
+  figures: figures('counts'),
+  officials: 2,
 })
+
+const person: ActorSummary & { country: string } = {
+  slug: 'achieng-wekesa',
+  name: 'Achieng Wekesa',
+  kind: 'person',
+  image: null,
+  party: null,
+  stage: 'current',
+  seats: [],
+  record: figures('counts'),
+  term: null,
+  country: 'ke',
+}
 
 const article = (extra: Partial<ArticleSummary> = {}): ArticleSummary => ({
   slug: 'why-late',
@@ -132,120 +163,145 @@ const article = (extra: Partial<ArticleSummary> = {}): ArticleSummary => ({
 })
 
 describe('homepage sections', () => {
+  const claim = {
+    ...summary,
+    summary: 'A flagship pledge.',
+    evidence: [
+      {
+        id: 'e1',
+        kind: 'article',
+        title: 'Budget',
+        publisher: 'Treasury',
+        date: null,
+        url: null,
+        finding: null,
+        thumbnail: null,
+      },
+    ],
+  } as unknown as Claim
+
   it('shows a real claim with its rating, review date and evidence', () => {
-    const claim = {
-      ...summary,
-      summary: 'A flagship pledge.',
-      lastReviewedAt: '2024-06-01',
-      evidence: [
-        {
-          id: 'e1',
-          kind: 'article',
-          title: 'Budget',
-          publisher: 'Treasury',
-          date: null,
-          url: null,
-          finding: null,
-          thumbnail: null,
-        },
-        {
-          id: 'e2',
-          kind: 'document',
-          title: 'Report',
-          publisher: null,
-          date: null,
-          url: null,
-          finding: null,
-          thumbnail: null,
-        },
-      ],
-    } as unknown as Claim
-    const out = html(FeaturedClaim({ site: site(), claim }))
-    expect(out).toContain('A real claim')
+    const out = html(FeaturedPromise({ site: site(), claim, countryName: 'Kenya' }))
+    expect(out).toContain('A real promise')
     expect(out).toContain('Completed')
     expect(out).toMatch(/2 sources · Last reviewed .*2024/)
     expect(out).toContain('Treasury')
     const bare = html(
-      FeaturedClaim({
+      FeaturedPromise({
         site: site(),
-        claim: {
-          ...claim,
-          summary: null,
-          lastReviewedAt: null,
-          evidence: [],
-          rating: null,
-        } as Claim,
+        claim: { ...claim, evidence: [], rating: null, sources: 0, lastReviewedAt: null },
+        countryName: 'Kenya',
       }),
     )
     expect(bare).not.toContain('Where the evidence comes from')
+    expect(bare).not.toContain('Last reviewed')
   })
 
-  it('names a theme across countries, or within one, with the featured place', () => {
+  it('names a theme across countries, or within one, with its people and the place', () => {
     const theme = (codes: string[]): Theme => ({
       slug: 'water',
       title: 'Water',
       introduction: null,
       image: null,
-      countries: codes.map((code) => ({ code, name: code.toUpperCase(), region: null })),
+      countries: codes.map(country),
       claims: [summary],
       figures: [],
     })
     const area = {
       slug: 'nairobi-county',
       name: 'Nairobi County',
-      seats: [{ holders: [{}, {}] }, { holders: [{}] }],
+      type: 'County',
+      figures: figures('counts'),
+      officials: 3,
     } as unknown as Area
     const across = html(
-      InFocus({ site: site(), theme: theme(['ke', 'sn']), place: { country: 'ke', area } }),
+      InFocus({
+        site: site(),
+        theme: theme(['ke', 'sn']),
+        people: [person],
+        place: { area, country: { code: 'ke', name: 'Kenya' } },
+        countryNames: { ke: 'Kenya' },
+      }),
     )
-    expect(across).toContain('Water, across 2 countries')
+    expect(across).toContain('Water, across two countries')
+    expect(across).toContain('href="/en/themes/water"')
+    expect(across).toContain('Achieng Wekesa')
     expect(across).toContain('3 officials answer for it')
-    const within = html(InFocus({ site: site(), theme: theme(['ke']), place: null }))
-    expect(within).toContain('Water, in KE')
-    expect(within).not.toContain('answer for it')
-  })
-
-  it('explains the ratings by tier, linking to the methodology when there is one', () => {
-    expect(html(HowRatingsWork({ site: site(), methodology: '/en/methodology' }))).toContain(
-      'href="/en/methodology"',
+    const within = html(
+      InFocus({
+        site: site(),
+        theme: theme(['ke']),
+        people: [],
+        place: { area: { ...area, officials: 0 }, country: { code: 'ke', name: 'Kenya' } },
+        countryNames: {},
+      }),
     )
-    const without = html(HowRatingsWork({ site: site(), methodology: null }))
-    expect(without).not.toContain('Read the full methodology')
-    expect(without).toContain('Done as promised.')
-    expect(html(HowRatingsWork({ site: site({ ratingScales: [] }), methodology: null }))).toBe('')
+    expect(within).toContain('Water, in KE')
+    // No one answers for the place, so it has nothing to show.
+    expect(within).not.toContain('answer for it')
+    expect(
+      searchExamples({
+        place: { area, country: { code: 'ke', name: 'Kenya' } },
+        people: [person],
+        claim,
+      }),
+    ).toEqual(['Nairobi County', 'Wekesa', 'housing'])
   })
 
-  it('shows what we have tracked, with a bar only above the counts threshold', () => {
-    const overview = (form: Figures['form'], sources: number) => ({
+  it('explains the ratings by tier, with what we have tracked when it shows', () => {
+    const overview = (form: Figures['form'], sources: number): Overview => ({
       figures: figures(form),
       actors: 2,
       countries: 1,
       sources,
     })
-    const big = html(Tracked({ site: site(), overview: overview('percentages', 7) }))
-    expect(big).toContain('cited sources')
-    const small = html(Tracked({ site: site(), overview: overview('counts', 0) }))
-    expect(small).not.toContain('cited sources')
-    expect(small).toContain('3 of 4')
-  })
-
-  it('lists partners by logo or name, and marks sister tools as leaving the site', () => {
-    const partners = html(
-      Partners({
+    const full = html(
+      RatingsExplainer({
         site: site(),
-        partners: [
-          { name: 'Code for Africa', url: 'https://codeforafrica.org', logo: null, countries: [] },
-          {
-            name: 'Logo Org',
-            url: 'https://example.org',
-            logo: { url: '/l.png', alt: '' },
-            countries: [],
-          },
-        ],
+        overview: overview('percentages', 7),
+        methodology: '/en/methodology',
       }),
     )
-    expect(partners).toContain('Code for Africa')
-    expect(partners).toContain('alt="Logo Org"')
+    expect(full).toContain('href="/en/methodology"')
+    expect(full).toContain('cited sources')
+    expect(full).toContain('Done as promised.')
+    expect(full).toMatch(/\d(<!-- -->)?%</)
+    const thin = html(
+      RatingsExplainer({ site: site(), overview: overview('counts', 0), methodology: null }),
+    )
+    expect(thin).not.toContain('Read the full methodology')
+    expect(thin).not.toContain('cited sources')
+    expect(thin).not.toMatch(/\d(<!-- -->)?%</)
+    const off = html(RatingsExplainer({ site: site(), overview: null, methodology: null }))
+    expect(off).not.toContain('elected entities')
+    expect(
+      html(
+        RatingsExplainer({ site: site({ ratingScales: [] }), overview: null, methodology: null }),
+      ),
+    ).toBe('')
+  })
+
+  it('lists partners in the footer unless turned off, and marks sister tools as leaving the site', () => {
+    const partners = site({
+      partners: [
+        { name: 'Code for Africa', url: 'https://codeforafrica.org', logo: null, countries: [] },
+        {
+          name: 'Logo Org',
+          url: 'https://example.org',
+          logo: { url: '/l.png', alt: '' },
+          countries: ['sn'],
+        },
+      ],
+    })
+    const footer = html(SiteFooter({ site: partners, logo: '/logo.png' }))
+    expect(footer).toContain('Code for Africa')
+    expect(footer).toContain('alt="Logo Org"')
+    expect(html(SiteFooter({ site: partners, logo: '/logo.png', country: 'ke' }))).not.toContain(
+      'Logo Org',
+    )
+    expect(html(SiteFooter({ site: partners, logo: '/logo.png', partners: false }))).not.toContain(
+      'In partnership with',
+    )
     const tools = html(
       SisterTools({
         site: site(),
@@ -260,7 +316,7 @@ describe('homepage sections', () => {
   })
 
   it('lists countries as a link or as a list', () => {
-    const countries = [{ code: 'ke', name: 'Kenya', region: null }]
+    const countries = [country('ke')]
     expect(html(CountryPicker({ site: site(), countries }))).not.toContain('Choose a country')
     expect(html(CountryPicker({ site: site(), countries, asList: true }))).toContain(
       'Choose a country',
@@ -270,10 +326,20 @@ describe('homepage sections', () => {
 })
 
 describe('country, claim and actor sections', () => {
-  it("shows a country's picks and its snapshot", () => {
-    const picks = html(CountryInFocus({ site: site(), code: 'ke', actors: [], claims: [summary] }))
+  it("shows a country's picked officials and claims", () => {
+    const kenya = { code: 'ke', name: 'Kenya' }
+    const picks = html(
+      CountryInFocus({
+        site: site(),
+        country: kenya,
+        people: [{ actor: person, claims: [summary] }],
+        claims: [{ ...summary, slug: 'water', title: 'Clean water for every ward' }],
+      }),
+    )
+    expect(picks).toContain('href="/en/ke/e/achieng-wekesa"')
     expect(picks).toContain('Build 5000 homes in Kibra')
-    expect(html(Snapshot({ site: site(), figures: figures('counts') }))).toContain('Snapshot')
+    expect(picks).toContain('Clean water for every ward')
+    expect(html(CountryInFocus({ site: site(), country: kenya, claims: [] }))).toBe('')
   })
 
   it('lists the latest analysis, with a byline only when there is one', () => {
@@ -288,67 +354,63 @@ describe('country, claim and actor sections', () => {
     )
     expect(out).toContain('By A. Reporter')
     expect(out).toContain('href="/en/ke/a/why-late"')
+    expect(out.match(/By /g)).toHaveLength(1)
   })
 })
 
 describe('articles, themes and editor pages', () => {
-  it('shows an article about a claim, an actor or a country', () => {
+  it('shows an article about a claim, an actor or a country, with its HTML body', () => {
     const full: Article = {
-      ...article({
-        image: { url: '/a.jpg', alt: 'Site', credit: 'Photo: PT' },
-        byline: 'A. Reporter',
-      }),
-      body: '<p>Body.</p>',
+      ...article({ byline: 'A. Reporter' }),
+      body: '<p>Body text.</p>',
     }
-    const claimArticle = html(ArticleView({ site: site(), article: full }))
+    const claimArticle = html(
+      ArticleView({ site: site(), article: full, countryName: 'Kenya', claim: summary }),
+    )
     expect(claimArticle).toContain('href="/en/ke/p/kibra-housing"')
-    expect(claimArticle).toContain('Photo: PT')
+    expect(claimArticle).toContain('href="/en/ke/e/achieng-wekesa"')
+    expect(claimArticle).toContain('<p>Body text.</p>')
+    expect(claimArticle).toContain('By A. Reporter')
     const actor = html(
       ArticleView({
         site: site(),
-        article: {
-          ...full,
-          image: null,
-          body: null,
-          about: { kind: 'actor', slug: 'achieng-wekesa', name: 'A' },
-        },
+        article: { ...full, body: null, about: { kind: 'actor', slug: 'a-person', name: 'A' } },
+        countryName: 'Kenya',
+        claim: null,
       }),
     )
-    expect(actor).toContain('href="/en/ke/e/achieng-wekesa"')
+    expect(actor).toContain('href="/en/ke/e/a-person"')
+    expect(actor).not.toContain('What this is about')
     const country = html(
       ArticleView({
         site: site(),
         article: { ...full, about: { kind: 'country', slug: 'ke', name: 'Kenya' } },
+        countryName: 'Kenya',
+        claim: null,
       }),
     )
     expect(country).toContain('href="/en/ke"')
   })
 
-  it('shows a theme with figures by country, or says it has no claims', () => {
-    const base: Theme = {
-      slug: 'water',
-      title: 'Water',
-      introduction: 'Pipes and wells.',
-      image: null,
-      countries: [],
-      claims: [],
-      figures: [],
-    }
-    expect(html(ThemeView({ site: site(), theme: base }))).toContain('No claims')
-    const full = html(
-      ThemeView({
+  it('shows a theme with a card for each country, and its claims', () => {
+    const byCountry = [{ country: country('ke'), figures: figures('counts') }]
+    const out = html(
+      TopicView({
         site: site(),
-        theme: {
-          ...base,
-          introduction: null,
-          claims: [summary],
-          figures: [
-            { country: { code: 'ke', name: 'Kenya', region: null }, figures: figures('counts') },
-          ],
-        },
+        kicker: 'Theme',
+        title: 'Water',
+        lede: 'Pipes and wells.',
+        image: null,
+        figures: sumFigures(byCountry.map((c) => c.figures)),
+        byCountry,
+        claims: [summary],
+        claimsTitle: 'Promises in this theme',
+        countryNames: { ke: 'Kenya' },
       }),
     )
-    expect(full).toContain('href="/en/ke"')
+    expect(out).toContain('href="/en/ke"')
+    expect(out).toContain('Build 5000 homes in Kibra')
+    expect(out).not.toMatch(/\d(<!-- -->)?%</)
   })
 
   it('shows where an editor page sits, and marks pages that lead elsewhere', () => {
@@ -373,6 +435,7 @@ describe('articles, themes and editor pages', () => {
     expect(out).toContain('href="/en/resources"')
     expect(out).toContain('href="https://pesacheck.org"')
     expect(out).toContain('Opens another site')
+    expect(out).not.toContain('Evidence of delivery')
     const plain = html(
       EditorPageView({
         site: site(),
@@ -382,6 +445,27 @@ describe('articles, themes and editor pages', () => {
     expect(plain).not.toContain('In this section')
     expect(pageHref('fr', { path: 'about', link: null })).toBe('/fr/about')
     expect(html(RichText({ html: '<p>x</p>' }))).toContain('<p>x</p>')
+  })
+
+  it('adds the ratings from the scale to the methodology page (D22)', () => {
+    const out = html(
+      EditorPageView({
+        site: site(),
+        page: {
+          title: 'Methodology',
+          path: 'methodology',
+          summary: null,
+          link: null,
+          body: '<p>How we work.</p>',
+          parents: [],
+          children: [],
+        },
+      }),
+    )
+    expect(out).toContain('The two ratings, and what each one requires')
+    expect(out).toContain('Done as promised.')
+    expect(out).toContain('Evidence of delivery')
+    expect(out).toContain('Not kept')
   })
 })
 

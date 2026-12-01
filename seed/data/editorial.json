@@ -1,7 +1,22 @@
 {
   "partners": [
     { "name": "Code for Africa", "url": "https://codeforafrica.org" },
-    { "name": "PesaCheck", "url": "https://pesacheck.org" }
+    { "name": "PesaCheck", "url": "https://pesacheck.org", "logo": "pesacheck.png" },
+    {
+      "name": "The Star",
+      "url": "https://www.the-star.co.ke",
+      "logo": "the-star.png",
+      "countries": ["ke"]
+    },
+    {
+      "name": "Piga Firimbi",
+      "url": "https://pigafirimbi.africauncensored.online",
+      "logo": "piga-firimbi.png",
+      "countries": ["ke"]
+    },
+    { "name": "DW Akademie", "url": "https://akademie.dw.com", "logo": "dw-akademie.png" },
+    { "name": "Meedan", "url": "https://meedan.com", "logo": "meedan.png" },
+    { "name": "AWS", "url": "https://aws.amazon.com", "logo": "aws.png" }
   ],
   "sisterTools": [
     {
@@ -174,5 +189,18 @@
         "Feed every pupil in Nairobi’s public primary schools"
       ]
     }
-  ]
+  ],
+  "footer": {
+    "about": {
+      "en": "PromiseTracker is a project of Code for Africa, the continent's largest network of civic technology and data journalism labs. Every rating is backed by dated, public evidence and verified with PesaCheck. All content is released under a Creative Commons Attribution Licence. Reuse it to hold leaders in your own community to account.",
+      "fr": "PromiseTracker est un projet de Code for Africa, le plus grand réseau de laboratoires de technologie civique et de journalisme de données du continent."
+    },
+    "legal": [
+      {
+        "label": { "en": "Privacy policy", "fr": "Politique de confidentialité" },
+        "url": "/privacy"
+      }
+    ],
+    "badge": { "lines": ["IFCN", "SIGNATORY", "PesaCheck ✓"], "url": null }
+  }
 }

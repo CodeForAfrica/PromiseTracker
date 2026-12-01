@@ -8,11 +8,11 @@ import { localePath } from './paths'
 export function PrivacyNotice({ site }: { site: SiteInfo }) {
   const t = site.strings
   return (
-    <Container className="pt-12 pb-16">
-      <h1 className="mb-6 max-w-[30ch] text-[32px] leading-[1.15] font-semibold tracking-[-.02em]">
+    <Container className="py-24">
+      <h1 className="mb-7 max-w-[24ch] text-[36px] leading-[1.1] font-semibold tracking-[-.02em]">
         {t.privacyTitle}
       </h1>
-      <div className="grid max-w-[68ch] gap-4 text-[16px] leading-[1.7] text-ink-2">
+      <div className="grid max-w-[64ch] gap-4 text-[15px] leading-[1.65] text-ink-2">
         {t.privacyBody.split(/\n{2,}/).map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
@@ -25,14 +25,14 @@ export function PrivacyNotice({ site }: { site: SiteInfo }) {
 export function SubscriptionConfirmed({ site, confirmed }: { site: SiteInfo; confirmed: boolean }) {
   const t = site.strings
   return (
-    <Container className="pt-12 pb-16">
-      <h1 className="mb-4 text-[32px] leading-[1.15] font-semibold tracking-[-.02em]">
+    <Container className="py-24">
+      <h1 className="mb-3 max-w-[24ch] text-[36px] leading-[1.1] font-semibold tracking-[-.02em]">
         {t.confirmTitle}
       </h1>
-      <p role="status" className="mb-6 max-w-[60ch] text-[16px] leading-[1.7] text-ink-2">
+      <p role="status" className="mb-7 max-w-[56ch] text-[15px] leading-[1.65] text-ink-2">
         {confirmed ? t.confirmDone : t.confirmFailed}
       </p>
-      <Link href={localePath(site.locale)} className="underline">
+      <Link href={localePath(site.locale)} className="text-[12.5px] font-medium tracking-[.03em]">
         {t.backHome}
       </Link>
     </Container>

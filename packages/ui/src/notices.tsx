@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { Container } from './Container'
 import { localePath } from './paths'
+import { SearchPill } from './SiteHeader'
 
 /**
  * Shown when a page is not published in the reader's language (section 8.3,
@@ -21,10 +22,12 @@ export function NotAvailableNotice({
   const t = site.strings
   return (
     <Container className="py-24">
-      <h1 className="mb-3 max-w-[30ch] text-[32px] leading-[1.1] font-semibold tracking-[-.02em]">
+      <h1 className="mb-3 max-w-[24ch] text-[36px] leading-[1.1] font-semibold tracking-[-.02em]">
         {t.notAvailableTitle}
       </h1>
-      <p className="mb-4 text-[15px] leading-[1.65] text-ink-2">{t.notAvailableBody}</p>
+      <p className="mb-7 max-w-[56ch] text-[15px] leading-[1.65] text-ink-2">
+        {t.notAvailableBody}
+      </p>
       <ul className="flex flex-wrap gap-3">
         {notAvailable.availableIn.map((language) => (
           <li key={language.code}>
@@ -51,9 +54,12 @@ export function NotFoundNotice({ site }: { site: SiteInfo }) {
         {t.notFoundTitle}
       </h1>
       <p className="mb-7 max-w-[56ch] text-[15px] leading-[1.65] text-ink-2">{t.notFoundBody}</p>
-      <Link href={localePath(site.locale)} className="text-[14px] font-medium tracking-[.03em]">
-        {t.backHome}
-      </Link>
+      <div className="flex flex-wrap items-center gap-5">
+        <SearchPill site={site} />
+        <Link href={localePath(site.locale)} className="text-[12.5px] font-medium tracking-[.03em]">
+          {t.backHome}
+        </Link>
+      </div>
     </Container>
   )
 }

@@ -969,6 +969,13 @@ export const Topics: CollectionConfig = withTrash({
     {
       type: 'row',
       fields: [
+        { name: 'image', type: 'upload', relationTo: 'media' },
+        { name: 'imageCredit', type: 'text' },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
         {
           name: 'parent',
           type: 'relationship',

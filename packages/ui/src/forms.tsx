@@ -1,12 +1,14 @@
 'use client'
 
 import type { Strings } from '@promisetracker/contract'
+import Image from 'next/image'
 import Link from 'next/link'
 import type { FormEvent } from 'react'
 import { useId, useState } from 'react'
 
 import { cn } from './cn'
 import { fill } from './fill'
+import { longDate } from './format'
 
 /**
  * The public forms (section 12.1): the claim update form and the newsletter
@@ -83,6 +85,16 @@ export type UpdateContext = {
 
 const KINDS: SubmissionKind[] = ['evidence', 'correction', 'changed']
 
+/** "2.4 MB" or "180 KB", as the redesign writes a file's size. */
+function size(bytes: number): string {
+  return bytes > 1024 * 1024
+    ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+
+/** A chosen file, with a preview address for photos, freed when the file is removed. */
+type Chosen = { file: File; preview: string | null }
+
 export function UpdateForm({
   strings: t,
   locale,
@@ -107,7 +119,7 @@ export function UpdateForm({
   privacyHref: string
 }) {
   const [kind, setKind] = useState<SubmissionKind>(initialKind)
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState<Chosen[]>([])
   const [fileError, setFileError] = useState('')
   const [textError, setTextError] = useState(false)
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'limited'>('idle')
@@ -122,14 +134,18 @@ export function UpdateForm({
 
   function addFiles(list: FileList | null) {
     if (!list) return
-    const fits: File[] = []
+    const fits: Chosen[] = []
     const refused: string[] = []
     for (const file of Array.from(list)) {
       const ok =
         FILE_TYPES.includes(file.type) &&
         file.size <= FILE_LIMIT.bytes &&
         files.length + fits.length < FILE_LIMIT.count
-      if (ok) fits.push(file)
+      if (ok)
+        fits.push({
+          file,
+          preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+        })
       else refused.push(file.name)
     }
     setFiles((prev) => [...prev, ...fits])
@@ -145,7 +161,7 @@ export function UpdateForm({
       return
     }
     form.delete('files')
-    for (const file of files) form.append('files', file)
+    for (const { file } of files) form.append('files', file)
     form.set('country', country)
     form.set('claim', claim)
     setStatus('sending')
@@ -165,8 +181,14 @@ export function UpdateForm({
     }
   }
 
+  function remove(index: number) {
+    const gone = files[index]
+    if (gone?.preview) URL.revokeObjectURL(gone.preview)
+    setFiles((prev) => prev.filter((_, j) => j !== index))
+  }
+
   if (status === 'sent') {
-    const sent = new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(new Date())
+    const sent = longDate(new Date().toISOString(), locale)
     return (
       <div className="grid max-w-[640px] gap-[22px]">
         <div role="status" className="rounded-lg bg-verified-bg px-6 py-[26px]">
@@ -180,7 +202,7 @@ export function UpdateForm({
             {t.thanks}
           </h1>
           <p className="mb-4 max-w-[48ch] text-[14px] leading-[1.65] text-ink-2">{t.thanksBody}</p>
-          <dl className="grid gap-[9px] border-t border-line pt-4 text-[12.5px] leading-normal">
+          <dl className="grid gap-[9px] border-t border-[#C9DDD2] pt-4 text-[12.5px] leading-normal">
             <div className="flex justify-between gap-3">
               <dt className="text-ink-2">{t.reference}</dt>
               <dd className="font-medium">{reference}</dd>
@@ -281,22 +303,27 @@ export function UpdateForm({
       <div>
         {files.length > 0 && (
           <ul className="mb-4 grid gap-2">
-            {files.map((file, i) => (
+            {files.map(({ file, preview }, i) => (
               <li
                 key={`${file.name}-${file.size}-${file.lastModified}`}
                 className="flex items-center gap-3.5 rounded-lg border border-verified bg-verified-bg px-[18px] py-4"
               >
+                <span className="relative h-12 w-16 flex-none overflow-hidden rounded-lg bg-tile">
+                  {preview && (
+                    <Image src={preview} alt="" fill unoptimized className="object-cover" />
+                  )}
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] leading-[1.4] font-medium">
                     {file.name}
                   </span>
                   <span className="text-[11px] leading-normal text-ink-2 uppercase">
-                    {Math.max(1, Math.round(file.size / 1024))} KB
+                    {size(file.size)}
                   </span>
                 </span>
                 <button
                   type="button"
-                  onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+                  onClick={() => remove(i)}
                   aria-label={fill(t.removeFile, { name: file.name })}
                   className="cursor-pointer text-[13px] leading-none text-muted hover:text-ink"
                 >
@@ -306,7 +333,14 @@ export function UpdateForm({
             ))}
           </ul>
         )}
-        <label className="mb-5 block cursor-pointer rounded-lg border border-dashed border-verified bg-white px-[18px] py-4 text-center hover:bg-verified-bg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-verified/40">
+        <label
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            addFiles(e.dataTransfer.files)
+          }}
+          className="mb-5 block cursor-pointer rounded-lg border border-dashed border-verified bg-white px-[18px] py-4 text-center hover:bg-verified-bg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-verified/40"
+        >
           <input
             type="file"
             multiple
@@ -318,13 +352,13 @@ export function UpdateForm({
             }}
           />
           <span className="block text-[13px] leading-normal font-medium text-verified-ink">
-            {t.addFile}
+            {files.length ? t.addAnother : t.addFile}
           </span>
           <span className="mt-[3px] block text-[11px] leading-[1.6] text-ink-2 uppercase">
             {t.upTo}
           </span>
         </label>
-        {fileError && <p className="-mt-3 mb-5 text-[12.5px] text-r-stalled">{fileError}</p>}
+        {fileError && <p className="-mt-3 mb-5 text-[12.5px] text-alert">{fileError}</p>}
 
         <label htmlFor={`${id}-text`} className={label}>
           {t.whatSaw}
@@ -341,12 +375,12 @@ export function UpdateForm({
           className={cn(
             field,
             'mb-1 resize-y text-[14px] leading-[1.6]',
-            textError ? 'border-r-stalled' : 'border-ink',
+            textError ? 'border-alert' : 'border-ink',
           )}
         />
         <p
           id={`${id}-text-err`}
-          className={cn('mb-5 min-h-4 text-[12.5px] text-r-stalled', !textError && 'invisible')}
+          className={cn('mb-5 min-h-4 text-[12.5px] text-alert', !textError && 'invisible')}
         >
           {t.whatSawRequired}
         </p>
@@ -412,7 +446,7 @@ export function UpdateForm({
         </p>
 
         {(status === 'failed' || status === 'limited') && (
-          <p role="alert" className="mb-4 text-[12.5px] text-r-stalled">
+          <p role="alert" className="mb-4 text-[12.5px] text-alert">
             {status === 'limited' ? t.tooMany : t.formFailed}
           </p>
         )}
@@ -436,15 +470,11 @@ export function UpdateForm({
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** The footer's newsletter sign-up. */
-export function SubscribeForm({
-  strings: t,
-  locale,
-  privacyHref,
-}: {
-  strings: Strings
-  locale: string
-  privacyHref: string
-}) {
+/**
+ * The newsletter sign-up. The privacy notice is linked from the footer's
+ * legal links, right below it.
+ */
+export function SubscribeForm({ strings: t, locale }: { strings: Strings; locale: string }) {
   const [status, setStatus] = useState<'idle' | 'invalid' | 'sending' | 'done' | 'failed'>('idle')
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -500,13 +530,10 @@ export function SubscribeForm({
         </button>
       </div>
       {problem && (
-        <p id="subscribe-error" className="pl-5 text-[12.5px] leading-snug text-r-stalled">
+        <p id="subscribe-error" className="pl-5 text-[12.5px] leading-snug text-alert">
           {problem}
         </p>
       )}
-      <Link href={privacyHref} className="pl-5 text-[12px] text-muted underline">
-        {t.privacy}
-      </Link>
     </form>
   )
 }

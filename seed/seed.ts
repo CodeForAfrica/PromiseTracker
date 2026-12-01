@@ -206,7 +206,8 @@ export async function seedTopics(payload: Payload): Promise<ImportResult['counts
 type Localized = { en: string; fr?: string }
 type Block = { p: string } | { h2: string } | { link: { text: string; url: string } }
 type EditorialSeed = {
-  partners: { name: string; url: string }[]
+  /** A logo is a file in `seed/data/partners`. No countries means everywhere. */
+  partners: { name: string; url: string; logo?: string; countries?: string[] }[]
   sisterTools: { name: string; url: string; description: Localized }[]
   themes: {
     slug: string
@@ -232,6 +233,11 @@ type EditorialSeed = {
   }[]
   picks: { featuredClaim: [string, string]; inFocus: string; featuredArea: [string, string] }
   countryPicks: { country: string; actors: string[]; claims: string[] }[]
+  footer: {
+    about: Localized
+    legal: { label: Localized; url: string }[]
+    badge: { lines: string[]; url: string | null }
+  }
 }
 
 export const readEditorial = (): EditorialSeed =>
@@ -328,42 +334,61 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
     return id
   }
 
-  for (const [collection, list] of [
-    ['partners', seed.partners],
-    ['sister-tools', seed.sisterTools],
-  ] as const) {
-    for (const entry of list) {
-      const { totalDocs } = await payload.count({
-        collection,
-        where: { name: { equals: entry.name } },
-        overrideAccess: true,
-      })
-      if (totalDocs > 0) {
-        counts.skip += 1
-        continue
-      }
-      const description = 'description' in entry ? entry.description : null
-      const created = await payload.create({
-        collection,
-        locale: 'en',
-        data: {
-          name: entry.name,
-          url: entry.url,
-          ...(description ? { description: description.en } : {}),
-        },
+  for (const partner of seed.partners) {
+    const { docs } = await payload.find({
+      collection: 'partners',
+      where: { name: { equals: partner.name } },
+      limit: 1,
+      ...system,
+    })
+    const [existing] = docs
+    // A partner an editor added keeps what they gave it. Only a missing logo is filled.
+    if (existing && (existing.logo || !partner.logo)) {
+      counts.skip += 1
+      continue
+    }
+    const logo = partner.logo ? await uploadLogo(payload, partner.name, partner.logo) : null
+    if (existing) {
+      await payload.update({ collection: 'partners', id: existing.id, data: { logo }, ...system })
+      counts.update += 1
+      continue
+    }
+    const countries = []
+    for (const code of partner.countries ?? []) countries.push(await country(code))
+    await payload.create({
+      collection: 'partners',
+      data: { name: partner.name, url: partner.url, logo, countries },
+      ...system,
+    })
+    counts.create += 1
+  }
+
+  for (const tool of seed.sisterTools) {
+    const { totalDocs } = await payload.count({
+      collection: 'sister-tools',
+      where: { name: { equals: tool.name } },
+      overrideAccess: true,
+    })
+    if (totalDocs > 0) {
+      counts.skip += 1
+      continue
+    }
+    const created = await payload.create({
+      collection: 'sister-tools',
+      locale: 'en',
+      data: { name: tool.name, url: tool.url, description: tool.description.en },
+      ...system,
+    })
+    if (tool.description.fr) {
+      await payload.update({
+        collection: 'sister-tools',
+        id: created.id,
+        locale: 'fr',
+        data: { description: tool.description.fr },
         ...system,
       })
-      if (description?.fr) {
-        await payload.update({
-          collection,
-          id: created.id,
-          locale: 'fr',
-          data: { description: description.fr },
-          ...system,
-        })
-      }
-      counts.create += 1
     }
+    counts.create += 1
   }
 
   /** Creates a record ready in English, then adds its French. */
@@ -469,6 +494,8 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
     )
   }
 
+  counts[(await seedFooter(payload, seed.footer)) ? 'update' : 'skip'] += 1
+
   const site = await payload.findGlobal({ slug: 'site', ...system })
   const picks = site.picks ?? {}
   const unset = !picks.featuredClaim && !picks.inFocus && !picks.featuredArea
@@ -521,4 +548,89 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
     counts.skip += 1
   }
   return counts
+}
+
+/** A partner's logo as a media id, uploaded only when an earlier run has not. */
+async function uploadLogo(payload: Payload, name: string, file: string): Promise<string> {
+  const { docs } = await payload.find({
+    collection: 'media',
+    where: { filename: { equals: file } },
+    limit: 1,
+    ...system,
+  })
+  const [existing] = docs
+  if (existing) return existing.id
+  const data = readFileSync(path.join(DATA, 'partners', file))
+  const media = await payload.create({
+    collection: 'media',
+    data: { alt: `${name} logo` },
+    file: { data, mimetype: 'image/png', name: file, size: data.length },
+    ...system,
+  })
+  return media.id
+}
+
+/**
+ * Fills the footer's about text, small links and badge where an editor has
+ * left them empty: English first, then French on the same rows. Returns
+ * whether it set anything.
+ */
+async function seedFooter(payload: Payload, seed: EditorialSeed['footer']): Promise<boolean> {
+  // Each language read as it is saved, with no fallback, so French is never English.
+  const read = async (locale: 'en' | 'fr') => {
+    const site = await payload.findGlobal({
+      slug: 'site',
+      locale,
+      fallbackLocale: false,
+      ...system,
+    })
+    return site.footer ?? {}
+  }
+  const en = await read('en')
+  const about = !en.about
+  const legal = (en.legal ?? []).length === 0 && seed.legal.length > 0
+  const badge = (en.badge?.lines ?? []).length === 0 && seed.badge.lines.length > 0
+  if (about || legal || badge) {
+    await payload.updateGlobal({
+      slug: 'site',
+      locale: 'en',
+      data: {
+        footer: {
+          ...en,
+          ...(about ? { about: seed.about.en } : {}),
+          ...(legal ? { legal: seed.legal.map((l) => ({ label: l.label.en, url: l.url })) } : {}),
+          ...(badge
+            ? { badge: { lines: seed.badge.lines.map((text) => ({ text })), url: seed.badge.url } }
+            : {}),
+        },
+      },
+      ...system,
+    })
+  }
+  const fr = await read('fr')
+  const aboutFr = !fr.about && Boolean(seed.about.fr)
+  // The French labels go on the rows saved in English, matched by order.
+  const legalFr = (fr.legal ?? []).some((row, i) => !row.label && seed.legal[i]?.label.fr)
+  if (aboutFr || legalFr) {
+    await payload.updateGlobal({
+      slug: 'site',
+      locale: 'fr',
+      data: {
+        footer: {
+          ...fr,
+          ...(aboutFr ? { about: seed.about.fr } : {}),
+          ...(legalFr
+            ? {
+                legal: (fr.legal ?? []).map((row, i) => ({
+                  ...row,
+                  label: row.label || (seed.legal[i]?.label.fr ?? ''),
+                })),
+              }
+            : {}),
+        },
+      },
+      ...system,
+    })
+  }
+  return about || legal || badge || aboutFr || legalFr
 }

@@ -20,10 +20,17 @@
   --color-line-soft: #eaecef;
   --color-surface: #f4f5f7;
   --color-tile: #edeff2;
+  --color-rose: #fbedeb;
   --color-link: #1b4fd8;
   --color-link-hover: #17694e;
   --color-verified: #17694e;
+  --color-verified-bg: #eaf3ee;
   --color-verified-ink: #0f5038;
+  --color-on-dark: #c9cdd3;
+  --color-dark-2: #2a2d33;
+  --color-dark-line: #33363c;
+  /* For messages such as a form error. Ratings take their colours from their scale (D22). */
+  --color-alert: #c93b2c;
 
   --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 }

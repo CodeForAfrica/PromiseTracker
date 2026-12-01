@@ -38,6 +38,7 @@ const delivery: RatingScale = RatingScaleSchema.parse({
     ...r,
     label: r.label.en,
     definition: r.definition.en,
+    requirement: r.requirement.en,
     retired: false,
   })),
 })
@@ -54,6 +55,7 @@ const stored = (): { bestValue: number; worstValue: number; tiers: Row[]; rating
     id: `r${i}`,
     label: r.label.en,
     definition: r.definition.en,
+    requirement: r.requirement.en,
     retired: false,
   })),
 })
@@ -279,6 +281,7 @@ describe('rating atoms (packages/ui)', () => {
           slug: 'yes',
           label: 'True',
           definition: null,
+          requirement: null,
           tier: 'true',
           colour: '#17694e',
           textColour: '#fff',
@@ -291,6 +294,7 @@ describe('rating atoms (packages/ui)', () => {
           slug: 'no',
           label: 'False',
           definition: null,
+          requirement: null,
           tier: 'false',
           colour: '#c93b2c',
           textColour: '#fff',

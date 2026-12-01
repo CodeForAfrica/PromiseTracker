@@ -3,7 +3,7 @@ import { ArticleView, NotAvailableNotice, PageShell } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { findSite, followRedirect, getArticle, LOGO, loadShell, orNull } from '@/data'
+import { findSite, followRedirect, getArticle, getClaim, LOGO, loadShell, orNull } from '@/data'
 import { alternates } from '@/seo'
 
 type Props = { params: Promise<{ lang: string; cc: string; article: string }> }
@@ -42,9 +42,22 @@ export default async function ArticlePage({ params }: Props) {
       </PageShell>
     )
   }
+  // The claim an article is about sits beside it, with its rating, while it is published.
+  const about =
+    article.about.kind === 'claim'
+      ? await orNull(getClaim(lang, article.country, article.about.slug))
+      : null
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
-      <ArticleView site={shell.site} article={article} />
+      <ArticleView
+        site={shell.site}
+        article={article}
+        countryName={
+          shell.countries.find((c) => c.code === article.country)?.name ??
+          article.country.toUpperCase()
+        }
+        claim={about && !isNotAvailable(about) ? about : null}
+      />
     </PageShell>
   )
 }

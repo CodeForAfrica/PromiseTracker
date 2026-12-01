@@ -102,7 +102,9 @@ Only super-admins manage countries. Places > Countries > Create New.
    country usually publishes in.
 3. **Check the languages** and the default language, and change them if needed.
 4. **About:** a short description, per language. Optional.
-5. **Record Status,** in the sidebar: leave it on **hold** while you set the country up. Set it to
+5. **Image** and **Image credit:** a photograph for the country's page and cards, from the media
+   library, and who took it. Optional. A view of the capital suits better than a map.
+6. **Record Status,** in the sidebar: leave it on **hold** while you set the country up. Set it to
    **ready** to make it public.
 
 Once saved, the country cannot be changed, because its code is part of every address, such as
@@ -124,14 +126,16 @@ Importing them from a spreadsheet is quickest (section 8). Only super-admins man
 
 Places > Areas > Create New.
 
-| Field   | What to enter                                                          |
-| ------- | ---------------------------------------------------------------------- |
-| Name    | Such as "Nairobi County". One value per language                       |
-| Type    | country, region, county, constituency, ward, city or other             |
-| Parent  | The area it sits in. The whole-country area has none                   |
-| Page    | Automatic, always or never. See below                                  |
-| Country | In the sidebar. The parent must be in the same country                 |
-| Slug    | In the sidebar. Leave it empty: it is made from the name when you save |
+| Field               | What to enter                                                               |
+| ------------------- | --------------------------------------------------------------------------- |
+| Name                | Such as "Nairobi County". One value per language                            |
+| Type                | country, region, county, constituency, ward, city or other                  |
+| Parent              | The area it sits in. The whole-country area has none                        |
+| Page                | Automatic, always or never. See below                                       |
+| Description         | A few sentences for the area's page, under its name. Per language. Optional |
+| Image, Image credit | A photograph for the area's page and cards, and who took it. Optional       |
+| Country             | In the sidebar. The parent must be in the same country                      |
+| Slug                | In the sidebar. Leave it empty: it is made from the name when you save      |
 
 Each country has one area of type **country**, which stands for the whole country. Add it first.
 It never has a page of its own.
@@ -253,8 +257,8 @@ them.
 
 ### A topic
 
-Claims > Topics > Create New. Give it a name in each language, and optionally a description and a
-colour. **Parent** puts it under a broader topic, such as Universal health coverage under Health.
+Claims > Topics > Create New. Give it a name in each language, and optionally a description, a
+colour, and an image with its credit for the topic's page. **Parent** puts it under a broader topic, such as Universal health coverage under Health.
 Topics go one level deep: a topic with a parent cannot have topics under it. The slug, in the
 sidebar, is made from the name, and the topic's page is `/{lang}/topics/{slug}`, such as
 `/en/topics/health`.
@@ -425,6 +429,11 @@ Every update that changes a rating, and every confirmation, is kept under Claims
 with who did it and when. Reviews are internal. Nobody edits them.
 
 Deleting a claim for good, from the trash, deletes its updates and reviews with it.
+
+**What a rating requires.** Each rating on a scale has a **Requirement**, a few words on the
+evidence it needs, such as "Evidence of delivery" or "Deadline required", per language. Claims >
+Rating scales, then the rating. The site shows it beside the rating where it explains the ratings.
+The Delivery scale comes with them filled in, in English and French.
 
 ### The key claim
 
@@ -663,17 +672,23 @@ account has run out of credit.
 
 Public site > Site settings. Editors and super-admins can change these.
 
-| Tab                   | Holds                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| Explainer             | The one-line description, and the longer explanation shown collapsed on every page  |
-| Navigation and footer | Links in the header and the footer, and the footer's "about" text                   |
-| Interface text        | The words on buttons, menus and notices. Leave a box empty to use the default shown |
-| Homepage picks        | A real claim, the In focus theme, and the featured place                            |
-| Country picks         | The actors and claims each country page shows under In focus                        |
-| Sections              | Force any section on or off                                                         |
+| Tab                   | Holds                                                                                                                              |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Explainer             | The one-line description, and the longer explanation shown collapsed on every page                                                 |
+| Navigation and footer | Links in the header and the footer, the footer's "about" text, the small links beside the copyright, social accounts and the badge |
+| Interface text        | The words on buttons, menus and notices. Leave a box empty to use the default shown                                                |
+| Homepage picks        | A real claim, the In focus theme, and the featured place                                                                           |
+| Country picks         | The actors and claims each country page shows under In focus                                                                       |
+| Sections              | Force any section on or off                                                                                                        |
 
 These are per language: switch language at the top right to edit another. Interface text in a
 language with no translation shows in English.
+
+**The footer.** A link's address is a path on this site, such as `/methodology` or `/privacy`, or
+a full address; the site adds the language to a path. **Small links** sit beside the copyright,
+such as Privacy policy. A **social account** is a platform and its full address. The **badge**
+shows its lines of text in a circle, such as `IFCN`, `SIGNATORY` and `PesaCheck ✓`, linked to its
+address if it has one. Leave the lines empty to show no badge.
 
 **Picks** show only while they are published in the reader's language. A claim on hold, or a
 theme not translated yet, is left out there until it is. Country picks must be actors and claims

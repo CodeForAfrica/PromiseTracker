@@ -836,6 +836,8 @@ export interface Country {
   languages?: ('en' | 'fr' | 'pt' | 'ar' | 'sw')[] | null;
   defaultLanguage?: ('en' | 'fr' | 'pt' | 'ar' | 'sw') | null;
   about?: string | null;
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
   /**
    * The area for the whole country. Set when that area is added.
    */
@@ -897,6 +899,12 @@ export interface Area {
    * Automatic gives the area a page when two or more seats answer for it.
    */
   page: 'automatic' | 'always' | 'never';
+  /**
+   * A few sentences for the area page, under its name.
+   */
+  description?: string | null;
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
   country: string | Country;
   externalCode?: string | null;
   formerSlugs?: string[] | null;
@@ -1012,6 +1020,8 @@ export interface Topic {
   parent?: (string | null) | Topic;
   name: string;
   description?: string | null;
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
   colour?: string | null;
   /**
    * Made from the name when you save. Used in addresses, such as /en/topics/health.
@@ -1104,6 +1114,10 @@ export interface RatingScale {
          * Edit the wording only. A change of meaning is a new rating. Every change is kept in the history.
          */
         definition: string;
+        /**
+         * What evidence it needs, for the methodology page, such as "Evidence of delivery".
+         */
+        requirement?: string | null;
         colour: string;
         textColour: string;
         /**
@@ -2539,6 +2553,8 @@ export interface CountriesSelect<T extends boolean = true> {
   languages?: T;
   defaultLanguage?: T;
   about?: T;
+  image?: T;
+  imageCredit?: T;
   rootArea?: T;
   areas?: T;
   offices?: T;
@@ -2563,6 +2579,9 @@ export interface AreasSelect<T extends boolean = true> {
   type?: T;
   parent?: T;
   page?: T;
+  description?: T;
+  image?: T;
+  imageCredit?: T;
   country?: T;
   externalCode?: T;
   formerSlugs?: T;
@@ -2911,6 +2930,8 @@ export interface TopicsSelect<T extends boolean = true> {
   parent?: T;
   name?: T;
   description?: T;
+  image?: T;
+  imageCredit?: T;
   colour?: T;
   slug?: T;
   createdBy?: T;
@@ -3048,6 +3069,7 @@ export interface RatingScalesSelect<T extends boolean = true> {
         label?: T;
         tier?: T;
         definition?: T;
+        requirement?: T;
         colour?: T;
         textColour?: T;
         value?: T;
@@ -3474,6 +3496,38 @@ export interface Site {
           id?: string | null;
         }[]
       | null;
+    legal?:
+      | {
+          label: string;
+          /**
+           * A path on this site, such as /methodology, or a full address.
+           */
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+    social?:
+      | {
+          platform: 'facebook' | 'whatsapp' | 'x' | 'instagram' | 'linkedin' | 'youtube' | 'tiktok';
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * A round mark, such as a fact-checking network signatory badge. Leave the lines empty for none.
+     */
+    badge?: {
+      /**
+       * One short line each, such as IFCN.
+       */
+      lines?:
+        | {
+            text: string;
+            id?: string | null;
+          }[]
+        | null;
+      url?: string | null;
+    };
   };
   picks?: {
     /**
@@ -3639,6 +3693,31 @@ export interface SiteSelect<T extends boolean = true> {
               label?: T;
               url?: T;
               id?: T;
+            };
+        legal?:
+          | T
+          | {
+              label?: T;
+              url?: T;
+              id?: T;
+            };
+        social?:
+          | T
+          | {
+              platform?: T;
+              url?: T;
+              id?: T;
+            };
+        badge?:
+          | T
+          | {
+              lines?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              url?: T;
             };
       };
   picks?:

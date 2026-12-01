@@ -1,37 +1,26 @@
-import { isNotAvailable } from '@promisetracker/sdk'
 import {
   CountryPicker,
   chooseCountry,
   Explainer,
-  FeaturedClaim,
+  FeaturedPromise,
   HomeHero,
-  HowRatingsWork,
   InFocus,
   inFocusRule,
   listRule,
   localePath,
-  Partners,
+  METHODOLOGY_PATH,
+  RatingsExplainer,
   SisterTools,
   SiteFooter,
-  SiteHeader,
   SkipLink,
+  searchExamples,
   shows,
-  Tracked,
 } from '@promisetracker/ui'
 
 import type { Metadata } from 'next'
 
-import {
-  findSite,
-  getArea,
-  getClaim,
-  getOverview,
-  getPage,
-  getTheme,
-  LOGO,
-  loadShell,
-  orNull,
-} from '@/data'
+import { findSite, getClaim, getOverview, getPage, getTheme, LOGO, loadShell } from '@/data'
+import { available, focusPeople, focusPlace } from '@/picks'
 import { alternates } from '@/seo'
 
 export async function generateMetadata({
@@ -44,33 +33,28 @@ export async function generateMetadata({
   return site ? { alternates: alternates(site, '/') } : {}
 }
 
-/** A read that may name something since unpublished, or never published in this language. */
-const available = async <T,>(read: Promise<T>): Promise<Exclude<T, { error: string }> | null> => {
-  const found = await orNull(read)
-  return found && !isNotAvailable(found) ? (found as Exclude<T, { error: string }>) : null
-}
-
 /**
  * The homepage (section 10.2): what this is, a real claim, In focus, how a
- * rating is decided, what we have tracked, choose a country, who we work
- * with and other tools. Each section shows only with something to show, and
- * an editor can force any of them on or off (section 10.3). The live reader
- * counter is gone (D28).
+ * rating is decided with what we have tracked, choose a country, other tools,
+ * and the partners in the footer. Each section shows only with something to
+ * show, and an editor can force any of them on or off (section 10.3). The
+ * live reader counter is gone (D28).
  */
 export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
   const { site, countries } = await loadShell(lang)
   const forced = site.sections
-  const { featuredClaim, inFocus, featuredArea } = site.picks
-  const [claim, theme, area, overview, methodology] = await Promise.all([
+  const { featuredClaim, inFocus } = site.picks
+  const [claim, theme, place, overview, methodology] = await Promise.all([
     featuredClaim && forced['home.featured-claim'] !== 'off'
       ? available(getClaim(lang, featuredClaim.country, featuredClaim.slug))
       : null,
     inFocus && forced['home.in-focus'] !== 'off' ? available(getTheme(lang, inFocus)) : null,
-    featuredArea ? available(getArea(lang, featuredArea.country, featuredArea.slug)) : null,
+    focusPlace(lang, site, countries),
     getOverview(lang),
-    available(getPage(lang, 'methodology')),
+    available(getPage(lang, METHODOLOGY_PATH)),
   ])
+  const countryNames = Object.fromEntries(countries.map((c) => [c.code, c.name]))
   const countryView = chooseCountry(forced, countries.length)
   const focus =
     theme &&
@@ -83,43 +67,56 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         siteCountries: countries.length,
       }),
     )
+      ? theme
+      : null
+  const people = focus ? await focusPeople(lang, focus.claims) : []
+  const tracked = shows('home.tracked', forced, listRule(overview.figures.total))
   return (
     <>
       <SkipLink label={site.strings.skipToContent} />
-      <SiteHeader site={site} countries={countries} logo={LOGO} overlay />
+      <HomeHero
+        site={site}
+        countries={countries}
+        logo={LOGO}
+        examples={searchExamples({ place, people, claim })}
+      />
       <Explainer site={site} />
       <main id="main">
-        <HomeHero site={site} />
         {claim && shows('home.featured-claim', forced, listRule(1)) && (
-          <FeaturedClaim site={site} claim={claim} />
+          <FeaturedPromise
+            site={site}
+            claim={claim}
+            countryName={countryNames[claim.country] ?? claim.country.toUpperCase()}
+          />
         )}
-        {focus && theme && (
+        {focus && (
           <InFocus
             site={site}
-            theme={theme}
-            place={area && featuredArea ? { country: featuredArea.country, area } : null}
+            theme={focus}
+            people={people}
+            place={place}
+            countryNames={countryNames}
           />
         )}
         {shows('home.how-ratings-work', forced, listRule(site.ratingScales.length)) && (
-          <HowRatingsWork
+          <RatingsExplainer
             site={site}
+            overview={tracked ? overview : null}
             methodology={methodology ? localePath(lang, `/${methodology.path}`) : null}
           />
         )}
-        {shows('home.tracked', forced, listRule(overview.figures.total)) && (
-          <Tracked site={site} overview={overview} />
-        )}
         {countryView && (
           <CountryPicker site={site} countries={countries} asList={countryView === 'list'} />
-        )}
-        {shows('home.partners', forced, listRule(site.partners.length)) && (
-          <Partners site={site} partners={site.partners} />
         )}
         {shows('home.sister-tools', forced, listRule(site.sisterTools.length)) && (
           <SisterTools site={site} tools={site.sisterTools} />
         )}
       </main>
-      <SiteFooter site={site} logo={LOGO} />
+      <SiteFooter
+        site={site}
+        logo={LOGO}
+        partners={shows('home.partners', forced, listRule(site.partners.length))}
+      />
     </>
   )
 }
