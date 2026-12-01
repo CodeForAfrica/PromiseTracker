@@ -229,6 +229,12 @@ function ClaimCard({ site, item }: { site: SiteInfo; item: FocusClaim }) {
   )
 }
 
+/** Whether every claim in a set of figures is rated on the site's first scale. */
+export function onFirstScale(site: SiteInfo, figures: Figures): boolean {
+  const [first] = site.ratingScales
+  return scalesOf(site, figures).every((part) => part.scale.id === first?.id)
+}
+
 /** The scale most of the figures are on, and its counts. */
 export function mainScale(site: SiteInfo, figures: Figures) {
   const [first] = scalesOf(site, figures).sort((a, b) => b.figures.total - a.figures.total)

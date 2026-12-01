@@ -12,6 +12,7 @@ import {
   inFocusRule,
   listRule,
   localePath,
+  onFirstScale,
   Partners,
   SisterTools,
   SiteFooter,
@@ -132,14 +133,19 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       : [],
     focus && area && featuredArea
       ? Promise.all(
-          [...new Set(area.seats.flatMap((seat) => seat.holders.map((h) => h.slug)))].map((slug) =>
-            available(getActor(lang, featuredArea.country, slug)),
-          ),
+          // Read in full for their records, which the place card adds up. Capped, so a
+          // place with many seats, such as a council, cannot flood one render.
+          [...new Set(area.seats.flatMap((seat) => seat.holders.map((h) => h.slug)))]
+            .slice(0, 12)
+            .map((slug) => available(getActor(lang, featuredArea.country, slug))),
         ).then((all) => all.filter((a): a is Actor => a !== null))
       : [],
   ])
   const tracked = shows('home.tracked', forced, listRule(overview.figures.total))
   const ratingsShown = shows('home.how-ratings-work', forced, listRule(site.ratingScales.length))
+  // The dark band draws the first scale only. With claims on other scales, What we have
+  // tracked keeps its own section, which shows each scale.
+  const merged = ratingsShown && onFirstScale(site, overview.figures)
   const examples = [
     ...new Set(
       [area?.name, claim?.actor.name, claim?.topic?.name].filter((e): e is string => Boolean(e)),
@@ -148,61 +154,59 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   return (
     <>
       <SkipLink label={site.strings.skipToContent} />
-      <HomeHero
-        {...shell}
-        logo={LOGO}
-        examples={examples}
-        header={
-          <>
-            <SiteHeader site={site} countries={countries} logo={LOGO} overlay search={false} />
-            <Explainer site={site} />
-          </>
-        }
-      />
-      <main>
-        {claim && shows('home.featured-claim', forced, listRule(1)) && (
-          <FeaturedClaim site={site} claim={claim} countryName={countryName(claim.country)} />
-        )}
-        {focus && theme && (
-          <InFocus
-            site={site}
-            theme={theme}
-            claims={focusClaims}
-            place={
-              area && featuredArea
-                ? {
-                    country: featuredArea.country,
-                    countryName: countryName(featuredArea.country),
-                    area,
-                    people,
-                  }
-                : null
-            }
+      <div className="relative">
+        <SiteHeader site={site} countries={countries} logo={LOGO} overlay search={false} />
+        <main id="main">
+          <HomeHero
+            {...shell}
+            logo={LOGO}
+            examples={examples}
+            explainer={<Explainer site={site} />}
           />
-        )}
-        {ratingsShown && (
-          <HowRatingsWork
-            site={site}
-            methodology={methodology ? localePath(lang, `/${methodology.path}`) : null}
-            overview={tracked ? overview : null}
-          />
-        )}
-        {tracked && !ratingsShown && <Tracked site={site} overview={overview} />}
-        {countryView && (
-          <CountryPicker
-            site={site}
-            countries={countries}
-            asList={countryView === 'list'}
-            tallies={counts}
-          />
-        )}
-        {shows('home.partners', forced, listRule(site.partners.length)) && (
-          <Partners site={site} partners={site.partners} />
-        )}
-        {shows('home.sister-tools', forced, listRule(site.sisterTools.length)) && (
-          <SisterTools site={site} tools={site.sisterTools} />
-        )}
-      </main>
+          {claim && shows('home.featured-claim', forced, listRule(1)) && (
+            <FeaturedClaim site={site} claim={claim} countryName={countryName(claim.country)} />
+          )}
+          {focus && theme && (
+            <InFocus
+              site={site}
+              theme={theme}
+              claims={focusClaims}
+              place={
+                area && featuredArea
+                  ? {
+                      country: featuredArea.country,
+                      countryName: countryName(featuredArea.country),
+                      area,
+                      people,
+                    }
+                  : null
+              }
+            />
+          )}
+          {ratingsShown && (
+            <HowRatingsWork
+              site={site}
+              methodology={methodology ? localePath(lang, `/${methodology.path}`) : null}
+              overview={tracked && merged ? overview : null}
+            />
+          )}
+          {tracked && !merged && <Tracked site={site} overview={overview} />}
+          {countryView && (
+            <CountryPicker
+              site={site}
+              countries={countries}
+              asList={countryView === 'list'}
+              tallies={counts}
+            />
+          )}
+          {shows('home.partners', forced, listRule(site.partners.length)) && (
+            <Partners site={site} partners={site.partners} />
+          )}
+          {shows('home.sister-tools', forced, listRule(site.sisterTools.length)) && (
+            <SisterTools site={site} tools={site.sisterTools} />
+          )}
+        </main>
+      </div>
       <SiteFooter site={site} logo={LOGO} />
     </>
   )

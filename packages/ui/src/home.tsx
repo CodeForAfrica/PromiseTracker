@@ -47,18 +47,19 @@ function SearchHint({ site, examples }: { site: SiteInfo; examples: readonly str
 
 /**
  * What PromiseTracker is: the heading, a paragraph and the search box, over
- * the ribbon. The masthead sits in it, and a condensed bar takes over once the
- * search box scrolls away.
+ * the ribbon. It sits at the top of `<main>`, and the masthead, rendered
+ * before it with `overlay`, lies over its first 74 pixels so the ribbon runs
+ * behind both. A condensed bar takes over once the search box scrolls away.
  */
 export function HomeHero({
   examples = [],
-  header,
+  explainer,
   ...shell
 }: ShellData & {
   /** Names to suggest searching for, from the editor's picks. */
   examples?: readonly string[]
-  /** The masthead, which sits over the ribbon. */
-  header: ReactNode
+  /** The site's short explanation, under the masthead. */
+  explainer?: ReactNode
 }) {
   const { site } = shell
   const t = site.strings
@@ -71,7 +72,9 @@ export function HomeHero({
         className="absolute inset-0 -z-10 bg-[linear-gradient(61deg,rgba(255,255,255,0)_60%,rgba(127,196,232,.55)_70%,rgba(27,79,216,.45)_77%,rgba(107,91,149,.45)_83%,rgba(201,59,44,.4)_89%,rgba(245,211,58,.15)_95%,rgba(255,255,255,0)_100%)] rtl:-scale-x-100"
       />
       {ribbon && <RibbonGradient colours={ribbon} />}
-      {header}
+      {/* Room for the overlaid masthead. */}
+      <div aria-hidden="true" className="h-[74px]" />
+      {explainer}
 
       <StickyBar watchId={HERO_SEARCH}>
         <Container className="flex h-full items-center gap-4 sm:gap-7">
@@ -92,13 +95,7 @@ export function HomeHero({
         </Container>
       </StickyBar>
 
-      {/* The page's content starts here, so the skip link lands on the search box's section. */}
-      <section
-        id="main"
-        aria-labelledby="home-title"
-        tabIndex={-1}
-        className="relative outline-none"
-      >
+      <section aria-labelledby="home-title" className="relative">
         <Container className="pt-11 pb-10">
           <h1
             id="home-title"

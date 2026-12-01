@@ -59,6 +59,7 @@ export {
   HowRatingsWork,
   InFocus,
   LatestAnalysis,
+  onFirstScale,
   Partners,
   pageHref,
   RichText,

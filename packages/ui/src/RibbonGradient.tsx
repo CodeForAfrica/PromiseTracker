@@ -12,6 +12,8 @@ import { hexToRgb, RIBBON_FRAGMENT, RIBBON_VERTEX } from './ribbonShader'
  */
 export function RibbonGradient({ colours }: { colours: Ribbon }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  // A key rather than the array, so a new array with the same colours does not rebuild the program.
+  const key = colours.join(',')
 
   useEffect(() => {
     const cv = ref.current
@@ -19,7 +21,6 @@ export function RibbonGradient({ colours }: { colours: Ribbon }) {
     const gl = cv.getContext('webgl', {
       antialias: false,
       alpha: false,
-      preserveDrawingBuffer: true,
     })
     if (!gl) return
 
@@ -33,19 +34,27 @@ export function RibbonGradient({ colours }: { colours: Ribbon }) {
     const vs = compile(gl.VERTEX_SHADER, RIBBON_VERTEX)
     const fs = compile(gl.FRAGMENT_SHADER, RIBBON_FRAGMENT)
     const prog = gl.createProgram()
-    if (!vs || !fs || !prog) return
+    const release = () => {
+      if (vs) gl.deleteShader(vs)
+      if (fs) gl.deleteShader(fs)
+      if (prog) gl.deleteProgram(prog)
+    }
+    if (!vs || !fs || !prog) return release()
     gl.attachShader(prog, vs)
     gl.attachShader(prog, fs)
     gl.linkProgram(prog)
+    // Where the program does not link, the CSS gradient underneath stays.
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return release()
     // biome-ignore lint/correctness/useHookAtTopLevel: WebGL's useProgram, not a React hook
     gl.useProgram(prog)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    const buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
     const loc = gl.getAttribLocation(prog, 'p')
     gl.enableVertexAttribArray(loc)
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
     const u = (k: string) => gl.getUniformLocation(prog, k)
-    colours.forEach((c, i) => {
+    key.split(',').forEach((c, i) => {
       gl.uniform3fv(u(`c${i}`), hexToRgb(c))
     })
     const uR = u('r')
@@ -95,8 +104,12 @@ export function RibbonGradient({ colours }: { colours: Ribbon }) {
       ro.disconnect()
       io.disconnect()
       cancelAnimationFrame(raf)
+      gl.deleteBuffer(buffer)
+      release()
+      // The context itself is kept: the canvas can only ever have one, and a remount reuses it.
+      cv.style.opacity = '0'
     }
-  }, [colours])
+  }, [key])
 
   return (
     <canvas

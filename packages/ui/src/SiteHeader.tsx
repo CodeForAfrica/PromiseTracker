@@ -218,8 +218,14 @@ export function SiteHeader({
   const t = site.strings
   const hasNav = data.countries.length > 0 || site.navigation.length > 0
   return (
-    <header className={cn('relative z-10 border-b', overlay ? 'border-ink/10' : 'border-line')}>
-      <Container className="flex items-center gap-x-7">
+    <header
+      className={cn(
+        'z-10 border-b',
+        // Over the homepage hero, which leaves MASTHEAD_HEIGHT free for it.
+        overlay ? 'absolute inset-x-0 top-0 h-[74px] border-ink/10' : 'relative border-line',
+      )}
+    >
+      <Container className={cn('flex items-center gap-x-7', overlay && 'h-full')}>
         <div className="grid flex-none gap-[7px] py-4">
           <Logo site={site} logo={data.logo} />
           <span className="inline-flex items-center gap-1.5 text-[9.5px] leading-none font-medium tracking-[.1em] text-muted uppercase">

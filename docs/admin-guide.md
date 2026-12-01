@@ -686,7 +686,8 @@ language with no translation shows in English.
 
 **Links.** Write a link to a page on this site as a path, such as `/methodology`. It opens in
 the reader's language, so one link serves every language. A full address, such as
-`https://pesacheck.org`, is left as it is.
+`https://pesacheck.org`, a file such as `/feed.xml`, and paths under `/api` or `/admin` are left
+as they are.
 
 **What the homepage shows from your picks.** The real claim shows its photograph, if it has one,
 and where it applies. In focus shows the theme's first four claims as cards with their

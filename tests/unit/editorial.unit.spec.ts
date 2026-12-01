@@ -27,6 +27,7 @@ import {
   InFocus,
   LatestAnalysis,
   linkHref,
+  onFirstScale,
   Partners,
   PastRow,
   pageHref,
@@ -385,6 +386,25 @@ describe('homepage sections', () => {
     expect(linkHref(fr, '/en/methodology')).toBe('/fr/methodology')
     expect(linkHref(fr, 'https://pesacheck.org')).toBe('https://pesacheck.org')
     expect(linkHref(fr, '//example.org')).toBe('//example.org')
+    // Files, the API and the admin are not pages, so they carry no language.
+    expect(linkHref(fr, '/feed.xml')).toBe('/feed.xml')
+    expect(linkHref(fr, '/uploads/report.pdf?v=2')).toBe('/uploads/report.pdf?v=2')
+    expect(linkHref(fr, '/api/v1/site')).toBe('/api/v1/site')
+    expect(linkHref(fr, '/admin')).toBe('/admin')
+    expect(linkHref(fr, '/administration')).toBe('/fr/administration')
+  })
+
+  it('merges the tracked figures into the ratings band only when every claim is on its scale', () => {
+    const other: RatingScale = {
+      ...scale,
+      id: 'other',
+      ratings: scale.ratings.map((r) => ({ ...r, slug: `x-${r.slug}` })),
+    }
+    const two = site({ ratingScales: [scale, other] })
+    expect(onFirstScale(two, figures('percentages'))).toBe(true)
+    expect(
+      onFirstScale(two, { ...figures('percentages'), byRating: { completed: 1, 'x-stalled': 2 } }),
+    ).toBe(false)
   })
 
   it("takes the ribbon's colours from the rating scale, vivid ones only, by hue", () => {
