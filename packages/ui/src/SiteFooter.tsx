@@ -4,7 +4,7 @@ import Link from 'next/link'
 
 import { Container } from './Container'
 import { SubscribeForm } from './forms'
-import { localePath } from './paths'
+import { linkHref, localePath } from './paths'
 
 /** The privacy notice (section 13.9), linked from both public forms. */
 export const privacyPath = (locale: string) => localePath(locale, '/privacy')
@@ -59,14 +59,23 @@ export function SiteFooter({ site, logo }: { site: SiteInfo; logo: string }) {
             className="mt-9 flex flex-wrap gap-x-[30px] gap-y-2.5 border-y border-line-soft py-[22px] text-[15px] leading-[1.3]"
           >
             {site.footer.links.map((link) => (
-              <Link key={link.url} href={link.url} className="text-ink-2 hover:text-ink">
+              <Link
+                key={link.url}
+                href={linkHref(site, link.url)}
+                className="text-ink-2 hover:text-ink"
+              >
                 {link.label}
               </Link>
             ))}
           </nav>
         )}
 
-        <div className="mt-[22px] text-[13.5px] leading-[1.4] text-muted">{t.copyright}</div>
+        <div className="mt-[22px] flex flex-wrap items-center justify-between gap-x-7 gap-y-3.5 text-[13.5px] leading-[1.4] text-muted">
+          <span>{t.copyright}</span>
+          <Link href={privacyPath(site.locale)} className="text-muted hover:text-ink">
+            {t.privacy}
+          </Link>
+        </div>
       </Container>
     </footer>
   )

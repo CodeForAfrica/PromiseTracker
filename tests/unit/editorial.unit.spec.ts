@@ -1,4 +1,5 @@
 import type {
+  Actor,
   Area,
   Article,
   ArticleSummary,
@@ -21,9 +22,11 @@ import {
   HowRatingsWork,
   InFocus,
   LatestAnalysis,
+  linkHref,
   Partners,
   pageHref,
   RichText,
+  ribbonColours,
   SisterTools,
   Snapshot,
   ThemeView,
@@ -196,11 +199,16 @@ describe('homepage sections', () => {
       seats: [{ holders: [{}, {}] }, { holders: [{}] }],
     } as unknown as Area
     const across = html(
-      InFocus({ site: site(), theme: theme(['ke', 'sn']), place: { country: 'ke', area } }),
+      InFocus({
+        site: site(),
+        theme: theme(['ke', 'sn']),
+        claims: [],
+        place: { country: 'ke', area, people: [] },
+      }),
     )
     expect(across).toContain('Water, across 2 countries')
     expect(across).toContain('3 officials answer for it')
-    const within = html(InFocus({ site: site(), theme: theme(['ke']), place: null }))
+    const within = html(InFocus({ site: site(), theme: theme(['ke']), claims: [], place: null }))
     expect(within).toContain('Water, in KE')
     expect(within).not.toContain('answer for it')
   })
@@ -266,6 +274,119 @@ describe('homepage sections', () => {
       'Choose a country',
     )
     expect(html(CountryPicker({ site: site(), countries: [] }))).toBe('')
+  })
+
+  it('gives each country its claims and officials, and says when there are too few for shares', () => {
+    const countries = [
+      { code: 'ke', name: 'Kenya', region: null },
+      { code: 'sn', name: 'Senegal', region: null },
+    ]
+    const list = html(
+      CountryPicker({
+        site: site(),
+        countries,
+        tallies: {
+          ke: { claims: 142, officials: 4, thin: false },
+          sn: { claims: 1, officials: 1, thin: true },
+        },
+      }),
+    )
+    expect(list).toContain('142 claims')
+    expect(list).toContain('1 claim<')
+    expect(list).toContain('1 official<')
+    expect(list.match(/Too few for a proportion/g)).toHaveLength(1)
+  })
+
+  it('draws the tracked figures inside how a rating is decided, with shares only above the threshold', () => {
+    const overview = (form: Figures['form']) => ({
+      figures: figures(form),
+      actors: 2,
+      countries: 1,
+      sources: 0,
+    })
+    const big = html(
+      HowRatingsWork({ site: site(), methodology: null, overview: overview('percentages') }),
+    )
+    expect(big).toContain('people and institutions')
+    expect(big).toContain('75%')
+    expect(big).toContain('role="img"')
+    const small = html(
+      HowRatingsWork({ site: site(), methodology: null, overview: overview('counts') }),
+    )
+    expect(small).toContain('people and institutions')
+    expect(small).not.toContain('75%')
+    expect(small).not.toContain('role="img"')
+  })
+
+  it("shows the featured place's people with their records, added up on the place's card", () => {
+    const person = (slug: string, form: Figures['form']): Actor =>
+      ({
+        slug,
+        name: slug,
+        kind: 'person',
+        image: null,
+        party: null,
+        stage: 'current',
+        seats: [
+          {
+            office: { slug: 'governor', name: 'Governor', shortName: null },
+            area: { slug: 'nairobi-county', name: 'Nairobi County', type: 'county' },
+          },
+        ],
+        record: figures(form),
+      }) as unknown as Actor
+    const area = {
+      slug: 'nairobi-county',
+      name: 'Nairobi County',
+      seats: [{ holders: [{}, {}] }],
+    } as unknown as Area
+    const focus = (form: Figures['form']) =>
+      html(
+        InFocus({
+          site: site(),
+          theme: {
+            slug: 'water',
+            title: 'Water',
+            introduction: null,
+            image: null,
+            countries: [
+              { code: 'ke', name: 'Kenya', region: null },
+              { code: 'sn', name: 'Senegal', region: null },
+            ],
+            claims: [summary],
+            figures: [],
+          },
+          claims: [{ claim: summary, image: null, place: 'Nairobi County, Kenya' }],
+          place: {
+            country: 'ke',
+            countryName: 'Kenya',
+            area,
+            people: [person('a', form), person('b', form)],
+          },
+        }),
+      )
+    const shares = focus('percentages')
+    expect(shares).toContain('Nairobi County, Kenya')
+    expect(shares).toContain('4 claims')
+    expect(shares).toContain('Kept, across 8 claims')
+    expect(shares).toContain('2 officials answer for it')
+    expect(focus('counts')).toContain('6 of 8 kept')
+  })
+
+  it("opens editor links to this site in the reader's language", () => {
+    const fr = { locale: 'fr', languages: [{ code: 'en' }, { code: 'fr' }] }
+    expect(linkHref(fr, '/methodology')).toBe('/fr/methodology')
+    expect(linkHref(fr, '/en/methodology')).toBe('/fr/methodology')
+    expect(linkHref(fr, 'https://pesacheck.org')).toBe('https://pesacheck.org')
+    expect(linkHref(fr, '//example.org')).toBe('//example.org')
+  })
+
+  it("takes the ribbon's colours from the rating scale, vivid ones only, by hue", () => {
+    expect(
+      ribbonColours(['#1B4FD8', '#7FC4E8', '#E4E5E8', '#6B5B95', '#F5D33A', '#C93B2C']),
+    ).toEqual(['#7fc4e8', '#1b4fd8', '#6b5b95', '#c93b2c', '#f5d33a'])
+    expect(ribbonColours(['#e4e5e8', '#ffffff'])).toBeNull()
+    expect(ribbonColours(['#17694e'])).toEqual(Array(5).fill('#17694e'))
   })
 })
 

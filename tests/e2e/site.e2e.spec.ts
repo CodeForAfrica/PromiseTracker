@@ -366,8 +366,19 @@ test('on a phone, search is the first link in the menu', async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/search$/)
 })
 
-test('the header leads to search, and the address keeps the search', async ({ page }) => {
+test('the home page searches from its hero, with names to try', async ({ page }) => {
   await page.goto('/en')
+  // The hero has the search box, so the masthead leaves its search link out.
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Search' })).toHaveCount(0)
+  await page
+    .getByRole('searchbox', { name: 'Search for a place, a person or a claim' })
+    .fill('Kibra')
+  await page.getByRole('button', { name: 'Search' }).click()
+  await expect(page).toHaveURL(/\/en\/search\?q=Kibra$/)
+})
+
+test('the header leads to search, and the address keeps the search', async ({ page }) => {
+  await page.goto('/en/ke')
   await page.getByRole('banner').getByRole('link', { name: 'Search' }).click()
   await expect(page).toHaveURL(/\/en\/search$/)
   await page
@@ -396,7 +407,9 @@ test('the home page shows every section an editor filled in (section 10.2)', asy
     'href',
     '/en/methodology',
   )
-  await expect(page.getByRole('region', { name: 'What we have tracked' })).toBeVisible()
+  // What we have tracked sits in the same dark band, as the redesign draws it.
+  await expect(how).toContainText('people and institutions')
+  await expect(page.getByRole('region', { name: 'What we have tracked' })).toHaveCount(0)
   await expect(
     page
       .getByRole('region', { name: 'Who we work with' })

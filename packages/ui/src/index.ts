@@ -43,6 +43,8 @@ export {
   CountryInFocus,
   EditorPageView,
   FeaturedClaim,
+  type FocusClaim,
+  type FocusPlace,
   HowRatingsWork,
   InFocus,
   LatestAnalysis,
@@ -56,7 +58,7 @@ export {
   themePath,
 } from './editorial'
 export { Flag } from './Flag'
-export { fill } from './fill'
+export { counted, fill } from './fill'
 export type { UpdateContext } from './forms'
 export { SubscribeForm, UpdateForm } from './forms'
 export {
@@ -67,11 +69,12 @@ export {
   LastReviewed,
   LatestChanges,
 } from './history'
+export type { CountryTally } from './home'
 export { CountryPicker, HomeHero } from './home'
 export { LangToggle } from './LangToggle'
 export { NotAvailableNotice, NotFoundNotice } from './notices'
 export { Explainer, PageShell, SkipLink } from './PageShell'
-export { localePath, withoutLocale } from './paths'
+export { linkHref, localePath, withoutLocale } from './paths'
 export { PrivacyNotice, SubscriptionConfirmed } from './privacy'
 export type { RatingCounts } from './ratings'
 export {
@@ -84,9 +87,10 @@ export {
   tierCount,
   tierRatings,
 } from './ratings'
+export { ribbonColours } from './ribbonShader'
 export { privacyPath, SiteFooter } from './SiteFooter'
 export type { ShellData } from './SiteHeader'
-export { Logo, NavLinks, SiteHeader } from './SiteHeader'
+export { Logo, NavLinks, SearchPill, SiteHeader, SiteMenu } from './SiteHeader'
 export { SearchForm, SearchIcon, SearchView, searchPath } from './search'
 export type { SectionRule } from './sections'
 export {
@@ -101,4 +105,4 @@ export {
 } from './sections'
 export type { SubmissionKind } from './submissionKind'
 export { kindOf } from './submissionKind'
-export { SectionLabel } from './Text'
+export { Dots, Kicker, SectionLabel, Tag } from './Text'

@@ -675,6 +675,16 @@ Public site > Site settings. Editors and super-admins can change these.
 These are per language: switch language at the top right to edit another. Interface text in a
 language with no translation shows in English.
 
+**Links.** Write a link to a page on this site as a path, such as `/methodology`. It opens in
+the reader's language, so one link serves every language. A full address, such as
+`https://pesacheck.org`, is left as it is.
+
+**What the homepage shows from your picks.** The real claim shows its photograph, if it has one,
+and where it applies. In focus shows the theme's first four claims as cards with their
+photographs, then the people who hold the featured place's seats today, with their records, and
+the place with everyone's claims added up. Give claims and people an image for the cards to look
+right. The search box suggests the featured place, the real claim's actor and its topic.
+
 **Picks** show only while they are published in the reader's language. A claim on hold, or a
 theme not translated yet, is left out there until it is. Country picks must be actors and claims
 in that country.
