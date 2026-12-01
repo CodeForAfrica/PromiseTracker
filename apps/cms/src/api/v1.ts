@@ -208,10 +208,13 @@ const toCountry = (
   locale: TypedLocale,
   counts: Country['counts'],
   picks: Country['picks'],
+  lastReviewedAt: string | null,
 ): Country =>
   CountrySchema.parse({
     ...toSummary(doc, locale),
     about: text(doc.about),
+    image: mediaImage(doc.image, nameOf(doc, locale), text(doc.imageCredit)),
+    lastReviewedAt,
     defaultLanguage: doc.defaultLanguage ?? null,
     counts,
     picks,
@@ -509,6 +512,30 @@ async function sectionCounts(
     overrideAccess: false,
   })
   return { currentHolders: current.size, pastTerms: totalDocs, articles: articles.totalDocs }
+}
+
+/** The latest day any published claim in a country was reviewed. */
+async function lastReviewed(
+  payload: Payload,
+  country: string,
+  locale: TypedLocale,
+): Promise<string | null> {
+  const { docs } = await payload.find({
+    collection: 'claims',
+    where: {
+      and: [
+        { country: { equals: country } },
+        publishedInLocale(locale),
+        { lastReviewedAt: { exists: true } },
+      ],
+    },
+    sort: '-lastReviewedAt',
+    select: { lastReviewedAt: true },
+    depth: 0,
+    limit: 1,
+    overrideAccess: false,
+  })
+  return day(docs[0]?.lastReviewedAt)
 }
 
 /** Finds a record by its slug in a country, or by a slug it had before (section 11.2). */
@@ -1499,18 +1526,20 @@ const handlers: Record<string, Handler> = {
       joins: false,
       where: { code: { equals: params.code } },
       locale,
-      depth: 0,
+      // The photograph is read with the country.
+      depth: 1,
       limit: 1,
       overrideAccess: false,
     })
     const [doc] = docs
     if (!doc) return notFound()
     if ((doc.publishedIn ?? []).includes(locale)) {
-      const [counts, picks] = await Promise.all([
+      const [counts, picks, reviewed] = await Promise.all([
         sectionCounts(payload, doc.id, locale),
         countryPicks(payload, doc, locale),
+        lastReviewed(payload, doc.id, locale),
       ])
-      return ok(toCountry(doc, locale, counts, picks))
+      return ok(toCountry(doc, locale, counts, picks, reviewed))
     }
     const availableIn = languages().filter((l) => (doc.publishedIn ?? []).includes(l.code))
     if (availableIn.length === 0) return notFound()

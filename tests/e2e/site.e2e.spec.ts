@@ -186,8 +186,12 @@ test('the country page shows the officials, and those who held office before', a
     'Amani Otieno',
   )
   await expect(page.getByRole('region', { name: 'Officials' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Past administrations' })).toContainText(
+  // Those who held office before sit in the same rows, as the redesign draws them.
+  await expect(page.getByRole('region', { name: 'Who is delivering' })).toContainText(
     'Baraka Njoroge',
+  )
+  await expect(page.getByRole('region', { name: 'Who is delivering' })).toContainText(
+    'Past administration',
   )
   await expectAccessible(page)
   // The English-only country has no office holders, so its page has none of these sections.

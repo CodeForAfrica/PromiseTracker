@@ -183,7 +183,8 @@ export function SearchPill({ site, className }: { site: SiteInfo; className?: st
         className,
       )}
     >
-      <SearchIcon size={14} className="text-ink" />
+      <SearchIcon size={14} className="flex-none text-ink" />
+      <span className="sr-only">{site.strings.search}: </span>
       <span className="truncate max-sm:sr-only">{site.strings.searchPlaceholder}</span>
     </Link>
   )
@@ -236,19 +237,9 @@ export function SiteHeader({
         )}
         <div className="ms-auto flex min-w-0 items-center gap-2 sm:gap-3 nav:ms-0">
           {search && (
-            <Link
-              href={searchPath(site.locale)}
-              aria-label={t.search}
-              title={t.search}
-              className={cn(
-                'size-10 flex-none items-center justify-center rounded-full text-ink hover:bg-tile hover:text-ink',
-                // On a phone there is no room beside the language switch, so
-                // search is the menu's first link.
-                hasNav ? 'hidden sm:flex' : 'flex',
-              )}
-            >
-              <SearchIcon size={18} />
-            </Link>
+            // On a phone there is no room beside the language switch, so
+            // search is the menu's first link.
+            <SearchPill site={site} className={hasNav ? 'max-sm:hidden' : ''} />
           )}
           <LangToggle locale={site.locale} languages={site.languages} label={t.language} />
           {hasNav && <SiteMenu {...data} />}

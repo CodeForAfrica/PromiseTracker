@@ -46,7 +46,7 @@ export const articlePath = (locale: string, code: string, slug: string): string 
 export const pageHref = (locale: string, page: Pick<PageSummary, 'path' | 'link'>): string =>
   page.link ?? localePath(locale, `/${page.path}`)
 
-const longDate = (locale: string, day: string): string =>
+export const longDate = (locale: string, day: string): string =>
   new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
@@ -81,7 +81,7 @@ export function RichText({ html, className }: { html: string; className?: string
 // Homepage
 
 /** A photograph from the media store, cropped to the card. */
-function Photo({ image, className }: { image: Image; className?: string }) {
+export function Photo({ image, className }: { image: Image; className?: string }) {
   return (
     // biome-ignore lint/performance/noImgElement: editors' images come from the media store at many sizes
     <img
@@ -94,7 +94,7 @@ function Photo({ image, className }: { image: Image; className?: string }) {
 }
 
 /** A link with the redesign's trailing arrow, which turns round in right-to-left text. */
-function ArrowLink({
+export function ArrowLink({
   href,
   children,
   className,
@@ -230,13 +230,13 @@ function ClaimCard({ site, item }: { site: SiteInfo; item: FocusClaim }) {
 }
 
 /** The scale most of the figures are on, and its counts. */
-function mainScale(site: SiteInfo, figures: Figures) {
+export function mainScale(site: SiteInfo, figures: Figures) {
   const [first] = scalesOf(site, figures).sort((a, b) => b.figures.total - a.figures.total)
   return first ?? null
 }
 
 /** "58% Promise kept": the share in the scale's first tier, written as the API says. */
-function firstTierShare(site: SiteInfo, figures: Figures) {
+export function firstTierShare(site: SiteInfo, figures: Figures) {
   const part = mainScale(site, figures)
   const tier = part?.scale.tiers[0]
   if (!part || !tier) return null
@@ -252,7 +252,7 @@ function firstTierShare(site: SiteInfo, figures: Figures) {
 }
 
 /** The rating most of an actor's claims carry, for the ring round their photograph. */
-function commonest(site: SiteInfo, figures: Figures): string | null {
+export function commonest(site: SiteInfo, figures: Figures): string | null {
   const part = mainScale(site, figures)
   if (!part) return null
   const [top] = orderedRatings(part.scale)

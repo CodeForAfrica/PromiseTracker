@@ -5,6 +5,7 @@ import type {
   ArticleSummary,
   Claim,
   ClaimSummary,
+  Country,
   Figures,
   Page,
   RatingScale,
@@ -15,8 +16,11 @@ import { pageSlugProblem } from '@promisetracker/plugin-core'
 import { DEFAULT_STRINGS, resolveStrings, sectionField } from '@promisetracker/plugin-site'
 import {
   ArticleView,
+  ClaimRow,
+  CountryHero,
   CountryInFocus,
   CountryPicker,
+  CountrySnapshot,
   EditorPageView,
   FeaturedClaim,
   HowRatingsWork,
@@ -24,6 +28,7 @@ import {
   LatestAnalysis,
   linkHref,
   Partners,
+  PastRow,
   pageHref,
   RichText,
   ribbonColours,
@@ -31,6 +36,7 @@ import {
   Snapshot,
   ThemeView,
   Tracked,
+  timing,
 } from '@promisetracker/ui'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -549,5 +555,105 @@ describe('rules', () => {
     expect(htmlOf(null)).toBeNull()
     expect(htmlOf({ nothing: true })).toBeNull()
     expect(htmlOf(richText([]))).toBeNull()
+  })
+})
+
+describe('the country page in the redesign layout', () => {
+  const country = (extra: Partial<Country> = {}): Country => ({
+    code: 'ke',
+    name: 'Kenya',
+    region: null,
+    about: 'Promises made in Kenya.',
+    image: { url: '/media/ke.jpg', alt: 'Nairobi', credit: null },
+    lastReviewedAt: '2026-09-04',
+    defaultLanguage: 'en',
+    counts: { currentHolders: 4, pastTerms: 1, articles: 0 },
+    picks: { actors: [], claims: [] },
+    ...extra,
+  })
+  const claim = (extra: Partial<Claim> = {}): Claim =>
+    ({
+      ...summary,
+      rating: scale.ratings[1],
+      ratingScale: 'scale',
+      saidOn: { value: '2022-08', precision: 'month' },
+      deadline: { value: '2024-08', precision: 'month' },
+      ratedOn: null,
+      seat: { office: { slug: 'governor', name: 'Governor', shortName: null }, area: null },
+      image: null,
+      evidence: [],
+      lastReviewedAt: '2026-09-02',
+      ...extra,
+    }) as unknown as Claim
+
+  it('shows the figures in the hero above the threshold, and a line of counts below it', () => {
+    const big = html(
+      CountryHero({ site: site(), country: country(), figures: figures('percentages') }),
+    )
+    expect(big).toContain('src="/media/ke.jpg"')
+    expect(big).toContain('<dd')
+    expect(big).toContain('75%')
+    expect(big).toContain('Last reviewed')
+    const small = html(
+      CountryHero({ site: site(), country: country(), figures: figures('counts') }),
+    )
+    expect(small).not.toContain('<dd')
+    expect(small).toContain('4 claims')
+    expect(small).toContain('4 officials')
+  })
+
+  it('says where a claim stands against its deadline', () => {
+    const now = new Date('2026-01-15T00:00:00Z')
+    expect(timing(site(), claim(), now)).toEqual({ text: 'Overdue by 1 year', tone: 'alert' })
+    expect(
+      timing(site(), claim({ deadline: { value: '2026-11', precision: 'month' } }), now),
+    ).toEqual({ text: '10 months left', tone: 'neutral' })
+    const done = claim({ rating: scale.ratings[0] ?? null, ratedOn: '2024-05-01' })
+    expect(timing(site(), done, now)).toEqual({ text: 'Met on time', tone: 'good' })
+    expect(timing(site(), claim({ deadline: null }), now)).toBeNull()
+  })
+
+  it('draws a claim as a row with its window, who made it and its sources', () => {
+    const row = html(ClaimRow({ site: site(), claim: claim() }))
+    expect(row).toContain('Build 5000 homes in Kibra')
+    expect(row).toContain('Governor')
+    expect(row).toContain('Due Aug 2024')
+  })
+
+  it('keeps the snapshot bar for percentages, and explains its absence below the threshold', () => {
+    const big = html(CountrySnapshot({ site: site(), figures: figures('percentages') }))
+    expect(big).toContain('role="img"')
+    expect(big).toContain('n=4')
+    const small = html(CountrySnapshot({ site: site(), figures: figures('counts') }))
+    expect(small).not.toContain('role="img"')
+    expect(small).not.toContain('There is no bar')
+    const thin = html(
+      CountrySnapshot({
+        site: site(),
+        figures: { total: 3, form: 'counts', byRating: { completed: 3 }, byTier: {} },
+      }),
+    )
+    expect(thin).toContain('1 of the 2 ratings have nothing in them')
+  })
+
+  it("shows a past administration's years and how its term closed", () => {
+    const past = {
+      slug: 'mutiso',
+      name: 'Mutiso Kilonzo',
+      terms: [
+        {
+          stage: 'past',
+          startsOn: '2017-08-21',
+          endsOn: '2022-09-14',
+          office: { slug: 'governor', name: 'Governor', shortName: null },
+          area: { slug: 'nairobi', name: 'Nairobi County', type: 'county' },
+          closingSummary: 'Thirty-one of eighty-eight kept.',
+        },
+      ],
+    } as unknown as Actor
+    const row = html(PastRow({ site: site(), code: 'ke', actor: past }))
+    expect(row).toContain('2017 – 2022')
+    expect(row).toContain('Thirty-one of eighty-eight kept.')
+    expect(row).toContain('Past administration')
   })
 })
