@@ -1,9 +1,11 @@
 import type {
+  Actor,
   Area,
   Article,
   ArticleSummary,
   Claim,
   ClaimSummary,
+  Country,
   Figures,
   Page,
   RatingScale,
@@ -14,20 +16,28 @@ import { pageSlugProblem } from '@promisetracker/plugin-core'
 import { DEFAULT_STRINGS, resolveStrings, sectionField } from '@promisetracker/plugin-site'
 import {
   ArticleView,
+  ClaimRow,
+  CountryHero,
   CountryInFocus,
   CountryPicker,
+  CountrySnapshot,
   EditorPageView,
   FeaturedClaim,
   HowRatingsWork,
   InFocus,
   LatestAnalysis,
+  linkHref,
+  onFirstScale,
   Partners,
+  PastRow,
   pageHref,
   RichText,
+  ribbonColours,
   SisterTools,
   Snapshot,
   ThemeView,
   Tracked,
+  timing,
 } from '@promisetracker/ui'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -196,11 +206,16 @@ describe('homepage sections', () => {
       seats: [{ holders: [{}, {}] }, { holders: [{}] }],
     } as unknown as Area
     const across = html(
-      InFocus({ site: site(), theme: theme(['ke', 'sn']), place: { country: 'ke', area } }),
+      InFocus({
+        site: site(),
+        theme: theme(['ke', 'sn']),
+        claims: [],
+        place: { country: 'ke', area, people: [] },
+      }),
     )
     expect(across).toContain('Water, across 2 countries')
     expect(across).toContain('3 officials answer for it')
-    const within = html(InFocus({ site: site(), theme: theme(['ke']), place: null }))
+    const within = html(InFocus({ site: site(), theme: theme(['ke']), claims: [], place: null }))
     expect(within).toContain('Water, in KE')
     expect(within).not.toContain('answer for it')
   })
@@ -266,6 +281,138 @@ describe('homepage sections', () => {
       'Choose a country',
     )
     expect(html(CountryPicker({ site: site(), countries: [] }))).toBe('')
+  })
+
+  it('gives each country its claims and officials, and says when there are too few for shares', () => {
+    const countries = [
+      { code: 'ke', name: 'Kenya', region: null },
+      { code: 'sn', name: 'Senegal', region: null },
+    ]
+    const list = html(
+      CountryPicker({
+        site: site(),
+        countries,
+        tallies: {
+          ke: { claims: 142, officials: 4, thin: false },
+          sn: { claims: 1, officials: 1, thin: true },
+        },
+      }),
+    )
+    expect(list).toContain('142 claims')
+    expect(list).toContain('1 claim<')
+    expect(list).toContain('1 official<')
+    expect(list.match(/Too few for a proportion/g)).toHaveLength(1)
+  })
+
+  it('draws the tracked figures inside how a rating is decided, with shares only above the threshold', () => {
+    const overview = (form: Figures['form']) => ({
+      figures: figures(form),
+      actors: 2,
+      countries: 1,
+      sources: 0,
+    })
+    const big = html(
+      HowRatingsWork({ site: site(), methodology: null, overview: overview('percentages') }),
+    )
+    expect(big).toContain('people and institutions')
+    expect(big).toContain('75%')
+    expect(big).toContain('role="img"')
+    const small = html(
+      HowRatingsWork({ site: site(), methodology: null, overview: overview('counts') }),
+    )
+    expect(small).toContain('people and institutions')
+    expect(small).not.toContain('75%')
+    expect(small).not.toContain('role="img"')
+  })
+
+  it("shows the featured place's people with their records, added up on the place's card", () => {
+    const person = (slug: string, form: Figures['form']): Actor =>
+      ({
+        slug,
+        name: slug,
+        kind: 'person',
+        image: null,
+        party: null,
+        stage: 'current',
+        seats: [
+          {
+            office: { slug: 'governor', name: 'Governor', shortName: null },
+            area: { slug: 'nairobi-county', name: 'Nairobi County', type: 'county' },
+          },
+        ],
+        record: figures(form),
+      }) as unknown as Actor
+    const area = {
+      slug: 'nairobi-county',
+      name: 'Nairobi County',
+      seats: [{ holders: [{}, {}] }],
+    } as unknown as Area
+    const focus = (form: Figures['form']) =>
+      html(
+        InFocus({
+          site: site(),
+          theme: {
+            slug: 'water',
+            title: 'Water',
+            introduction: null,
+            image: null,
+            countries: [
+              { code: 'ke', name: 'Kenya', region: null },
+              { code: 'sn', name: 'Senegal', region: null },
+            ],
+            claims: [summary],
+            figures: [],
+          },
+          claims: [{ claim: summary, image: null, place: 'Nairobi County, Kenya' }],
+          place: {
+            country: 'ke',
+            countryName: 'Kenya',
+            area,
+            people: [person('a', form), person('b', form)],
+          },
+        }),
+      )
+    const shares = focus('percentages')
+    expect(shares).toContain('Nairobi County, Kenya')
+    expect(shares).toContain('4 claims')
+    expect(shares).toContain('Kept, across 8 claims')
+    expect(shares).toContain('2 officials answer for it')
+    expect(focus('counts')).toContain('6 of 8 kept')
+  })
+
+  it("opens editor links to this site in the reader's language", () => {
+    const fr = { locale: 'fr', languages: [{ code: 'en' }, { code: 'fr' }] }
+    expect(linkHref(fr, '/methodology')).toBe('/fr/methodology')
+    expect(linkHref(fr, '/en/methodology')).toBe('/fr/methodology')
+    expect(linkHref(fr, 'https://pesacheck.org')).toBe('https://pesacheck.org')
+    expect(linkHref(fr, '//example.org')).toBe('//example.org')
+    // Files, the API and the admin are not pages, so they carry no language.
+    expect(linkHref(fr, '/feed.xml')).toBe('/feed.xml')
+    expect(linkHref(fr, '/uploads/report.pdf?v=2')).toBe('/uploads/report.pdf?v=2')
+    expect(linkHref(fr, '/api/v1/site')).toBe('/api/v1/site')
+    expect(linkHref(fr, '/admin')).toBe('/admin')
+    expect(linkHref(fr, '/administration')).toBe('/fr/administration')
+  })
+
+  it('merges the tracked figures into the ratings band only when every claim is on its scale', () => {
+    const other: RatingScale = {
+      ...scale,
+      id: 'other',
+      ratings: scale.ratings.map((r) => ({ ...r, slug: `x-${r.slug}` })),
+    }
+    const two = site({ ratingScales: [scale, other] })
+    expect(onFirstScale(two, figures('percentages'))).toBe(true)
+    expect(
+      onFirstScale(two, { ...figures('percentages'), byRating: { completed: 1, 'x-stalled': 2 } }),
+    ).toBe(false)
+  })
+
+  it("takes the ribbon's colours from the rating scale, vivid ones only, by hue", () => {
+    expect(
+      ribbonColours(['#1B4FD8', '#7FC4E8', '#E4E5E8', '#6B5B95', '#F5D33A', '#C93B2C']),
+    ).toEqual(['#7fc4e8', '#1b4fd8', '#6b5b95', '#c93b2c', '#f5d33a'])
+    expect(ribbonColours(['#e4e5e8', '#ffffff'])).toBeNull()
+    expect(ribbonColours(['#17694e'])).toEqual(Array(5).fill('#17694e'))
   })
 })
 
@@ -428,5 +575,105 @@ describe('rules', () => {
     expect(htmlOf(null)).toBeNull()
     expect(htmlOf({ nothing: true })).toBeNull()
     expect(htmlOf(richText([]))).toBeNull()
+  })
+})
+
+describe('the country page in the redesign layout', () => {
+  const country = (extra: Partial<Country> = {}): Country => ({
+    code: 'ke',
+    name: 'Kenya',
+    region: null,
+    about: 'Promises made in Kenya.',
+    image: { url: '/media/ke.jpg', alt: 'Nairobi', credit: null },
+    lastReviewedAt: '2026-09-04',
+    defaultLanguage: 'en',
+    counts: { currentHolders: 4, pastTerms: 1, articles: 0 },
+    picks: { actors: [], claims: [] },
+    ...extra,
+  })
+  const claim = (extra: Partial<Claim> = {}): Claim =>
+    ({
+      ...summary,
+      rating: scale.ratings[1],
+      ratingScale: 'scale',
+      saidOn: { value: '2022-08', precision: 'month' },
+      deadline: { value: '2024-08', precision: 'month' },
+      ratedOn: null,
+      seat: { office: { slug: 'governor', name: 'Governor', shortName: null }, area: null },
+      image: null,
+      evidence: [],
+      lastReviewedAt: '2026-09-02',
+      ...extra,
+    }) as unknown as Claim
+
+  it('shows the figures in the hero above the threshold, and a line of counts below it', () => {
+    const big = html(
+      CountryHero({ site: site(), country: country(), figures: figures('percentages') }),
+    )
+    expect(big).toContain('src="/media/ke.jpg"')
+    expect(big).toContain('<dd')
+    expect(big).toContain('75%')
+    expect(big).toContain('Last reviewed')
+    const small = html(
+      CountryHero({ site: site(), country: country(), figures: figures('counts') }),
+    )
+    expect(small).not.toContain('<dd')
+    expect(small).toContain('4 claims')
+    expect(small).toContain('4 officials')
+  })
+
+  it('says where a claim stands against its deadline', () => {
+    const now = new Date('2026-01-15T00:00:00Z')
+    expect(timing(site(), claim(), now)).toEqual({ text: 'Overdue by 1 year', tone: 'alert' })
+    expect(
+      timing(site(), claim({ deadline: { value: '2026-11', precision: 'month' } }), now),
+    ).toEqual({ text: '10 months left', tone: 'neutral' })
+    const done = claim({ rating: scale.ratings[0] ?? null, ratedOn: '2024-05-01' })
+    expect(timing(site(), done, now)).toEqual({ text: 'Met on time', tone: 'good' })
+    expect(timing(site(), claim({ deadline: null }), now)).toBeNull()
+  })
+
+  it('draws a claim as a row with its window, who made it and its sources', () => {
+    const row = html(ClaimRow({ site: site(), claim: claim() }))
+    expect(row).toContain('Build 5000 homes in Kibra')
+    expect(row).toContain('Governor')
+    expect(row).toContain('Due Aug 2024')
+  })
+
+  it('keeps the snapshot bar for percentages, and explains its absence below the threshold', () => {
+    const big = html(CountrySnapshot({ site: site(), figures: figures('percentages') }))
+    expect(big).toContain('role="img"')
+    expect(big).toContain('n=4')
+    const small = html(CountrySnapshot({ site: site(), figures: figures('counts') }))
+    expect(small).not.toContain('role="img"')
+    expect(small).not.toContain('There is no bar')
+    const thin = html(
+      CountrySnapshot({
+        site: site(),
+        figures: { total: 3, form: 'counts', byRating: { completed: 3 }, byTier: {} },
+      }),
+    )
+    expect(thin).toContain('1 of the 2 ratings have nothing in them')
+  })
+
+  it("shows a past administration's years and how its term closed", () => {
+    const past = {
+      slug: 'mutiso',
+      name: 'Mutiso Kilonzo',
+      terms: [
+        {
+          stage: 'past',
+          startsOn: '2017-08-21',
+          endsOn: '2022-09-14',
+          office: { slug: 'governor', name: 'Governor', shortName: null },
+          area: { slug: 'nairobi', name: 'Nairobi County', type: 'county' },
+          closingSummary: 'Thirty-one of eighty-eight kept.',
+        },
+      ],
+    } as unknown as Actor
+    const row = html(PastRow({ site: site(), code: 'ke', actor: past }))
+    expect(row).toContain('2017 – 2022')
+    expect(row).toContain('Thirty-one of eighty-eight kept.')
+    expect(row).toContain('Past administration')
   })
 })

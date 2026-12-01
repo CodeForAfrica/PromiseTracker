@@ -15,6 +15,7 @@ import * as migration_20261125_142205_plugin_ai from './20261125_142205_plugin_a
 import * as migration_20261125_145030_plugin_check from './20261125_145030_plugin_check'
 import * as migration_20261125_174350_submissions from './20261125_174350_submissions'
 import * as migration_20261126_125003_editorial from './20261126_125003_editorial'
+import * as migration_20261201_120401_country_image from './20261201_120401_country_image'
 
 export const migrations = [
   {
@@ -101,5 +102,10 @@ export const migrations = [
     up: migration_20261126_125003_editorial.up,
     down: migration_20261126_125003_editorial.down,
     name: '20261126_125003_editorial',
+  },
+  {
+    up: migration_20261201_120401_country_image.up,
+    down: migration_20261201_120401_country_image.down,
+    name: '20261201_120401_country_image',
   },
 ]

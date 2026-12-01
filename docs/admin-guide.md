@@ -102,7 +102,10 @@ Only super-admins manage countries. Places > Countries > Create New.
    country usually publishes in.
 3. **Check the languages** and the default language, and change them if needed.
 4. **About:** a short description, per language. Optional.
-5. **Record Status,** in the sidebar: leave it on **hold** while you set the country up. Set it to
+5. **Image** and **Image Credit:** the photograph behind the country page's heading, with who took
+   it. Optional; without one the heading is dark. Use a wide photograph, at least 1800 pixels
+   across, since the text sits over its lower part.
+6. **Record Status,** in the sidebar: leave it on **hold** while you set the country up. Set it to
    **ready** to make it public.
 
 Once saved, the country cannot be changed, because its code is part of every address, such as
@@ -113,6 +116,12 @@ how it is worked out, and what holding a country does to everything in it.
 
 **Root Area,** in the sidebar, is the area for the whole country. It is set for you when that area
 is added, by import or by hand.
+
+**What the country page shows.** With enough claims for percentages (20 by default), the heading
+shows the number of claims and officials and the share in the first tier, and the snapshot has a
+bar. With fewer, the heading has one line of counts and the snapshot explains why there is no bar.
+With one office holder, the page leads with them and their latest claims. Give claims and people
+an image for the rows and cards to look right.
 
 ## 5. Areas and offices
 
@@ -674,6 +683,17 @@ Public site > Site settings. Editors and super-admins can change these.
 
 These are per language: switch language at the top right to edit another. Interface text in a
 language with no translation shows in English.
+
+**Links.** Write a link to a page on this site as a path, such as `/methodology`. It opens in
+the reader's language, so one link serves every language. A full address, such as
+`https://pesacheck.org`, a file such as `/feed.xml`, and paths under `/api` or `/admin` are left
+as they are.
+
+**What the homepage shows from your picks.** The real claim shows its photograph, if it has one,
+and where it applies. In focus shows the theme's first four claims as cards with their
+photographs, then the people who hold the featured place's seats today, with their records, and
+the place with everyone's claims added up. Give claims and people an image for the cards to look
+right. The search box suggests the featured place, the real claim's actor and its topic.
 
 **Picks** show only while they are published in the reader's language. A claim on hold, or a
 theme not translated yet, is left out there until it is. Country picks must be actors and claims

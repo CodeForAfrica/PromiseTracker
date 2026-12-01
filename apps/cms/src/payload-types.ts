@@ -837,6 +837,11 @@ export interface Country {
   defaultLanguage?: ('en' | 'fr' | 'pt' | 'ar' | 'sw') | null;
   about?: string | null;
   /**
+   * The photograph behind the country page's heading.
+   */
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
+  /**
    * The area for the whole country. Set when that area is added.
    */
   rootArea?: (string | null) | Area;
@@ -2539,6 +2544,8 @@ export interface CountriesSelect<T extends boolean = true> {
   languages?: T;
   defaultLanguage?: T;
   about?: T;
+  image?: T;
+  imageCredit?: T;
   rootArea?: T;
   areas?: T;
   offices?: T;
