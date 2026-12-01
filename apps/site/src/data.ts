@@ -36,11 +36,9 @@ export const getSite = (locale: string) =>
     tags: ['site', 'countries', 'themes'],
   })()
 
-/** Each country carries its figures and officials, which any country's claims or people move. */
 export const getCountries = (locale: string) =>
   unstable_cache(() => sdk.getCountries(locale), [RUN, 'countries', locale], {
-    tags: ['countries', 'topics', 'ratings', 'site'],
-    revalidate: HOLDERS_TTL,
+    tags: ['countries'],
   })()
 
 /** How long a read that names office holders is kept, in seconds. */
@@ -104,28 +102,6 @@ export async function getAllActors(locale: string, code: string, query: ActorQue
     cursor = page.nextCursor ?? undefined
   } while (cursor)
   return items
-}
-
-/**
- * A seat's holders today with their records, for the redesign's portrait
- * cards. The seat itself names its holders without them.
- */
-export async function getSeatHolders(
-  locale: string,
-  code: string,
-  seat: { office: { slug: string }; area: { slug: string } | null; holders: { slug: string }[] },
-) {
-  if (seat.holders.length === 0) return []
-  const list = await orNotFound(
-    getActors(locale, code, {
-      office: seat.office.slug,
-      ...(seat.area ? { area: seat.area.slug } : {}),
-      stage: 'current',
-      limit: 100,
-    }),
-  )
-  const holders = new Set(seat.holders.map((holder) => holder.slug))
-  return list.items.filter((actor) => holders.has(actor.slug))
 }
 
 export const getActor = (locale: string, code: string, slug: string) =>

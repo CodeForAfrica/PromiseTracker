@@ -6,7 +6,7 @@ import { cn } from './cn'
 import { Flag } from './Flag'
 import { LangToggle } from './LangToggle'
 import { MobileMenu } from './MobileMenu'
-import { localePath, settingsHref } from './paths'
+import { linkHref, localePath } from './paths'
 import { SearchIcon, searchPath } from './search'
 
 export type ShellData = {
@@ -44,8 +44,8 @@ export function Logo({
 
 const navItem = (on: boolean, compact = false) =>
   cn(
-    '-mb-px flex items-center gap-2 border-b-2 whitespace-nowrap hover:opacity-70',
-    compact ? 'border-transparent py-0' : 'pt-[30px] pb-[28px]',
+    'flex items-center gap-2 whitespace-nowrap hover:opacity-70',
+    compact ? 'py-0' : '-mb-px border-b-2 pt-[30px] pb-[28px]',
     on
       ? 'border-ink font-semibold text-ink hover:text-ink'
       : 'border-transparent font-medium text-ink-2 hover:text-ink-2',
@@ -55,29 +55,22 @@ function Divider() {
   return <span aria-hidden="true" className="h-3.5 w-px flex-none self-center bg-line" />
 }
 
-/**
- * Countries, then the editor's navigation links. `compact` is the sticky bar's
- * one-line version: every country, no dropdown and no underline.
- */
+/** Countries, then the editor's navigation links. `compact` is the sticky bar's single line. */
 export function NavLinks({
   site,
   countries,
   active,
   compact = false,
 }: Omit<ShellData, 'logo'> & { compact?: boolean }) {
-  const current = countries.find((c) => c.code === active)
+  const current = compact ? undefined : countries.find((c) => c.code === active)
   const extra = site.navigation.map((link) => (
-    <Link
-      key={link.url}
-      href={settingsHref(site.locale, link.url, site.languages)}
-      className={navItem(false, compact)}
-    >
+    <Link key={link.url} href={linkHref(site, link.url)} className={navItem(false, compact)}>
       {link.label}
     </Link>
   ))
 
   // On a country's pages: that country, with the others on hover or focus.
-  if (current && countries.length > 1 && !compact) {
+  if (current && countries.length > 1) {
     const others = countries.filter((c) => c.code !== current.code)
     return (
       <>
@@ -156,6 +149,10 @@ function MenuLinks({ site, countries, active }: Omit<ShellData, 'logo'>) {
     )
   return (
     <>
+      <Link href={searchPath(site.locale)} className={row(false)}>
+        <SearchIcon size={20} />
+        {site.strings.search}
+      </Link>
       {countries.map((c) => (
         <Link
           key={c.code}
@@ -168,11 +165,7 @@ function MenuLinks({ site, countries, active }: Omit<ShellData, 'logo'>) {
         </Link>
       ))}
       {site.navigation.map((link) => (
-        <Link
-          key={link.url}
-          href={settingsHref(site.locale, link.url, site.languages)}
-          className={row(false)}
-        >
+        <Link key={link.url} href={linkHref(site, link.url)} className={row(false)}>
           {link.label}
         </Link>
       ))}
@@ -180,7 +173,7 @@ function MenuLinks({ site, countries, active }: Omit<ShellData, 'logo'>) {
   )
 }
 
-/** The search pill: a link to the search page that looks like a search box. */
+/** A link to the search page that looks like a search box, for the sticky bar. */
 export function SearchPill({ site, className }: { site: SiteInfo; className?: string }) {
   return (
     <Link
@@ -190,13 +183,14 @@ export function SearchPill({ site, className }: { site: SiteInfo; className?: st
         className,
       )}
     >
-      <SearchIcon size={14} className="text-ink" />
+      <SearchIcon size={14} className="flex-none text-ink" />
+      <span className="sr-only">{site.strings.search}: </span>
       <span className="truncate max-sm:sr-only">{site.strings.searchPlaceholder}</span>
     </Link>
   )
 }
 
-/** The menu button and its full-screen menu, hidden from the `nav` breakpoint up. */
+/** The mobile menu, with the language switch at its foot. */
 export function SiteMenu(data: ShellData) {
   const { site } = data
   const t = site.strings
@@ -204,25 +198,17 @@ export function SiteMenu(data: ShellData) {
     <MobileMenu
       labels={{ open: t.menu, close: t.closeMenu, nav: t.countriesNav }}
       logo={<Logo site={site} logo={data.logo} />}
-      footer={
-        <>
-          <Link
-            href={searchPath(site.locale)}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-[9px] rounded-full border border-ink px-4 text-[13px] leading-none text-muted hover:text-muted hover:opacity-70"
-          >
-            <SearchIcon size={14} className="flex-none text-ink" />
-            <span className="truncate">{t.searchPlaceholder}</span>
-          </Link>
-          <LangToggle locale={site.locale} languages={site.languages} label={t.language} />
-        </>
-      }
+      footer={<LangToggle locale={site.locale} languages={site.languages} label={t.language} />}
     >
       <MenuLinks site={site} countries={data.countries} active={data.active} />
     </MobileMenu>
   )
 }
 
-/** The masthead: logo and verification line, country nav, search and language. */
+/**
+ * The masthead: logo and verification line, country nav, search and language.
+ * The homepage leaves search out, since its hero has the search box.
+ */
 export function SiteHeader({
   overlay = false,
   search = true,
@@ -231,12 +217,15 @@ export function SiteHeader({
   const { site } = data
   const t = site.strings
   const hasNav = data.countries.length > 0 || site.navigation.length > 0
-  const languages = (
-    <LangToggle locale={site.locale} languages={site.languages} label={t.language} />
-  )
   return (
-    <header className={cn('relative z-10 border-b', overlay ? 'border-ink/10' : 'border-line')}>
-      <Container className="flex items-center gap-x-7">
+    <header
+      className={cn(
+        'z-10 border-b',
+        // Over the homepage hero, which leaves MASTHEAD_HEIGHT free for it.
+        overlay ? 'absolute inset-x-0 top-0 h-[74px] border-ink/10' : 'relative border-line',
+      )}
+    >
+      <Container className={cn('flex items-center gap-x-7', overlay && 'h-full')}>
         <div className="grid flex-none gap-[7px] py-4">
           <Logo site={site} logo={data.logo} />
           <span className="inline-flex items-center gap-1.5 text-[9.5px] leading-none font-medium tracking-[.1em] text-muted uppercase">
@@ -253,17 +242,13 @@ export function SiteHeader({
           </nav>
         )}
         <div className="ms-auto flex min-w-0 items-center gap-2 sm:gap-3 nav:ms-0">
-          {search && <SearchPill site={site} />}
-          {/* On a phone the menu carries the languages, so three of them do not push the menu button off the screen. */}
-          <div className={hasNav ? 'max-sm:hidden' : undefined}>{languages}</div>
-          {hasNav && (
-            <SiteMenu
-              site={site}
-              countries={data.countries}
-              active={data.active}
-              logo={data.logo}
-            />
+          {search && (
+            // On a phone there is no room beside the language switch, so
+            // search is the menu's first link.
+            <SearchPill site={site} className={hasNav ? 'max-sm:hidden' : ''} />
           )}
+          <LangToggle locale={site.locale} languages={site.languages} label={t.language} />
+          {hasNav && <SiteMenu {...data} />}
         </div>
       </Container>
     </header>

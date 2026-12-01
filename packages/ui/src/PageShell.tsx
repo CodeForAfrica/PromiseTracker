@@ -36,18 +36,14 @@ export function Explainer({ site }: Pick<ShellData, 'site'>) {
 }
 
 /** The standard page frame: masthead, explainer, the page, footer. */
-export function PageShell({
-  children,
-  search = true,
-  ...data
-}: ShellData & { children: ReactNode; search?: boolean }) {
+export function PageShell({ children, ...data }: ShellData & { children: ReactNode }) {
   return (
     <>
       <SkipLink label={data.site.strings.skipToContent} />
-      <SiteHeader {...data} search={search} />
+      <SiteHeader {...data} />
       <Explainer site={data.site} />
       <main id="main">{children}</main>
-      <SiteFooter site={data.site} logo={data.logo} country={data.active} />
+      <SiteFooter site={data.site} logo={data.logo} />
     </>
   )
 }

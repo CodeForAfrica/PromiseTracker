@@ -30,33 +30,3 @@ export function Disclosure({
     </details>
   )
 }
-
-const PILL_TONES = {
-  solid: 'bg-ink text-white font-medium',
-  glass: 'bg-white/16 text-white',
-  muted: 'bg-surface text-ink',
-  past: 'bg-muted text-white font-medium',
-} as const
-
-/** A small rounded label in a hero row, such as "In office" or "Governor". */
-export function Pill({
-  children,
-  tone = 'glass',
-  className,
-}: {
-  children: ReactNode
-  tone?: keyof typeof PILL_TONES
-  className?: string
-}) {
-  return (
-    <span
-      className={cn(
-        'rounded-lg px-[9px] py-1.5 text-[9.5px] leading-none tracking-[.1em] uppercase',
-        PILL_TONES[tone],
-        className,
-      )}
-    >
-      {children}
-    </span>
-  )
-}

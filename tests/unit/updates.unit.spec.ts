@@ -1,8 +1,8 @@
-import type { Claim, ClaimUpdate, SiteInfo } from '@promisetracker/contract'
-import { Claim as ClaimSchema, ClaimUpdate as ClaimUpdateSchema } from '@promisetracker/contract'
+import type { ClaimUpdate, SiteInfo } from '@promisetracker/contract'
+import { ClaimUpdate as ClaimUpdateSchema } from '@promisetracker/contract'
 import { guessMapping, partialDateStart, planRow, ratingOptions } from '@promisetracker/plugin-core'
 import { resolveStrings } from '@promisetracker/plugin-site'
-import { ClaimHistoryView, RatingTimeline, RecentChanges } from '@promisetracker/ui'
+import { ClaimTimeline, LatestChanges } from '@promisetracker/ui'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -73,16 +73,11 @@ describe('importing claim updates (section 9.6)', () => {
 })
 
 describe('the timeline (sections 10.2 and 10.5)', () => {
-  const site = {
-    locale: 'en',
-    strings: resolveStrings('en', null),
-    ratingScales: [] as SiteInfo['ratingScales'],
-  } as SiteInfo
+  const site = { locale: 'en', strings: resolveStrings('en', null) } as SiteInfo
   const rating = {
     slug: 'stalled',
     label: 'Stalled',
     definition: null,
-    requirement: null,
     tier: 'not-kept',
     colour: '#b42318',
     textColour: '#ffffff',
@@ -114,80 +109,28 @@ describe('the timeline (sections 10.2 and 10.5)', () => {
       ],
     })
 
-  const claim = (updates: ClaimUpdate[]): Claim =>
-    ClaimSchema.parse({
-      slug: 'clinics',
-      title: 'A clinic in every county',
-      country: 'ke',
-      actor: { slug: 'amani-otieno', name: 'Amani Otieno', kind: 'person' },
-      topic: null,
-      rating,
-      ratingScale: null,
-      saidOn: { value: '2022-05', precision: 'month' },
-      deadline: { value: '2027', precision: 'year' },
-      deadlineText: 'End of term',
-      image: null,
-      place: null,
-      lastReviewedAt: '2024-02-01',
-      sources: 2,
-      statement: null,
-      summary: null,
-      type: null,
-      coActors: [],
-      seat: null,
-      area: null,
-      saidAt: 'Manifesto launch',
-      sourceUrl: null,
-      sourceLocator: null,
-      ratedOn: null,
-      verification: { date: null, rationale: null, reportUrl: null },
-      updateCount: updates.length,
-      timeline: updates,
-      evidence: updates.flatMap((u) => u.evidence),
-      citation: { url: '/en/ke/p/clinics', text: 'A clinic in every county.' },
-      analysis: [],
-    })
-
-  it('is a real ordered list, oldest first, with corrections labelled', () => {
+  it('is a real ordered list, with corrections labelled', () => {
     const html = renderToStaticMarkup(
-      createElement(RatingTimeline, {
+      createElement(ClaimTimeline, {
         site,
-        claim: claim([
+        updates: [
           update('b', 'correction', 'We fixed a date'),
           update('a', 'change', 'Work stops'),
-        ]),
+        ],
       }),
     )
-    const list = html.slice(html.indexOf('<ol'))
-    // Promise made, two ratings and the deadline.
-    expect(list.match(/<li/g)?.length).toBe(4)
-    expect(list).toContain('Correction')
-    expect(list.indexOf('Work stops')).toBeLessThan(list.indexOf('We fixed a date'))
-    expect(list).toContain('aria-current="step"')
-    expect(list).toContain('Promise made')
-  })
-
-  it('lists every update in the history, with its source and who reported it', () => {
-    const updates = [
-      update('b', 'correction', 'We fixed a date'),
-      update('a', 'change', 'Work stops'),
-    ]
-    const html = renderToStaticMarkup(
-      createElement(ClaimHistoryView, {
-        site,
-        history: { claim: claim(updates), lastReviewedAt: null, updates },
-        countryName: 'Kenya',
-      }),
-    )
-    expect(html.match(/<tbody[\s\S]*<\/tbody>/)?.[0].match(/<tr/g)?.length).toBe(2)
-    expect(html).toContain('<time dateTime="2024-01">Jan 2024</time>')
+    expect(html.startsWith('<ol')).toBe(true)
+    expect(html.match(/<li/g)?.length).toBe(4)
+    expect(html).toContain('Correction')
+    expect(html.indexOf('We fixed a date')).toBeLessThan(html.indexOf('Work stops'))
+    expect(html).toContain('<time dateTime="2024-01">January 2024</time>')
     expect(html).toContain('href="https://example.org/report"')
     expect(html).toContain('Reported by A reader in Kisumu')
-    expect(html.indexOf('We fixed a date')).toBeLessThan(html.indexOf('Work stops'))
   })
 
   it('is left out with nothing to show', () => {
-    expect(renderToStaticMarkup(createElement(RecentChanges, { site, changes: [] }))).toBe('')
+    expect(renderToStaticMarkup(createElement(ClaimTimeline, { site, updates: [] }))).toBe('')
+    expect(renderToStaticMarkup(createElement(LatestChanges, { site, changes: [] }))).toBe('')
   })
 })
 

@@ -14,21 +14,26 @@ export function withoutLocale(pathname: string, locales: readonly string[]): str
 export const claimPath = (locale: string, code: string, slug: string): string =>
   localePath(locale, `/${code}/p/${slug}`)
 
-/** An area's page: `/{lang}/{cc}/{area}` (section 11.1). */
-export const areaPath = (locale: string, code: string, slug: string): string =>
-  localePath(locale, `/${code}/${slug}`)
+/** Paths that are not pages, so carry no language: files, the API and the admin. */
+const NOT_A_PAGE = /^\/(api|admin)(\/|$)|\.[a-z0-9]{2,5}$/i
 
 /**
- * A link an editor typed in Settings: a site path such as `/methodology` gets
- * the page's language, since every public page sits under one. A full address
- * or a path that already names a language is left alone.
+ * Where an editor's link goes. A page on this site, such as `/methodology`,
+ * opens in the reader's language. A full address, a file such as
+ * `/feed.xml`, and the API and admin are left as they are.
  */
-export function settingsHref(
-  locale: string,
+export function linkHref(
+  site: { locale: string; languages: readonly { code: string }[] },
   url: string,
-  languages: readonly { code: string }[] = [],
 ): string {
   if (!url.startsWith('/') || url.startsWith('//')) return url
-  const first = url.split('/')[1] ?? ''
-  return first === locale || languages.some((l) => l.code === first) ? url : localePath(locale, url)
+  const path = url.split(/[?#]/)[0] ?? url
+  if (NOT_A_PAGE.test(path)) return url
+  return localePath(
+    site.locale,
+    withoutLocale(
+      url,
+      site.languages.map((l) => l.code),
+    ),
+  )
 }

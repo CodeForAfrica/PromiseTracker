@@ -1,26 +1,43 @@
+import type { Actor } from '@promisetracker/contract'
+import { isNotAvailable } from '@promisetracker/sdk'
+import type { CountryTally } from '@promisetracker/ui'
 import {
   CountryPicker,
   chooseCountry,
   Explainer,
-  FeaturedPromise,
+  FeaturedClaim,
   HomeHero,
+  HowRatingsWork,
   InFocus,
   inFocusRule,
   listRule,
   localePath,
-  METHODOLOGY_PATH,
-  RatingsExplainer,
+  onFirstScale,
+  Partners,
   SisterTools,
   SiteFooter,
+  SiteHeader,
   SkipLink,
-  searchExamples,
   shows,
+  Tracked,
 } from '@promisetracker/ui'
 
 import type { Metadata } from 'next'
 
-import { findSite, getClaim, getOverview, getPage, getTheme, LOGO, loadShell } from '@/data'
-import { available, focusPeople, focusPlace } from '@/picks'
+import {
+  findSite,
+  getActor,
+  getArea,
+  getClaim,
+  getClaims,
+  getCountry,
+  getOverview,
+  getPage,
+  getTheme,
+  LOGO,
+  loadShell,
+  orNull,
+} from '@/data'
 import { alternates } from '@/seo'
 
 export async function generateMetadata({
@@ -33,29 +50,64 @@ export async function generateMetadata({
   return site ? { alternates: alternates(site, '/') } : {}
 }
 
+/** A read that may name something since unpublished, or never published in this language. */
+const available = async <T,>(read: Promise<T>): Promise<Exclude<T, { error: string }> | null> => {
+  const found = await orNull(read)
+  return found && !isNotAvailable(found) ? (found as Exclude<T, { error: string }>) : null
+}
+
+/** How much each country holds, for Choose a country. A country that fails to load gets no line. */
+async function tallies(lang: string, codes: readonly string[]) {
+  const entries = await Promise.all(
+    codes.map(async (code): Promise<[string, CountryTally] | null> => {
+      const [country, claims] = await Promise.all([
+        orNull(getCountry(lang, code)),
+        orNull(getClaims(lang, code, { limit: 1 })),
+      ])
+      if (!country || isNotAvailable(country) || !claims) return null
+      return [
+        code,
+        {
+          claims: claims.total,
+          officials: country.counts.currentHolders,
+          thin: claims.figures.form === 'counts',
+        },
+      ]
+    }),
+  )
+  return Object.fromEntries(entries.filter((e) => e !== null))
+}
+
 /**
  * The homepage (section 10.2): what this is, a real claim, In focus, how a
- * rating is decided with what we have tracked, choose a country, other tools,
- * and the partners in the footer. Each section shows only with something to
- * show, and an editor can force any of them on or off (section 10.3). The
- * live reader counter is gone (D28).
+ * rating is decided with what we have tracked, choose a country, who we work
+ * with and other tools. Each section shows only with something to show, and
+ * an editor can force any of them on or off (section 10.3). The live reader
+ * counter is gone (D28).
  */
 export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
-  const { site, countries } = await loadShell(lang)
+  const shell = await loadShell(lang)
+  const { site, countries } = shell
   const forced = site.sections
-  const { featuredClaim, inFocus } = site.picks
-  const [claim, theme, place, overview, methodology] = await Promise.all([
+  const { featuredClaim, inFocus, featuredArea } = site.picks
+  const countryName = (code: string) => countries.find((c) => c.code === code)?.name
+  const countryView = chooseCountry(forced, countries.length)
+  const [claim, theme, area, overview, methodology, counts] = await Promise.all([
     featuredClaim && forced['home.featured-claim'] !== 'off'
       ? available(getClaim(lang, featuredClaim.country, featuredClaim.slug))
       : null,
     inFocus && forced['home.in-focus'] !== 'off' ? available(getTheme(lang, inFocus)) : null,
-    focusPlace(lang, site, countries),
+    featuredArea ? available(getArea(lang, featuredArea.country, featuredArea.slug)) : null,
     getOverview(lang),
-    available(getPage(lang, METHODOLOGY_PATH)),
+    available(getPage(lang, 'methodology')),
+    countryView === 'list'
+      ? tallies(
+          lang,
+          countries.map((c) => c.code),
+        )
+      : {},
   ])
-  const countryNames = Object.fromEntries(countries.map((c) => [c.code, c.name]))
-  const countryView = chooseCountry(forced, countries.length)
   const focus =
     theme &&
     shows(
@@ -67,56 +119,95 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         siteCountries: countries.length,
       }),
     )
-      ? theme
-      : null
-  const people = focus ? await focusPeople(lang, focus.claims) : []
+  // The cards show each claim's photograph and place, which only the claim itself carries.
+  const [focusClaims, people] = await Promise.all([
+    focus && theme
+      ? Promise.all(
+          theme.claims.slice(0, 4).map(async (summary) => {
+            const full = await available(getClaim(lang, summary.country, summary.slug))
+            const where = full ? (full.area ?? full.seat?.area ?? null) : null
+            const place = [where?.name, countryName(summary.country)].filter(Boolean).join(', ')
+            return { claim: summary, image: full?.image ?? null, place: place || null }
+          }),
+        )
+      : [],
+    focus && area && featuredArea
+      ? Promise.all(
+          // Read in full for their records, which the place card adds up. Capped, so a
+          // place with many seats, such as a council, cannot flood one render.
+          [...new Set(area.seats.flatMap((seat) => seat.holders.map((h) => h.slug)))]
+            .slice(0, 12)
+            .map((slug) => available(getActor(lang, featuredArea.country, slug))),
+        ).then((all) => all.filter((a): a is Actor => a !== null))
+      : [],
+  ])
   const tracked = shows('home.tracked', forced, listRule(overview.figures.total))
+  const ratingsShown = shows('home.how-ratings-work', forced, listRule(site.ratingScales.length))
+  // The dark band draws the first scale only. With claims on other scales, What we have
+  // tracked keeps its own section, which shows each scale.
+  const merged = ratingsShown && onFirstScale(site, overview.figures)
+  const examples = [
+    ...new Set(
+      [area?.name, claim?.actor.name, claim?.topic?.name].filter((e): e is string => Boolean(e)),
+    ),
+  ]
   return (
     <>
       <SkipLink label={site.strings.skipToContent} />
-      <HomeHero
-        site={site}
-        countries={countries}
-        logo={LOGO}
-        examples={searchExamples({ place, people, claim })}
-      />
-      <Explainer site={site} />
-      <main id="main">
-        {claim && shows('home.featured-claim', forced, listRule(1)) && (
-          <FeaturedPromise
-            site={site}
-            claim={claim}
-            countryName={countryNames[claim.country] ?? claim.country.toUpperCase()}
+      <div className="relative">
+        <SiteHeader site={site} countries={countries} logo={LOGO} overlay search={false} />
+        <main id="main">
+          <HomeHero
+            {...shell}
+            logo={LOGO}
+            examples={examples}
+            explainer={<Explainer site={site} />}
           />
-        )}
-        {focus && (
-          <InFocus
-            site={site}
-            theme={focus}
-            people={people}
-            place={place}
-            countryNames={countryNames}
-          />
-        )}
-        {shows('home.how-ratings-work', forced, listRule(site.ratingScales.length)) && (
-          <RatingsExplainer
-            site={site}
-            overview={tracked ? overview : null}
-            methodology={methodology ? localePath(lang, `/${methodology.path}`) : null}
-          />
-        )}
-        {countryView && (
-          <CountryPicker site={site} countries={countries} asList={countryView === 'list'} />
-        )}
-        {shows('home.sister-tools', forced, listRule(site.sisterTools.length)) && (
-          <SisterTools site={site} tools={site.sisterTools} />
-        )}
-      </main>
-      <SiteFooter
-        site={site}
-        logo={LOGO}
-        partners={shows('home.partners', forced, listRule(site.partners.length))}
-      />
+          {claim && shows('home.featured-claim', forced, listRule(1)) && (
+            <FeaturedClaim site={site} claim={claim} countryName={countryName(claim.country)} />
+          )}
+          {focus && theme && (
+            <InFocus
+              site={site}
+              theme={theme}
+              claims={focusClaims}
+              place={
+                area && featuredArea
+                  ? {
+                      country: featuredArea.country,
+                      countryName: countryName(featuredArea.country),
+                      area,
+                      people,
+                    }
+                  : null
+              }
+            />
+          )}
+          {ratingsShown && (
+            <HowRatingsWork
+              site={site}
+              methodology={methodology ? localePath(lang, `/${methodology.path}`) : null}
+              overview={tracked && merged ? overview : null}
+            />
+          )}
+          {tracked && !merged && <Tracked site={site} overview={overview} />}
+          {countryView && (
+            <CountryPicker
+              site={site}
+              countries={countries}
+              asList={countryView === 'list'}
+              tallies={counts}
+            />
+          )}
+          {shows('home.partners', forced, listRule(site.partners.length)) && (
+            <Partners site={site} partners={site.partners} />
+          )}
+          {shows('home.sister-tools', forced, listRule(site.sisterTools.length)) && (
+            <SisterTools site={site} tools={site.sisterTools} />
+          )}
+        </main>
+      </div>
+      <SiteFooter site={site} logo={LOGO} />
     </>
   )
 }

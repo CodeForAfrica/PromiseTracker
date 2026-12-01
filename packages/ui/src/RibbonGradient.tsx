@@ -1,25 +1,26 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-
+import type { Ribbon } from './ribbonShader'
 import { hexToRgb, RIBBON_FRAGMENT, RIBBON_VERTEX } from './ribbonShader'
 
 /**
- * The animated WebGL ribbon behind the homepage hero. It renders at half
- * resolution, pauses off-screen and holds a still frame for reduced motion.
- * Without WebGL, or without colours, it stays transparent, so the CSS
- * gradient beneath shows. The shader blends five colours, so fewer repeat.
+ * The animated ribbon behind the homepage hero, from the redesign. It draws at
+ * half resolution, stops while off screen, holds one frame for readers who
+ * ask for less motion, and leaves the CSS gradient under it showing where
+ * WebGL is missing.
  */
-export function RibbonGradient({ colours }: { colours: readonly string[] }) {
+export function RibbonGradient({ colours }: { colours: Ribbon }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  // A key rather than the array, so a new array with the same colours does not rebuild the program.
+  const key = colours.join(',')
 
   useEffect(() => {
     const cv = ref.current
-    if (!cv || colours.length === 0) return
+    if (!cv) return
     const gl = cv.getContext('webgl', {
       antialias: false,
       alpha: false,
-      preserveDrawingBuffer: true,
     })
     if (!gl) return
 
@@ -33,22 +34,29 @@ export function RibbonGradient({ colours }: { colours: readonly string[] }) {
     const vs = compile(gl.VERTEX_SHADER, RIBBON_VERTEX)
     const fs = compile(gl.FRAGMENT_SHADER, RIBBON_FRAGMENT)
     const prog = gl.createProgram()
-    if (!vs || !fs || !prog) return
+    const release = () => {
+      if (vs) gl.deleteShader(vs)
+      if (fs) gl.deleteShader(fs)
+      if (prog) gl.deleteProgram(prog)
+    }
+    if (!vs || !fs || !prog) return release()
     gl.attachShader(prog, vs)
     gl.attachShader(prog, fs)
     gl.linkProgram(prog)
-    // A WebGL call, not a React hook.
-    // biome-ignore lint/correctness/useHookAtTopLevel: see above
+    // Where the program does not link, the CSS gradient underneath stays.
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return release()
+    // biome-ignore lint/correctness/useHookAtTopLevel: WebGL's useProgram, not a React hook
     gl.useProgram(prog)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    const buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
     const loc = gl.getAttribLocation(prog, 'p')
     gl.enableVertexAttribArray(loc)
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
     const u = (k: string) => gl.getUniformLocation(prog, k)
-    for (let i = 0; i < 5; i++) {
-      gl.uniform3fv(u(`c${i}`), hexToRgb(colours[i % colours.length] ?? '#ffffff'))
-    }
+    key.split(',').forEach((c, i) => {
+      gl.uniform3fv(u(`c${i}`), hexToRgb(c))
+    })
     const uR = u('r')
     const uT = u('t')
     const uPx = u('px')
@@ -96,15 +104,16 @@ export function RibbonGradient({ colours }: { colours: readonly string[] }) {
       ro.disconnect()
       io.disconnect()
       cancelAnimationFrame(raf)
+      gl.deleteBuffer(buffer)
+      release()
+      // The context itself is kept: the canvas can only ever have one, and a remount reuses it.
+      cv.style.opacity = '0'
     }
-  }, [colours])
+  }, [key])
 
   return (
-    // A canvas without tabIndex takes no focus; it is decoration only.
-    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: see above
     <canvas
       ref={ref}
-      aria-hidden="true"
       className="absolute inset-0 -z-10 block size-full opacity-0 transition-opacity duration-500 rtl:-scale-x-100"
     />
   )

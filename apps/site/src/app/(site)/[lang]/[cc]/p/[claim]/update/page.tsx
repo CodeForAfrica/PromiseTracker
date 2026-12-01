@@ -6,8 +6,8 @@ import {
   kindOf,
   NotAvailableNotice,
   PageShell,
-  PromiseContextBar,
   privacyPath,
+  seatLabel,
   UpdateForm,
 } from '@promisetracker/ui'
 import type { Metadata } from 'next'
@@ -55,12 +55,10 @@ export default async function UpdatePage({ params, searchParams }: Props) {
       </PageShell>
     )
   }
-  const countryName = shell.countries.find((c) => c.code === cc)?.name ?? cc.toUpperCase()
-  const where = claim.area?.name ?? claim.seat?.area?.name ?? countryName
+  const where = claim.area?.name ?? (claim.seat ? seatLabel(claim.seat) : '')
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
-      <PromiseContextBar site={shell.site} claim={claim} countryName={countryName} />
-      <Container className="pt-7 pb-10">
+      <Container className="pt-10 pb-12">
         <UpdateForm
           strings={shell.site.strings}
           locale={lang}

@@ -20,7 +20,6 @@ const SDK_TESTS = [
   'tests/int/actors.int.spec.ts',
   'tests/int/claims.int.spec.ts',
   'tests/int/countries.int.spec.ts',
-  'tests/int/editorial.int.spec.ts',
   'tests/int/foundation.int.spec.ts',
   'tests/int/places.int.spec.ts',
   'tests/int/publishing.int.spec.ts',

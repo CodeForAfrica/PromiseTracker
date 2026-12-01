@@ -1,18 +1,28 @@
+import type { ActorQuery } from '@promisetracker/sdk'
 import { isNotAvailable } from '@promisetracker/sdk'
-import type { OfficialsQuery, OfficialsSort } from '@promisetracker/ui'
 import {
+  ActorGrid,
+  areaChoices,
   Container,
   localePath,
   NotAvailableNotice,
-  OfficialsIndex,
-  officialsLabels,
+  OfficialsFilters,
   PageShell,
-  toOfficialRows,
+  toChoices,
 } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { findSite, getAllActors, getCountry, LOGO, loadShell, orNotFound } from '@/data'
+import {
+  findSite,
+  getActors,
+  getAllActors,
+  getCountry,
+  getOffices,
+  LOGO,
+  loadShell,
+  orNotFound,
+} from '@/data'
 import { alternates } from '@/seo'
 
 type Props = {
@@ -26,10 +36,6 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const slugParam = (value: string | string[] | undefined): string | undefined =>
   typeof value === 'string' && SLUG.test(value) ? value : undefined
 
-const SORTS: readonly OfficialsSort[] = ['kept', 'claims', 'name']
-const isSort = (value: unknown): value is OfficialsSort =>
-  typeof value === 'string' && (SORTS as readonly string[]).includes(value)
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, cc } = await params
   const site = await findSite(lang)
@@ -39,10 +45,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * The officials list (section 11.1): everyone holding an office today, as
- * the redesign's index, filtered by office, area and party and sorted. The
- * filters live in the address (`?office=governor&sort=kept`), so a filtered
- * list can be shared, and the page renders it filtered before any script runs.
+ * The officials list (section 11.1): everyone holding an office today,
+ * filtered by office, area and party, and sorted. The filters live in the
+ * address, so a filtered list can be shared.
  */
 export default async function OfficialsPage({ params, searchParams }: Props) {
   const { lang, cc } = await params
@@ -56,39 +61,60 @@ export default async function OfficialsPage({ params, searchParams }: Props) {
       </PageShell>
     )
   }
-  const site = shell.site
-  const t = site.strings
-  const actors = await orNotFound(getAllActors(lang, cc, { stage: 'current', sort: 'office' }))
-  const initial: OfficialsQuery = {}
-  for (const key of ['office', 'area', 'party'] as const) {
-    const value = slugParam(raw[key])
-    if (value) initial[key] = value
+  const sort = raw.sort === 'name' ? 'name' : 'office'
+  const cursor = typeof raw.cursor === 'string' && /^\d+$/.test(raw.cursor) ? raw.cursor : undefined
+  const filters = {
+    office: slugParam(raw.office),
+    area: slugParam(raw.area),
+    party: slugParam(raw.party),
   }
+  const query: ActorQuery = { stage: 'current', sort, ...filters, ...(cursor ? { cursor } : {}) }
+  const [list, offices, parties, everyone] = await Promise.all([
+    orNotFound(getActors(lang, cc, query)),
+    orNotFound(getOffices(lang, cc)),
+    // Every party, and the areas of everyone in office, so no choice is missing.
+    orNotFound(getAllActors(lang, cc, { kind: 'party' })),
+    orNotFound(getAllActors(lang, cc, { stage: 'current' })),
+  ])
+  const t = shell.site.strings
+  const next = list.nextCursor
+    ? `${localePath(lang, `/${cc}/officials`)}?${new URLSearchParams(
+        Object.entries({ ...filters, sort, cursor: list.nextCursor }).filter(
+          (entry): entry is [string, string] => typeof entry[1] === 'string',
+        ),
+      )}`
+    : null
 
   return (
     <PageShell {...shell} logo={LOGO} active={country.code}>
-      <Container className="pt-7 pb-8">
-        <nav
-          aria-label={t.breadcrumb}
-          className="mb-2.5 text-[11px] leading-[1.6] tracking-[.08em] text-muted uppercase"
-        >
-          <Link href={localePath(lang, `/${country.code}`)} className="text-muted hover:text-ink">
-            {country.name}
-          </Link>
-          {'  ›  '}
-          <span aria-current="page">{t.officials}</span>
-        </nav>
-        <h1 className="text-[30px] leading-[1.1] font-semibold tracking-[-.016em] sm:text-[36px]">
-          {t.officialsTracking}
+      <Container className="pt-12 pb-12">
+        <h1 className="mb-8 text-[36px] leading-[1.1] font-semibold tracking-[-.02em]">
+          {t.officials}
         </h1>
-      </Container>
-      <Container className="pt-1 pb-8">
-        <OfficialsIndex
-          rows={toOfficialRows(site, country.code, actors, country.name)}
-          labels={officialsLabels(site)}
-          initial={initial}
-          initialSort={isSort(raw.sort) ? raw.sort : ''}
+        <OfficialsFilters
+          site={shell.site}
+          offices={toChoices(offices.items)}
+          areas={areaChoices(everyone)}
+          parties={toChoices(parties)}
+          selected={{
+            office: filters.office ?? '',
+            area: filters.area ?? '',
+            party: filters.party ?? '',
+            sort,
+          }}
         />
+        {list.items.length === 0 ? (
+          <p className="text-[15px] text-ink-2">{t.noMatches}</p>
+        ) : (
+          <ActorGrid site={shell.site} code={country.code} actors={list.items} />
+        )}
+        {next && (
+          <p className="mt-6">
+            <Link href={next} className="text-[14px] font-medium tracking-[.03em]">
+              {t.nextPage}
+            </Link>
+          </p>
+        )}
       </Container>
     </PageShell>
   )

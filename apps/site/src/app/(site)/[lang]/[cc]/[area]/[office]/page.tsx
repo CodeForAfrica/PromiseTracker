@@ -1,19 +1,9 @@
 import { isNotAvailable } from '@promisetracker/sdk'
-import { actorPath, NotAvailableNotice, PageShell, SeatView, seatLabel } from '@promisetracker/ui'
+import { actorPath, NotAvailableNotice, PageShell, SeatPage, seatLabel } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
-import {
-  findSite,
-  followRedirect,
-  getCountry,
-  getSeat,
-  getSeatHolders,
-  LOGO,
-  loadShell,
-  orNotFound,
-  orNull,
-} from '@/data'
+import { findSite, followRedirect, getSeat, LOGO, loadShell, orNull } from '@/data'
 import { EditorPage, editorPageMetadata, isCountrySegment } from '@/editorPage'
 import { alternates } from '@/seo'
 
@@ -62,19 +52,9 @@ export default async function SeatAddress({ params }: Props) {
   }
   const [only] = seat.holders
   if (seat.holders.length === 1 && only) redirect(actorPath(lang, cc, only.slug))
-  const [country, holders] = await Promise.all([
-    orNotFound(getCountry(lang, cc)),
-    getSeatHolders(lang, cc, seat),
-  ])
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
-      <SeatView
-        site={shell.site}
-        code={cc}
-        seat={seat}
-        holders={holders}
-        countryName={isNotAvailable(country) ? cc.toUpperCase() : country.name}
-      />
+      <SeatPage site={shell.site} code={cc} seat={seat} />
     </PageShell>
   )
 }

@@ -33,7 +33,6 @@ import type {
   SectionId,
   SisterTool,
   SiteInfo,
-  SocialLink,
   Term,
   ThemeSummary,
   TopicSummary,
@@ -72,7 +71,6 @@ import {
   logSearch,
   onRecord,
   partialDatePrecision,
-  partialDateStart,
   pastTerms,
   publishedInLocale,
   termStage,
@@ -151,7 +149,6 @@ const toRatingScale = (doc: RatingScaleDoc): RatingScale => ({
     slug: r.slug,
     label: text(r.label) ?? r.slug,
     definition: text(r.definition),
-    requirement: text(r.requirement),
     tier: r.tier,
     colour: r.colour,
     textColour: r.textColour,
@@ -175,15 +172,6 @@ const sectionsOf = (site: Site): SiteInfo['sections'] => {
   return forced
 }
 
-/** The footer's round mark, when it has a line of text. */
-const badgeOf = (badge: NonNullable<Site['footer']>['badge']): SiteInfo['footer']['badge'] => {
-  const lines = (badge?.lines ?? []).flatMap((line) => {
-    const value = text(line.text)
-    return value ? [value] : []
-  })
-  return lines.length > 0 ? { lines, url: text(badge?.url) } : null
-}
-
 const toSiteInfo = (
   site: Site,
   scales: readonly RatingScaleDoc[],
@@ -201,16 +189,7 @@ const toSiteInfo = (
     explainer: text(site.explainer),
     strings: resolveStrings(locale, site.strings),
     navigation: links(site.navigation),
-    footer: {
-      about: text(site.footer?.about),
-      links: links(site.footer?.links),
-      legal: links(site.footer?.legal),
-      social: (site.footer?.social ?? []).flatMap((item): SocialLink[] => {
-        const url = text(item.url)
-        return url ? [{ platform: item.platform, url }] : []
-      }),
-      badge: badgeOf(site.footer?.badge),
-    },
+    footer: { about: text(site.footer?.about), links: links(site.footer?.links) },
     ratingScales: scales.map(toRatingScale),
   })
 
@@ -218,15 +197,28 @@ const toSiteInfo = (
 const nameOf = (doc: CountryDoc, locale: TypedLocale): string =>
   text(doc.name) ?? (isCountryCode(doc.code) ? countryName(doc.code, locale) : doc.code)
 
-/** What a country's cards show besides its name: its photograph, figures and officials. */
-type CountryFacts = Pick<CountrySummary, 'image' | 'figures' | 'officials'>
-
-const toSummary = (doc: CountryDoc, locale: TypedLocale, facts: CountryFacts): CountrySummary => ({
+const toSummary = (doc: CountryDoc, locale: TypedLocale): CountrySummary => ({
   code: doc.code,
   name: nameOf(doc, locale),
   region: doc.region ?? null,
-  ...facts,
 })
+
+const toCountry = (
+  doc: CountryDoc,
+  locale: TypedLocale,
+  counts: Country['counts'],
+  picks: Country['picks'],
+  lastReviewedAt: string | null,
+): Country =>
+  CountrySchema.parse({
+    ...toSummary(doc, locale),
+    about: text(doc.about),
+    image: mediaImage(doc.image, nameOf(doc, locale), text(doc.imageCredit)),
+    lastReviewedAt,
+    defaultLanguage: doc.defaultLanguage ?? null,
+    counts,
+    picks,
+  })
 
 type Context = {
   payload: Payload
@@ -522,6 +514,30 @@ async function sectionCounts(
   return { currentHolders: current.size, pastTerms: totalDocs, articles: articles.totalDocs }
 }
 
+/** The latest day any published claim in a country was reviewed. */
+async function lastReviewed(
+  payload: Payload,
+  country: string,
+  locale: TypedLocale,
+): Promise<string | null> {
+  const { docs } = await payload.find({
+    collection: 'claims',
+    where: {
+      and: [
+        { country: { equals: country } },
+        publishedInLocale(locale),
+        { lastReviewedAt: { exists: true } },
+      ],
+    },
+    sort: '-lastReviewedAt',
+    select: { lastReviewedAt: true },
+    depth: 0,
+    limit: 1,
+    overrideAccess: false,
+  })
+  return day(docs[0]?.lastReviewedAt)
+}
+
 /** Finds a record by its slug in a country, or by a slug it had before (section 11.2). */
 async function bySlug(
   payload: Payload,
@@ -714,117 +730,17 @@ const mediaImage = (media: unknown, alt: string, credit: string | null): Image |
   return url ? { url, alt: text(own) ?? alt, credit } : null
 }
 
-const present = <T>(value: T | null | undefined): value is T =>
-  value !== null && value !== undefined
-
-/** Media by id, read once for many records. Media is public. */
-async function mediaMap(
-  payload: Payload,
-  values: readonly unknown[],
-): Promise<Map<string, MediaDoc>> {
-  const ids = values.map(idOf).filter(present)
-  if (ids.length === 0) return new Map()
-  const { docs } = await payload.find({
-    collection: 'media',
-    where: idIn(ids),
-    depth: 0,
-    pagination: false,
-    overrideAccess: false,
-  })
-  return new Map(docs.map((doc) => [doc.id, doc]))
-}
-
-/** A record's image, from its upload field read at any depth, with its credit. */
-const imageFrom = (
-  media: ReadonlyMap<string, MediaDoc>,
-  value: unknown,
-  alt: string,
-  credit: string | null | undefined,
-): Image | null =>
-  mediaImage(
-    value && typeof value === 'object' ? value : media.get(idOf(value) ?? ''),
-    alt,
-    text(credit),
-  )
-
-/** What a claim's card shows besides its own fields: its photograph, place and sources. */
-type ClaimExtras = { image: Image | null; place: string | null; sources: number }
-
-/**
- * The extras of many claims at once: their images, the areas they apply to
- * and the evidence on their published updates, in a few queries for any
- * number of claims. A claim applies to its own area, or else to its seat's.
- */
-async function claimExtras(
-  payload: Payload,
-  claims: readonly ClaimDoc[],
-  locale: TypedLocale,
-): Promise<Map<string, ClaimExtras>> {
-  if (claims.length === 0) return new Map()
-  const termIds = claims.map((c) => idOf(c.term)).filter(present)
-  const [media, terms, updates] = await Promise.all([
-    mediaMap(
-      payload,
-      claims.map((c) => c.image),
-    ),
-    termIds.length > 0
-      ? payload
-          .find({
-            collection: 'terms',
-            where: idIn(termIds),
-            depth: 0,
-            pagination: false,
-            overrideAccess: false,
-          })
-          .then((r) => r.docs)
-      : Promise.resolve([] as TermDoc[]),
-    publicUpdates(
-      payload,
-      claims.map((c) => c.id),
-      locale,
-    ),
-  ])
-  const termArea = new Map(terms.map((t) => [t.id, idOf(t.area)]))
-  const areaOf = (claim: ClaimDoc) =>
-    idOf(claim.area) ?? termArea.get(idOf(claim.term) ?? '') ?? null
-  const areas = await areaMap(payload, claims.map(areaOf).filter(present), locale)
-  const evidence = new Map<string, Set<string>>()
-  for (const update of updates) {
-    const claim = idOf(update.claim) ?? ''
-    const ids = evidence.get(claim) ?? new Set<string>()
-    for (const e of update.evidence ?? []) {
-      const id = idOf(e)
-      if (id) ids.add(id)
-    }
-    evidence.set(claim, ids)
-  }
-  return new Map(
-    claims.map((claim) => {
-      const area = areas.get(areaOf(claim) ?? '')
-      const extras: ClaimExtras = {
-        image: imageFrom(media, claim.image, text(claim.title) ?? '', claim.imageCredit),
-        // A claim for the whole country applies nowhere narrower.
-        place: area && area.type !== 'country' ? area.name : null,
-        sources: evidence.get(claim.id)?.size ?? 0,
-      }
-      return [claim.id, extras] as const
-    }),
-  )
-}
-
 function toClaimSummary(
   doc: ClaimDoc,
   code: string,
   actors: ReadonlyMap<string, ActorDoc>,
   topics: ReadonlyMap<string, TopicEntry>,
   book: RatingBook,
-  extras: ReadonlyMap<string, ClaimExtras>,
 ): ClaimSummary | null {
   const title = text(doc.title)
   const actor = toActorRef(actors.get(idOf(doc.actor) ?? ''))
   if (!title || !doc.slug || !actor) return null
   const { rating, scale } = ratingOf(book, doc)
-  const extra = extras.get(doc.id)
   return {
     slug: doc.slug,
     title,
@@ -836,32 +752,7 @@ function toClaimSummary(
     saidOn: partial(doc.saidOn),
     deadline: partial(doc.deadline),
     deadlineText: text(doc.deadlineText),
-    image: extra?.image ?? null,
-    place: extra?.place ?? null,
-    lastReviewedAt: day(doc.lastReviewedAt),
-    sources: extra?.sources ?? 0,
   }
-}
-
-/**
- * Summaries of claims from one country, in their order, in a few queries. A
- * claim that cannot be summarised, such as one whose actor a guest cannot
- * see, is left out.
- */
-async function summarize(
-  payload: Payload,
-  claims: readonly ClaimDoc[],
-  code: string,
-  locale: TypedLocale,
-  topics: ReadonlyMap<string, TopicEntry>,
-  book: RatingBook,
-): Promise<ClaimSummary[]> {
-  if (claims.length === 0) return []
-  const [actors, extras] = await Promise.all([
-    findActors(payload, idIn(claims.map((c) => idOf(c.actor))), locale),
-    claimExtras(payload, claims, locale),
-  ])
-  return claims.map((c) => toClaimSummary(c, code, actors, topics, book, extras)).filter(present)
 }
 
 /** A claim's published updates in this language, newest first (section 7.6). */
@@ -1021,39 +912,9 @@ const CLAIM_SORTS = {
   title: byTitle,
 } as const satisfies Record<string, ClaimOrder>
 
-/** Items by a key, such as claims by actor. Items without a key are left out. */
-function groupBy<T>(items: readonly T[], key: (item: T) => string | null): Map<string, T[]> {
-  const groups = new Map<string, T[]>()
-  for (const item of items) {
-    const k = key(item)
-    if (k !== null) groups.set(k, [...(groups.get(k) ?? []), item])
-  }
-  return groups
-}
-
 /**
- * The share of rated claims in the first tier of their scale, such as
- * "Promise kept". -1 for an actor with none, so they sort after a 0.
- */
-function keptShare(claims: readonly ClaimDoc[], book: RatingBook): number {
-  let rated = 0
-  let kept = 0
-  for (const claim of claims) {
-    const { rating, scale } = ratingOf(book, claim)
-    if (!rating || !scale) continue
-    rated += 1
-    if (book.scales.get(scale)?.tiers[0]?.slug === rating.tier) kept += 1
-  }
-  return rated > 0 ? kept / rated : -1
-}
-
-/**
- * Actors as they appear in lists: each one's seats today, their party, the
- * figures of their record and the latest term. Also what a list sorts by,
- * by slug: the rank of their highest office, their share kept and how many
- * claims they have. When `shown` is given, each card's term is the latest of
- * those terms, so a list of past administrations shows the ended term, not a
- * seat held since.
+ * Actors as they appear in lists: each one's seats today, their party, and
+ * the rank of their highest office, for sorting by office.
  */
 async function actorSummaries(
   payload: Payload,
@@ -1062,136 +923,45 @@ async function actorSummaries(
   actors: ReadonlyMap<string, ActorDoc>,
   offices: ReadonlyMap<string, OfficeEntry>,
   now: Date,
-  shown?: ReadonlySet<string>,
-): Promise<{
-  items: ActorSummary[]
-  rank: Map<string, number>
-  kept: Map<string, number>
-  claims: Map<string, number>
-}> {
-  const ids = [...actors.keys()]
-  const [terms, claims, book, threshold] = await Promise.all([
-    ids.length > 0
-      ? findTerms(payload, country, locale, { actor: { in: ids } })
-      : Promise.resolve([] as TermDoc[]),
-    ids.length > 0
-      ? publicClaims(payload, country, locale, { actor: { in: ids } })
-      : Promise.resolve([] as ClaimDoc[]),
-    ratingBook(payload, locale),
-    figuresThreshold(payload),
-  ])
-  // Terms not yet started are left out: a candidacy is not on the record.
-  const started = terms.filter((t) => termStage(t, now) !== 'candidate')
-  // Each actor's seats today, highest first, and their party.
-  const current = started
-    .filter((t) => termStage(t, now) === 'current')
-    .sort(termsByOffice(offices))
-  const [areas, parties] = await Promise.all([
-    areaMap(payload, started.map((t) => idOf(t.area)).filter(present), locale),
-    findActors(
-      payload,
-      publicActors(country, locale, now, idIn(current.map((t) => idOf(t.party)))),
-      locale,
-    ),
-  ])
-  const seatOf = (term: TermDoc): SeatRef | null => {
-    const entry = offices.get(idOf(term.office) ?? '')
-    if (!entry) return null
-    const area = idOf(term.area)
-    return { office: officeRef(entry.office), area: area ? (areas.get(area) ?? null) : null }
-  }
-  const byActor = groupBy(claims, (claim) => idOf(claim.actor))
+): Promise<{ items: ActorSummary[]; rank: Map<string, number> }> {
+  // Each actor's seats today, and their party.
+  const current = (
+    await findTerms(payload, country, locale, {
+      and: [currentTerms(now), { actor: { in: [...actors.keys()] } }],
+    })
+  ).sort(termsByOffice(offices))
+  const areas = await areaMap(
+    payload,
+    current.map((t) => idOf(t.area) ?? '').filter(Boolean),
+    locale,
+  )
+  const parties = await findActors(
+    payload,
+    publicActors(country, locale, now, idIn(current.map((t) => idOf(t.party)))),
+    locale,
+  )
   const rank = new Map<string, number>()
-  const kept = new Map<string, number>()
-  const counts = new Map<string, number>()
   const items: ActorSummary[] = []
   for (const actor of actors.values()) {
     const ref = toActorRef(actor)
     if (!ref) continue
     const own = current.filter((t) => idOf(t.actor) === actor.id)
-    // Terms come newest first, so the first that fits is the latest.
-    const latest = started.find((t) => idOf(t.actor) === actor.id && (!shown || shown.has(t.id)))
-    const mine = byActor.get(actor.id) ?? []
+    const seats = own.flatMap((t): SeatRef[] => {
+      const entry = offices.get(idOf(t.office) ?? '')
+      if (!entry) return []
+      const area = idOf(t.area)
+      return [{ office: officeRef(entry.office), area: area ? (areas.get(area) ?? null) : null }]
+    })
     rank.set(ref.slug, offices.get(idOf(own[0]?.office) ?? '')?.order ?? Number.MAX_SAFE_INTEGER)
-    kept.set(ref.slug, keptShare(mine, book))
-    counts.set(ref.slug, mine.length)
     items.push({
       ...ref,
       image: imageOf(actor),
       party: toActorRef(parties.get(idOf(own[0]?.party) ?? '')),
       stage: own.length > 0 || actor.kind !== 'person' ? 'current' : 'past',
-      seats: own.map(seatOf).filter(present),
-      record: figuresOf(mine, book, threshold),
-      term: latest
-        ? { startsOn: day(latest.startsOn) ?? '', endsOn: day(latest.endsOn), seat: seatOf(latest) }
-        : null,
+      seats,
     })
   }
-  return { items, rank, kept, claims: counts }
-}
-
-/** People holding a seat in the country today, each counted once. */
-async function holderCount(
-  payload: Payload,
-  country: string,
-  locale: TypedLocale,
-  now: Date = new Date(),
-): Promise<number> {
-  const holders = await holdersBySeat(payload, country, locale, {}, now)
-  return new Set([...holders.values()].flat().map((h) => h.slug)).size
-}
-
-/** Countries as their cards show them, with the figures of every published claim, by id. */
-async function countrySummaries(
-  payload: Payload,
-  docs: readonly CountryDoc[],
-  locale: TypedLocale,
-): Promise<Map<string, CountrySummary>> {
-  if (docs.length === 0) return new Map()
-  const [book, threshold, media] = await Promise.all([
-    ratingBook(payload, locale),
-    figuresThreshold(payload),
-    mediaMap(
-      payload,
-      docs.map((doc) => doc.image),
-    ),
-  ])
-  // Countries are few, so each is counted on its own (D57).
-  const entries = await Promise.all(
-    docs.map(async (doc) => {
-      const [claims, officials] = await Promise.all([
-        publicClaims(payload, doc.id, locale),
-        holderCount(payload, doc.id, locale),
-      ])
-      const summary = toSummary(doc, locale, {
-        image: imageFrom(media, doc.image, nameOf(doc, locale), doc.imageCredit),
-        figures: figuresOf(claims, book, threshold),
-        officials,
-      })
-      return [doc.id, summary] as const
-    }),
-  )
-  return new Map(entries)
-}
-
-/** The public actors holding a seat in an area today, by id. */
-async function areaHolders(
-  payload: Payload,
-  country: string,
-  area: string,
-  locale: TypedLocale,
-  now: Date = new Date(),
-): Promise<string[]> {
-  const terms = await findTerms(payload, country, locale, {
-    and: [currentTerms(now), { area: { equals: area } }],
-  })
-  if (terms.length === 0) return []
-  const actors = await findActors(
-    payload,
-    publicActors(country, locale, now, idIn(terms.map((t) => idOf(t.actor)))),
-    locale,
-  )
-  return [...actors.keys()]
+  return { items, rank }
 }
 
 // Editorial content (section 7.7)
@@ -1518,27 +1288,21 @@ async function toThemeSummary(
   payload: Payload,
   doc: ThemeDoc,
   locale: TypedLocale,
-): Promise<{
-  summary: ThemeSummary
-  countries: CountryDoc[]
-  cards: ReadonlyMap<string, CountrySummary>
-} | null> {
+): Promise<{ summary: ThemeSummary; countries: CountryDoc[] } | null> {
   const title = text(doc.title)
   if (!title || !doc.slug) return null
   const wanted = (doc.countries ?? []).map(idOf).filter((id): id is string => Boolean(id))
   const countries = (await publishedCountries(payload, locale)).filter((c) => wanted.includes(c.id))
   countries.sort((a, b) => wanted.indexOf(a.id) - wanted.indexOf(b.id))
-  const cards = await countrySummaries(payload, countries, locale)
   return {
     summary: {
       slug: doc.slug,
       title,
       introduction: text(doc.introduction),
       image: mediaImage(doc.image, title, null),
-      countries: countries.map((c) => cards.get(c.id)).filter(present),
+      countries: countries.map((c) => toSummary(c, locale)),
     },
     countries,
-    cards,
   }
 }
 
@@ -1673,10 +1437,11 @@ async function countryPicks(
     ratingBook(payload, locale),
     topicMap(payload, locale),
   ])
-  const [{ items }, summaries] = await Promise.all([
-    actorSummaries(payload, country.id, locale, actors, offices, now),
-    summarize(payload, claims, country.code, locale, topics, book),
-  ])
+  const { items } = await actorSummaries(payload, country.id, locale, actors, offices, now)
+  const claimActors = await findActors(payload, idIn(claims.map((c) => idOf(c.actor))), locale)
+  const summaries = claims
+    .map((c) => toClaimSummary(c, country.code, claimActors, topics, book))
+    .filter((c): c is ClaimSummary => c !== null)
   // In the editor's order.
   const actorOrder = (slug: string) =>
     actorIds.indexOf([...actors.values()].find((a) => a.slug === slug)?.id ?? '')
@@ -1686,63 +1451,6 @@ async function countryPicks(
     actors: items.sort((a, b) => actorOrder(a.slug) - actorOrder(b.slug)),
     claims: summaries.sort((a, b) => claimOrder(a.slug) - claimOrder(b.slug)),
   }
-}
-
-/**
- * A country's page: its figures, picks, parties and the counts its sections
- * need. Its officials are the people counted for the sections.
- */
-async function countryOf(payload: Payload, doc: CountryDoc, locale: TypedLocale): Promise<Country> {
-  const now = new Date()
-  const [counts, picks, book, threshold, media, claims, parties] = await Promise.all([
-    sectionCounts(payload, doc.id, locale),
-    countryPicks(payload, doc, locale),
-    ratingBook(payload, locale),
-    figuresThreshold(payload),
-    mediaMap(payload, [doc.image]),
-    publicClaims(payload, doc.id, locale),
-    findActors(payload, publicActors(doc.id, locale, now, { kind: { equals: 'party' } }), locale),
-  ])
-  const byActor = groupBy(claims, (claim) => idOf(claim.actor))
-  // Dates as YYYY-MM-DD sort as text.
-  const reviewed = claims
-    .map((claim) => day(claim.lastReviewedAt))
-    .filter(present)
-    .sort()
-  return CountrySchema.parse({
-    ...toSummary(doc, locale, {
-      image: imageFrom(media, doc.image, nameOf(doc, locale), doc.imageCredit),
-      figures: figuresOf(claims, book, threshold),
-      officials: counts.currentHolders,
-    }),
-    about: text(doc.about),
-    defaultLanguage: doc.defaultLanguage ?? null,
-    lastReviewedAt: reviewed.at(-1) ?? null,
-    parties: [...parties.values()]
-      .flatMap((party) => {
-        const ref = toActorRef(party)
-        const own = byActor.get(party.id) ?? []
-        if (!ref || own.length === 0) return []
-        return [
-          { party: ref, note: text(party.biography), figures: figuresOf(own, book, threshold) },
-        ]
-      })
-      .sort((a, b) => a.party.name.localeCompare(b.party.name, locale)),
-    counts,
-    picks,
-  } satisfies Country)
-}
-
-/** The latest term on the record, for cards that show it. Takes terms newest first. */
-const latestTerm = (terms: readonly Term[]): ActorSummary['term'] => {
-  const [latest] = terms
-  return latest
-    ? {
-        startsOn: latest.startsOn,
-        endsOn: latest.endsOn,
-        seat: { office: latest.office, area: latest.area },
-      }
-    : null
 }
 
 const toPageSummary = (doc: PageDoc): PageSummary | null => {
@@ -1801,9 +1509,8 @@ const handlers: Record<string, Handler> = {
       pagination: false,
       overrideAccess: false,
     })
-    const summaries = await countrySummaries(payload, result.docs, locale)
     const list: CountryList = CountryListSchema.parse({
-      items: result.docs.map((doc) => summaries.get(doc.id)).filter(present),
+      items: result.docs.map((doc) => toSummary(doc, locale)),
       total: result.totalDocs,
       // Countries are few, so every one comes in the first page.
       nextCursor: null,
@@ -1819,13 +1526,21 @@ const handlers: Record<string, Handler> = {
       joins: false,
       where: { code: { equals: params.code } },
       locale,
-      depth: 0,
+      // The photograph is read with the country.
+      depth: 1,
       limit: 1,
       overrideAccess: false,
     })
     const [doc] = docs
     if (!doc) return notFound()
-    if ((doc.publishedIn ?? []).includes(locale)) return ok(await countryOf(payload, doc, locale))
+    if ((doc.publishedIn ?? []).includes(locale)) {
+      const [counts, picks, reviewed] = await Promise.all([
+        sectionCounts(payload, doc.id, locale),
+        countryPicks(payload, doc, locale),
+        lastReviewed(payload, doc.id, locale),
+      ])
+      return ok(toCountry(doc, locale, counts, picks, reviewed))
+    }
     const availableIn = languages().filter((l) => (doc.publishedIn ?? []).includes(l.code))
     if (availableIn.length === 0) return notFound()
     const body: NotAvailable = { error: 'not-available', availableIn }
@@ -1931,16 +1646,6 @@ const handlers: Record<string, Handler> = {
       overrideAccess: false,
     })
     const hasPage = doc.page === 'always' || (doc.page === 'automatic' && seats.length >= 2)
-    // The figures of everyone holding one of its seats today, combined.
-    const holderIds = await areaHolders(payload, country.id, doc.id, locale)
-    const [media, held, book, threshold] = await Promise.all([
-      mediaMap(payload, [doc.image]),
-      holderIds.length > 0
-        ? publicClaims(payload, country.id, locale, { actor: { in: holderIds } })
-        : Promise.resolve([] as ClaimDoc[]),
-      ratingBook(payload, locale),
-      figuresThreshold(payload),
-    ])
     const area: Area = AreaSchema.parse({
       slug: doc.slug,
       name,
@@ -1949,10 +1654,6 @@ const handlers: Record<string, Handler> = {
       seats,
       hasPage,
       children,
-      image: imageFrom(media, doc.image, name, doc.imageCredit),
-      description: nameIn(doc.description, locale),
-      figures: figuresOf(held, book, threshold),
-      officials: holderIds.length,
     })
     return ok(area)
   },
@@ -1985,16 +1686,12 @@ const handlers: Record<string, Handler> = {
     }
     const stage = query.get('stage')
     let ids: Set<string> | null = null
-    // The terms that matched, so each card shows the term it is listed for: a
-    // past administration shows the ended term, not a seat held since.
-    let matched: Set<string> | undefined
     if (stage || termFilters.length > 0) {
       const byStage = stage === 'past' ? pastTerms(now) : currentTerms(now)
       const terms = await findTerms(payload, country.id, locale, {
         and: [byStage, ...termFilters],
       })
       ids = new Set(terms.map((t) => idOf(t.actor) ?? ''))
-      matched = new Set(terms.map((t) => t.id))
     }
     const kind = query.get('kind')
     const actors = await findActors(
@@ -2011,31 +1708,17 @@ const handlers: Record<string, Handler> = {
       )
     }
 
-    const { items, rank, kept, claims } = await actorSummaries(
-      payload,
-      country.id,
-      locale,
-      actors,
-      offices,
-      now,
-      matched,
-    )
+    const { items, rank } = await actorSummaries(payload, country.id, locale, actors, offices, now)
     // Sorted and paged here, not in the database: the order by office needs
-    // each actor's highest seat, and the record's order needs their claims.
-    // That suits a country's few hundred office holders. A country tracking
-    // thousands of ward seats would need the sort moved into the query.
+    // each actor's highest seat. That suits a country's few hundred office
+    // holders. A country tracking thousands of ward seats would need the
+    // sort moved into the query.
     const byName = (a: ActorSummary, b: ActorSummary) => a.name.localeCompare(b.name, locale)
-    const most = (values: ReadonlyMap<string, number>) => (a: ActorSummary, b: ActorSummary) =>
-      (values.get(b.slug) ?? 0) - (values.get(a.slug) ?? 0) || byName(a, b)
     const sort = query.get('sort') ?? 'name'
     items.sort(
       sort === 'office'
         ? (a, b) => (rank.get(a.slug) ?? 0) - (rank.get(b.slug) ?? 0) || byName(a, b)
-        : sort === 'kept'
-          ? most(kept)
-          : sort === 'claims'
-            ? most(claims)
-            : byName,
+        : byName,
     )
     const { start, size } = pageOf(query)
     const end = start + size
@@ -2110,6 +1793,7 @@ const handlers: Record<string, Handler> = {
     })
     const own = new Map([[actor.id, actor]])
     const key = claims.find((claim) => claim.id === idOf(actor.keyClaim))
+    const keySummary = key ? toClaimSummary(key, params.code ?? '', own, topics, book) : null
     const byId = new Map(claims.map((claim) => [claim.id, claim]))
     // Every update, to tell each claim's first rating, of which the latest are shown.
     const all = await publicUpdates(
@@ -2119,32 +1803,10 @@ const handlers: Record<string, Handler> = {
     )
     const kinds = kindsOf(all)
     const recent = all.slice(0, LATEST_CHANGES)
-    // The key claim and the claims of the latest changes, each once.
-    const shown = [
-      ...new Map(
-        [key, ...recent.map((u) => byId.get(idOf(u.claim) ?? ''))]
-          .filter(present)
-          .map((c) => [c.id, c]),
-      ).values(),
-    ]
-    const [recentEvidence, extras] = await Promise.all([
-      evidenceOf(payload, recent, locale),
-      claimExtras(payload, shown, locale),
-    ])
-    const keySummary = key
-      ? toClaimSummary(key, params.code ?? '', own, topics, book, extras)
-      : null
-    const yearAgo = new Date(now)
-    yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1)
-    const changedLastYear = all.filter((u) => {
-      const start = partialDateStart(u.date)
-      return start !== null && new Date(start) >= yearAgo && new Date(start) <= now
-    }).length
+    const recentEvidence = await evidenceOf(payload, recent, locale)
     const latestChanges = recent.flatMap((doc): ClaimChange[] => {
       const claim = byId.get(idOf(doc.claim) ?? '')
-      const summary = claim
-        ? toClaimSummary(claim, params.code ?? '', own, topics, book, extras)
-        : null
+      const summary = claim ? toClaimSummary(claim, params.code ?? '', own, topics, book) : null
       const update = claim ? toUpdate(doc, scaleOf(book, claim), recentEvidence, kinds) : null
       return summary && update ? [{ claim: summary, update }] : []
     })
@@ -2169,8 +1831,6 @@ const handlers: Record<string, Handler> = {
         terms: list,
         keyClaim: keySummary ? { claim: keySummary, note: text(actor.keyClaimNote) } : null,
         record: figuresOf(claims, book, threshold),
-        term: latestTerm(list),
-        changedLastYear,
         latestChanges,
         analysis: await articlesAbout(payload, country, locale, 'actors', actor.id),
       }),
@@ -2197,13 +1857,6 @@ const handlers: Record<string, Handler> = {
       if (!actor) return empty(none)
       filters.push({ actor: { equals: actor.id } })
     }
-    const areaSlug = query.get('area')
-    if (areaSlug) {
-      const area = await bySlug(payload, 'areas', country.id, areaSlug)
-      if (!area) return empty(none)
-      const holders = await areaHolders(payload, country.id, area.id, locale)
-      filters.push(holders.length > 0 ? { actor: { in: holders } } : idIn([]))
-    }
     const topicSlug = query.get('topic')
     if (topicSlug) {
       const topic = [...topics.values()].find((t) => t.summary.slug === topicSlug)
@@ -2229,7 +1882,10 @@ const handlers: Record<string, Handler> = {
     })
     claims.sort(CLAIM_SORTS[sort](locale))
     const page = claims.slice(start, start + size)
-    const items = await summarize(payload, page, code, locale, topics, book)
+    const actors = await findActors(payload, idIn(page.map((c) => idOf(c.actor))), locale)
+    const items = page
+      .map((c) => toClaimSummary(c, code, actors, topics, book))
+      .filter((c): c is ClaimSummary => c !== null)
     const end = start + size
     return ok(
       ClaimListSchema.parse({
@@ -2282,14 +1938,7 @@ const handlers: Record<string, Handler> = {
       topic: idOf(doc.topic),
       type: idOf(doc.type),
     }
-    const summary = toClaimSummary(
-      flat,
-      code,
-      people,
-      topics,
-      book,
-      await claimExtras(payload, [flat], locale),
-    )
+    const summary = toClaimSummary(flat, code, people, topics, book)
     if (!summary) return notFound()
     const term = doc.term && typeof doc.term === 'object' ? doc.term : null
     const offices = term
@@ -2374,14 +2023,7 @@ const handlers: Record<string, Handler> = {
       ratingBook(payload, locale),
       topicMap(payload, locale),
     ])
-    const summary = toClaimSummary(
-      doc,
-      code,
-      people,
-      topics,
-      book,
-      await claimExtras(payload, [doc], locale),
-    )
+    const summary = toClaimSummary(doc, code, people, topics, book)
     if (!summary) return notFound()
     const updates = await publicUpdates(payload, [doc.id], locale)
     const evidence = await evidenceOf(payload, updates, locale)
@@ -2449,26 +2091,19 @@ const handlers: Record<string, Handler> = {
     const perCountry = await Promise.all(
       published.map((country) => publicClaims(payload, country.id, locale, { topic: { in: ids } })),
     )
-    const [cards, media] = await Promise.all([
-      countrySummaries(
-        payload,
-        published.filter((_, i) => (perCountry[i] ?? []).length > 0),
-        locale,
-      ),
-      mediaMap(payload, [topic.doc.image]),
-    ])
     published.forEach((country, i) => {
       const claims = perCountry[i] ?? []
-      const card = cards.get(country.id)
-      if (claims.length > 0 && card) {
-        countries.push({ country: card, figures: figuresOf(claims, book, threshold) })
+      if (claims.length > 0) {
+        countries.push({
+          country: toSummary(country, locale),
+          figures: figuresOf(claims, book, threshold),
+        })
       }
     })
     return ok(
       TopicSchema.parse({
         ...topic.summary,
         description: text(topic.doc.description),
-        image: imageFrom(media, topic.doc.image, topic.summary.name, topic.doc.imageCredit),
         children: ids.slice(1).flatMap((id) => {
           const child = topics.get(id)
           return child ? [child.summary] : []
@@ -2569,26 +2204,20 @@ const handlers: Record<string, Handler> = {
       ),
     )
     const all = perCountry.flat()
-    const [actors, extras] = await Promise.all([
-      findActors(payload, idIn(all.map((c) => idOf(c.actor))), locale),
-      claimExtras(payload, all, locale),
-    ])
+    const actors = await findActors(payload, idIn(all.map((c) => idOf(c.actor))), locale)
     const codeOf = new Map(theme.countries.map((c) => [c.id, c.code]))
     const claims = all
       .sort((a, b) => wanted.indexOf(a.id) - wanted.indexOf(b.id))
-      .map((c) =>
-        toClaimSummary(c, codeOf.get(idOf(c.country) ?? '') ?? '', actors, topics, book, extras),
-      )
-      .filter(present)
+      .map((c) => toClaimSummary(c, codeOf.get(idOf(c.country) ?? '') ?? '', actors, topics, book))
+      .filter((c): c is ClaimSummary => c !== null)
     return ok(
       ThemeSchema.parse({
         ...theme.summary,
         claims,
         figures: theme.countries.flatMap((country, i) => {
           const own = perCountry[i] ?? []
-          const card = theme.cards.get(country.id)
-          return own.length && card
-            ? [{ country: card, figures: figuresOf(own, book, threshold) }]
+          return own.length
+            ? [{ country: toSummary(country, locale), figures: figuresOf(own, book, threshold) }]
             : []
         }),
       }),

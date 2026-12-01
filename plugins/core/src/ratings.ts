@@ -396,15 +396,6 @@ export const RatingScales: CollectionConfig = {
           },
         },
         {
-          name: 'requirement',
-          type: 'text',
-          localized: true,
-          admin: {
-            description:
-              'What evidence it needs, for the methodology page, such as "Evidence of delivery".',
-          },
-        },
-        {
           type: 'row',
           fields: [
             colourField('colour', 'Colour'),

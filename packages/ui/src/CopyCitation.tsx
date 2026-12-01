@@ -29,19 +29,23 @@ export function CopyCitation({
     try {
       await navigator.clipboard.writeText(full)
       setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
     } catch {
       // No clipboard, such as on an insecure page: the reader can still select the text.
       window.prompt(label, full)
     }
   }
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className="cursor-pointer text-[12px] leading-normal font-medium text-verified hover:opacity-70"
-    >
-      <span aria-live="polite">{copied ? done : label}</span>
-    </button>
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        onClick={copy}
+        className="rounded-full border border-line px-3 py-1.5 text-[12px] font-medium text-ink hover:bg-surface"
+      >
+        {label}
+      </button>
+      <span role="status" className="text-[12px] text-ink-2">
+        {copied ? done : ''}
+      </span>
+    </span>
   )
 }

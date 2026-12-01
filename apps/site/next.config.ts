@@ -12,34 +12,9 @@ const repoRoot = path.resolve(dirname, '../..')
 // them, so force a reload from the repository root.
 loadEnvConfig(repoRoot, process.env.NODE_ENV !== 'production', console, true)
 
-/**
- * With PT_PUBLIC_URL set, Payload gives media absolute addresses on that
- * origin, and next/image refuses any host it is not told about. Without it the
- * addresses are site paths, which need nothing.
- */
-function mediaPatterns(value: string | undefined) {
-  if (!value?.trim()) return []
-  try {
-    const url = new URL(value.trim())
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return []
-    const base = url.pathname.replace(/\/+$/, '')
-    return [
-      {
-        protocol: url.protocol === 'https:' ? ('https' as const) : ('http' as const),
-        hostname: url.hostname,
-        port: url.port,
-        pathname: `${base}/api/media/file/**`,
-      },
-    ]
-  } catch {
-    return []
-  }
-}
-
 const nextConfig: NextConfig = {
   // The repository's own AGENTS.md covers agent guidance.
   agentRules: false,
-  images: { remotePatterns: mediaPatterns(process.env.PT_PUBLIC_URL) },
   // The browser tests run their own dev server in a separate folder, since
   // Next.js allows one dev server per folder.
   distDir: process.env.PT_NEXT_DIST_DIR || '.next',

@@ -95,7 +95,7 @@ if (!failed && asked.length === 0) {
       payload,
     })
   }
-  // Photos of the people, countries and places the countries' seed made.
+  // Photos of the people and countries the countries' seed made.
   try {
     const photos = await seedPhotos(payload)
     console.log(`photos: ${photos.create} new, ${photos.skip} unchanged`)
@@ -104,8 +104,8 @@ if (!failed && asked.length === 0) {
     failed = true
     console.error(`photos: ${error instanceof Error ? error.message : String(error)}`)
   } finally {
-    const tags = codes.flatMap((code) => [`country:${code}`, `places:${code}`, `actors:${code}`])
-    await refresh(['countries', 'site', 'themes', ...tags], { payload })
+    const tags = codes.flatMap((code) => [`country:${code}`, `actors:${code}`])
+    await refresh(['countries', ...tags], { payload })
   }
 }
 await payload.destroy()

@@ -1,16 +1,8 @@
-import { SECTION_IDS, SOCIAL_PLATFORMS, STRING_KEYS } from '@promisetracker/contract'
+import { SECTION_IDS, STRING_KEYS } from '@promisetracker/contract'
 import { definePromiseTrackerPlugin } from '@promisetracker/kernel'
 import { ADMIN_GROUPS, can, refreshTags } from '@promisetracker/plugin-core'
 import type { Field, GlobalBeforeChangeHook, GlobalConfig } from 'payload'
 import { APIError } from 'payload'
-
-const fullAddress = (value: unknown) =>
-  typeof value === 'string' && /^https?:\/\/\S+$/.test(value)
-    ? true
-    : 'Give a full web address, starting with https://.'
-
-const optionalAddress = (value: unknown) =>
-  value === null || value === undefined || value === '' ? true : fullAddress(value)
 
 const link = (name: string, label: string): Field => ({
   name,
@@ -139,43 +131,6 @@ export const Site: GlobalConfig = {
               fields: [
                 { name: 'about', type: 'textarea', localized: true },
                 link('links', 'Footer links'),
-                link('legal', 'Small links beside the copyright, such as Privacy policy'),
-                {
-                  name: 'social',
-                  label: 'Social accounts',
-                  type: 'array',
-                  fields: [
-                    {
-                      type: 'row',
-                      fields: [
-                        {
-                          name: 'platform',
-                          type: 'select',
-                          required: true,
-                          options: SOCIAL_PLATFORMS.map((value) => ({ label: value, value })),
-                        },
-                        { name: 'url', type: 'text', required: true, validate: fullAddress },
-                      ],
-                    },
-                  ],
-                },
-                {
-                  name: 'badge',
-                  type: 'group',
-                  admin: {
-                    description:
-                      'A round mark, such as a fact-checking network signatory badge. Leave the lines empty for none.',
-                  },
-                  fields: [
-                    {
-                      name: 'lines',
-                      type: 'array',
-                      admin: { description: 'One short line each, such as IFCN.' },
-                      fields: [{ name: 'text', type: 'text', required: true }],
-                    },
-                    { name: 'url', type: 'text', validate: optionalAddress },
-                  ],
-                },
               ],
             },
           ],

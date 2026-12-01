@@ -194,13 +194,6 @@
     "about": {
       "en": "PromiseTracker is a project of Code for Africa, the continent's largest network of civic technology and data journalism labs. Every rating is backed by dated, public evidence and verified with PesaCheck. All content is released under a Creative Commons Attribution Licence. Reuse it to hold leaders in your own community to account.",
       "fr": "PromiseTracker est un projet de Code for Africa, le plus grand réseau de laboratoires de technologie civique et de journalisme de données du continent."
-    },
-    "legal": [
-      {
-        "label": { "en": "Privacy policy", "fr": "Politique de confidentialité" },
-        "url": "/privacy"
-      }
-    ],
-    "badge": { "lines": ["IFCN", "SIGNATORY", "PesaCheck ✓"], "url": null }
+    }
   }
 }

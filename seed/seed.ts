@@ -233,11 +233,7 @@ type EditorialSeed = {
   }[]
   picks: { featuredClaim: [string, string]; inFocus: string; featuredArea: [string, string] }
   countryPicks: { country: string; actors: string[]; claims: string[] }[]
-  footer: {
-    about: Localized
-    legal: { label: Localized; url: string }[]
-    badge: { lines: string[]; url: string | null }
-  }
+  footer: { about: Localized }
 }
 
 export const readEditorial = (): EditorialSeed =>
@@ -571,9 +567,8 @@ async function uploadLogo(payload: Payload, name: string, file: string): Promise
 }
 
 /**
- * Fills the footer's about text, small links and badge where an editor has
- * left them empty: English first, then French on the same rows. Returns
- * whether it set anything.
+ * Fills the footer's about text where an editor has left it empty: English
+ * first, then French. Returns whether it set anything.
  */
 async function seedFooter(payload: Payload, seed: EditorialSeed['footer']): Promise<boolean> {
   // Each language read as it is saved, with no fallback, so French is never English.
@@ -586,51 +581,18 @@ async function seedFooter(payload: Payload, seed: EditorialSeed['footer']): Prom
     })
     return site.footer ?? {}
   }
-  const en = await read('en')
-  const about = !en.about
-  const legal = (en.legal ?? []).length === 0 && seed.legal.length > 0
-  const badge = (en.badge?.lines ?? []).length === 0 && seed.badge.lines.length > 0
-  if (about || legal || badge) {
+  let changed = false
+  for (const locale of ['en', 'fr'] as const) {
+    const footer = await read(locale)
+    const about = seed.about[locale]
+    if (footer.about || !about) continue
     await payload.updateGlobal({
       slug: 'site',
-      locale: 'en',
-      data: {
-        footer: {
-          ...en,
-          ...(about ? { about: seed.about.en } : {}),
-          ...(legal ? { legal: seed.legal.map((l) => ({ label: l.label.en, url: l.url })) } : {}),
-          ...(badge
-            ? { badge: { lines: seed.badge.lines.map((text) => ({ text })), url: seed.badge.url } }
-            : {}),
-        },
-      },
+      locale,
+      data: { footer: { ...footer, about } },
       ...system,
     })
+    changed = true
   }
-  const fr = await read('fr')
-  const aboutFr = !fr.about && Boolean(seed.about.fr)
-  // The French labels go on the rows saved in English, matched by order.
-  const legalFr = (fr.legal ?? []).some((row, i) => !row.label && seed.legal[i]?.label.fr)
-  if (aboutFr || legalFr) {
-    await payload.updateGlobal({
-      slug: 'site',
-      locale: 'fr',
-      data: {
-        footer: {
-          ...fr,
-          ...(aboutFr ? { about: seed.about.fr } : {}),
-          ...(legalFr
-            ? {
-                legal: (fr.legal ?? []).map((row, i) => ({
-                  ...row,
-                  label: row.label || (seed.legal[i]?.label.fr ?? ''),
-                })),
-              }
-            : {}),
-        },
-      },
-      ...system,
-    })
-  }
-  return about || legal || badge || aboutFr || legalFr
+  return changed
 }

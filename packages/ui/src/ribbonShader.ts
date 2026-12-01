@@ -1,5 +1,4 @@
-// The fragment shader for the homepage ribbon: a soft band of the five rating colours anchored top-right,
-// dissolving into white on every edge. Ported verbatim from the prototype's pt-gradient (ribbon mode).
+// The homepage ribbon's shaders, from the redesign's pt-gradient (ribbon mode).
 const NOISE = `
 vec3 m289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 m289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
@@ -72,6 +71,32 @@ export function hexToRgb(hex: string): [number, number, number] {
       .split('')
       .map((x) => x + x)
       .join('')
-  const n = Number.parseInt(h, 16)
+  const n = parseInt(h, 16)
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+}
+
+export type Ribbon = readonly [string, string, string, string, string]
+
+/** Hue, from 0 to 360, and saturation, from 0 to 1, of a hex colour. */
+function hueAndSaturation(hex: string): [number, number] {
+  const [r, g, b] = hexToRgb(hex)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const d = max - min
+  if (d === 0) return [0, 0]
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [(h * 60 + 360) % 360, d / (1 - Math.abs(max + min - 1))]
+}
+
+/**
+ * Five colours for the ribbon from a scale's ratings (D22): the vivid ones,
+ * by hue from light blue round through purple and red to yellow, as the
+ * redesign draws it. Null when the scale has too few vivid colours.
+ */
+export function ribbonColours(colours: readonly string[]): Ribbon | null {
+  const vivid = [...new Set(colours.map((c) => c.toLowerCase()))]
+    .filter((c) => /^#[0-9a-f]{6}$/.test(c) && hueAndSaturation(c)[1] > 0.15)
+    .sort((a, b) => ((hueAndSaturation(a)[0] + 180) % 360) - ((hueAndSaturation(b)[0] + 180) % 360))
+  const [a, b = a, c = b, d = c, e = d] = vivid
+  return a && b && c && d && e ? [a, b, c, d, e] : null
 }

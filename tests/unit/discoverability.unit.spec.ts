@@ -13,7 +13,6 @@ const rating = (slug: string, tier: string, value: number): Rating => ({
   slug,
   label: slug,
   definition: null,
-  requirement: null,
   tier,
   colour: '#00aa00',
   textColour: '#ffffff',

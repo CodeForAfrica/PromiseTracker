@@ -206,7 +206,12 @@ export const Countries: CollectionConfig = withPublishing(
       {
         type: 'row',
         fields: [
-          { name: 'image', type: 'upload', relationTo: 'media' },
+          {
+            name: 'image',
+            type: 'upload',
+            relationTo: 'media',
+            admin: { description: "The photograph behind the country page's heading." },
+          },
           { name: 'imageCredit', type: 'text' },
         ],
       },

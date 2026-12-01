@@ -1,32 +1,27 @@
-import type { ClaimSummary } from '@promisetracker/contract'
 import { isNotAvailable } from '@promisetracker/sdk'
 import {
-  ArchivedBanner,
-  ArchivedIntro,
+  ActorHero,
   analysisRule,
+  ClaimFilters,
+  ClaimList,
   ClosingSummary,
-  Container,
-  closingRule,
-  Disclosure,
-  FinalList,
-  KeyPromise,
+  CountrySection,
+  FiguresBlock,
+  KeyClaim,
   LatestAnalysis,
-  lastTerm,
-  latestReview,
+  LatestChanges,
   listRule,
+  localePath,
   NotAvailableNotice,
-  OfficialHero,
   PageShell,
-  PromiseTable,
-  promiseTableLabels,
-  RecentChanges,
-  RecordSoFar,
-  Section,
-  SectionLabel,
+  ratingChoices,
   shows,
-  toRowData,
+  TermList,
+  topicChoices,
+  WhoThisIs,
 } from '@promisetracker/ui'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import {
@@ -34,6 +29,7 @@ import {
   followRedirect,
   getActor,
   getClaims,
+  getTopics,
   LOGO,
   loadShell,
   orNotFound,
@@ -42,7 +38,16 @@ import {
 import { alternates, jsonLd } from '@/seo'
 import { actorData } from '@/structured'
 
-type Props = { params: Promise<{ lang: string; cc: string; actor: string }> }
+type Props = {
+  params: Promise<{ lang: string; cc: string; actor: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/** A filter's value from the address, if it could be a slug. Anything else is ignored. */
+const slugParam = (value: string | string[] | undefined): string | undefined =>
+  typeof value === 'string' && SLUG.test(value) ? value : undefined
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, cc, actor } = await params
@@ -54,25 +59,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : {}
 }
 
-/** Every claim the actor made, following each page. The list filters them in the browser. */
-async function allClaims(lang: string, cc: string, actor: string): Promise<ClaimSummary[]> {
-  const items: ClaimSummary[] = []
-  let cursor: string | undefined
-  do {
-    const page = await orNotFound(getClaims(lang, cc, { actor, limit: 100, cursor }))
-    items.push(...page.items)
-    cursor = page.nextCursor ?? undefined
-  } while (cursor)
-  return items
-}
-
 /**
  * An actor's page (sections 10.2 and 11.2). Its address never changes: a
  * past office holder keeps it and shows the archived record. A renamed slug
- * leads here permanently.
+ * leads here permanently. Their claims follow, filtered by rating and topic
+ * in the address.
  */
-export default async function ActorPage({ params }: Props) {
+export default async function ActorPage({ params, searchParams }: Props) {
   const { lang, cc, actor: slug } = await params
+  const raw = await searchParams
   const shell = await loadShell(lang)
   const actor = await orNull(getActor(lang, cc, slug))
   if (!actor) {
@@ -86,98 +81,77 @@ export default async function ActorPage({ params }: Props) {
       </PageShell>
     )
   }
-  const { site } = shell
-  const t = site.strings
-  const forced = site.sections
-  const countryName = shell.countries.find((c) => c.code === cc)?.name ?? cc.toUpperCase()
-  const claims = actor.record.total > 0 ? await allClaims(lang, cc, actor.slug) : []
-  const data = (
-    <script
-      type="application/ld+json"
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: escaped by jsonLd
-      dangerouslySetInnerHTML={{ __html: jsonLd(actorData(site, cc, actor)) }}
-    />
-  )
-
-  if (actor.stage === 'past') {
-    return (
-      <PageShell {...shell} logo={LOGO} active={cc}>
-        {data}
-        <ArchivedBanner site={site} code={cc} actor={actor} />
-        <Section id="who-this-is">
-          <ArchivedIntro site={site} code={cc} actor={actor} countryName={countryName} />
-        </Section>
-        {shows(
-          'actor.closing-summary',
-          forced,
-          closingRule(true, lastTerm(actor)?.closingSummary),
-        ) && (
-          <Section id="closing-summary">
-            <ClosingSummary site={site} actor={actor} />
-          </Section>
-        )}
-        {claims.length > 0 && (
-          <Section id="final-list">
-            <FinalList site={site} claims={claims} total={actor.record.total} />
-          </Section>
-        )}
-      </PageShell>
-    )
-  }
-
+  const filters = { rating: slugParam(raw.rating), topic: slugParam(raw.topic) }
+  const cursor = typeof raw.cursor === 'string' && /^\d+$/.test(raw.cursor) ? raw.cursor : undefined
+  const [claims, topics] = await Promise.all([
+    actor.record.total > 0
+      ? orNotFound(getClaims(lang, cc, { actor: actor.slug, ...filters, cursor }))
+      : null,
+    actor.record.total > 0 ? orNotFound(getTopics(lang)) : null,
+  ])
+  const t = shell.site.strings
+  const forced = shell.site.sections
+  const next = claims?.nextCursor
+    ? `${localePath(lang, `/${cc}/e/${actor.slug}`)}?${new URLSearchParams(
+        Object.entries({ ...filters, cursor: claims.nextCursor }).filter(
+          (entry): entry is [string, string] => typeof entry[1] === 'string',
+        ),
+      )}`
+    : null
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
-      {data}
-      <OfficialHero site={site} code={cc} actor={actor} countryName={countryName} />
-      <Container className="pt-6">
-        <Disclosure summary={t.whatIsPromise}>{t.whatIsPromiseBody}</Disclosure>
-      </Container>
+      <script
+        type="application/ld+json"
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: escaped by jsonLd
+        dangerouslySetInnerHTML={{ __html: jsonLd(actorData(shell.site, cc, actor)) }}
+      />
+      <ActorHero site={shell.site} code={cc} actor={actor} />
+      <WhoThisIs site={shell.site} actor={actor} />
       {actor.keyClaim && (
-        <Section id="key-promise" className="pt-7 pb-5">
-          <KeyPromise
-            site={site}
-            claim={actor.keyClaim.claim}
-            note={actor.keyClaim.note}
-            total={actor.record.total}
-          />
-        </Section>
+        <KeyClaim site={shell.site} claim={actor.keyClaim.claim} note={actor.keyClaim.note} />
       )}
       {actor.record.total > 0 && (
-        <Section id="record">
-          <RecordSoFar
-            site={site}
-            record={actor.record}
-            changedLastYear={actor.changedLastYear}
-            lastReviewed={latestReview(claims)}
-          />
-        </Section>
+        <CountrySection id="record" title={t.recordSoFar}>
+          <FiguresBlock site={shell.site} figures={actor.record} />
+        </CountrySection>
       )}
-      {claims.length > 0 && (
-        <Section id="promise-list">
-          <div className="mb-[18px] flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
-            <SectionLabel id="promise-list" className="mb-0">
-              {t.promiseList}
-            </SectionLabel>
-            <span className="rounded-full bg-surface px-[9px] py-[5px] text-[11px] leading-none font-semibold tracking-[.04em]">
-              {actor.record.total}
-            </span>
-          </div>
-          <PromiseTable
-            rows={claims.map((claim) => toRowData(site, claim, { countryName }))}
-            labels={promiseTableLabels(site)}
-            column="topic"
+      {claims && (
+        <CountrySection id="claims" title={t.claims}>
+          <ClaimFilters
+            site={shell.site}
+            fields={[
+              { name: 'rating', label: t.filterRating, choices: ratingChoices(shell.site) },
+              {
+                name: 'topic',
+                label: t.filterTopic,
+                choices: topicChoices((topics?.items ?? []).filter((topic) => topic.claims > 0)),
+              },
+            ]}
+            selected={{ rating: filters.rating ?? '', topic: filters.topic ?? '' }}
           />
-        </Section>
+          {claims.items.length === 0 ? (
+            <p className="text-[15px] text-ink-2">{t.noClaims}</p>
+          ) : (
+            <ClaimList site={shell.site} claims={claims.items} showActor={false} />
+          )}
+          {next && (
+            <p className="mt-6">
+              <Link href={next} className="text-[14px] font-medium tracking-[.03em]">
+                {t.nextPage}
+              </Link>
+            </p>
+          )}
+        </CountrySection>
       )}
       {shows('actor.latest-changes', forced, listRule(actor.latestChanges.length)) && (
-        <Section id="latest">
-          <RecentChanges site={site} changes={actor.latestChanges} />
-        </Section>
+        <LatestChanges site={shell.site} changes={actor.latestChanges} />
       )}
       {shows('actor.latest-analysis', forced, analysisRule(actor.analysis.length)) && (
-        <Section id="analysis">
-          <LatestAnalysis site={site} articles={actor.analysis} />
-        </Section>
+        <LatestAnalysis site={shell.site} articles={actor.analysis} />
+      )}
+      <TermList site={shell.site} code={cc} actor={actor} />
+      {forced['actor.closing-summary'] !== 'off' && (
+        <ClosingSummary site={shell.site} code={cc} actor={actor} />
       )}
     </PageShell>
   )

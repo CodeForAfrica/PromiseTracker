@@ -1,13 +1,12 @@
 import { isNotAvailable } from '@promisetracker/sdk'
 import {
   AreaHero,
-  AreaPeople,
-  AreaPromises,
   AreaSeatsOnly,
   actorPath,
   NotAvailableNotice,
   PageShell,
-  SeatView,
+  SeatList,
+  SeatPage,
   seatLabel,
 } from '@promisetracker/ui'
 import type { Metadata } from 'next'
@@ -16,12 +15,9 @@ import { notFound, redirect } from 'next/navigation'
 import {
   findSite,
   followRedirect,
-  getActors,
   getArea,
-  getClaims,
   getCountry,
   getSeat,
-  getSeatHolders,
   LOGO,
   loadShell,
   orNotFound,
@@ -83,19 +79,9 @@ export default async function AreaPage({ params }: Props) {
   if (seat && !isNotAvailable(seat)) {
     const [only] = seat.holders
     if (seat.holders.length === 1 && only) redirect(actorPath(lang, cc, only.slug))
-    const [country, holders] = await Promise.all([
-      orNotFound(getCountry(lang, cc)),
-      getSeatHolders(lang, cc, seat),
-    ])
     return (
       <PageShell {...shell} logo={LOGO} active={cc}>
-        <SeatView
-          site={shell.site}
-          code={cc}
-          seat={seat}
-          holders={holders}
-          countryName={isNotAvailable(country) ? cc.toUpperCase() : country.name}
-        />
+        <SeatPage site={shell.site} code={cc} seat={seat} />
       </PageShell>
     )
   }
@@ -111,43 +97,22 @@ export default async function AreaPage({ params }: Props) {
     redirect(actorPath(lang, cc, holder.slug))
   }
 
-  const [country, actors, claims] = await Promise.all([
-    orNotFound(getCountry(lang, cc)),
-    orNotFound(getActors(lang, cc, { area: area.slug, stage: 'current', limit: 100 })),
-    area.hasPage ? orNotFound(getClaims(lang, cc, { area: area.slug, limit: 100 })) : null,
-  ])
+  const country = await orNotFound(getCountry(lang, cc))
   if (isNotAvailable(country)) notFound()
-  const site = shell.site
   return (
     <PageShell {...shell} logo={LOGO} active={country.code}>
       {area.hasPage ? (
         <>
-          <AreaHero site={site} country={country} area={area} />
-          <AreaPeople
-            site={site}
+          <AreaHero site={shell.site} country={country} area={area} />
+          <SeatList
+            site={shell.site}
             code={country.code}
-            countryName={country.name}
-            actors={actors.items}
-            title={site.strings.areaRepresents}
+            area={area}
+            title={shell.site.strings.answersFor}
           />
-          {claims && (
-            <AreaPromises
-              site={site}
-              area={area}
-              claims={claims.items}
-              total={claims.total}
-              countryName={country.name}
-            />
-          )}
         </>
       ) : (
-        <AreaSeatsOnly
-          site={site}
-          code={country.code}
-          area={area}
-          actors={actors.items}
-          countryName={country.name}
-        />
+        <AreaSeatsOnly site={shell.site} code={country.code} area={area} />
       )}
     </PageShell>
   )

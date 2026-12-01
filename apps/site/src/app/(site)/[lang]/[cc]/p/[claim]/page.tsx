@@ -1,23 +1,17 @@
 import { isNotAvailable } from '@promisetracker/sdk'
 import {
   analysisRule,
-  Container,
-  EvidenceList,
+  ClaimView,
+  LatestAnalysis,
   NotAvailableNotice,
   PageShell,
-  PromiseAnalysis,
-  PromiseFacts,
-  PromiseHero,
-  RatingTimeline,
-  Section,
   shows,
-  UpdateTeaser,
 } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { findSite, followRedirect, getClaim, LOGO, loadShell, orNull } from '@/data'
-import { alternates, jsonLd, publicOrigin } from '@/seo'
+import { alternates, jsonLd } from '@/seo'
 import { claimReview } from '@/structured'
 
 type Props = { params: Promise<{ lang: string; cc: string; claim: string }> }
@@ -42,9 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * A claim's page (section 10.2): the claim with who, where, when and by when,
- * its rating and how it was checked, how the rating changed, the evidence,
- * any analysis and the way to send an update. A renamed slug leads here
- * permanently. The page is rendered on the server and ships no JavaScript of its own, to stay well under the
+ * and its rating. A renamed slug leads here permanently. The page is rendered
+ * on the server and ships no JavaScript of its own, to stay well under the
  * 150 KB budget (section 17).
  */
 export default async function ClaimPage({ params }: Props) {
@@ -62,9 +55,7 @@ export default async function ClaimPage({ params }: Props) {
       </PageShell>
     )
   }
-  const { site } = shell
-  const review = claimReview(site, claim)
-  const countryName = shell.countries.find((c) => c.code === cc)?.name ?? cc.toUpperCase()
+  const review = claimReview(shell.site, claim)
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
       {review && (
@@ -74,24 +65,10 @@ export default async function ClaimPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: jsonLd(review) }}
         />
       )}
-      <PromiseHero site={site} claim={claim} countryName={countryName} />
-      <Container className="pt-9 pb-8">
-        <PromiseFacts site={site} claim={claim} />
-      </Container>
-      <Section id="timeline">
-        <RatingTimeline site={site} claim={claim} />
-      </Section>
-      <Container className="pt-7 pb-8">
-        <EvidenceList site={site} claim={claim} origin={publicOrigin()} />
-      </Container>
-      {shows('claim.latest-analysis', site.sections, analysisRule(claim.analysis.length)) && (
-        <Section id="analysis">
-          <PromiseAnalysis site={site} claim={claim} />
-        </Section>
+      <ClaimView site={shell.site} claim={claim} />
+      {shows('claim.latest-analysis', shell.site.sections, analysisRule(claim.analysis.length)) && (
+        <LatestAnalysis site={shell.site} articles={claim.analysis} />
       )}
-      <Section id="submit-update">
-        <UpdateTeaser site={site} claim={claim} />
-      </Section>
     </PageShell>
   )
 }

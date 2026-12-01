@@ -6,8 +6,8 @@ import { useEffect, useState } from 'react'
 import { cn } from './cn'
 
 /**
- * A condensed bar that slides in once the element with `watchId`, the hero
- * search, has scrolled out of view.
+ * A condensed header that slides in once the element with `watchId`, the
+ * homepage's search box, has scrolled out of view.
  */
 export function StickyBar({ watchId, children }: { watchId: string; children: ReactNode }) {
   const [shown, setShown] = useState(false)
@@ -15,9 +15,9 @@ export function StickyBar({ watchId, children }: { watchId: string; children: Re
   useEffect(() => {
     const el = document.getElementById(watchId)
     if (!el) return
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry) setShown(!entry.isIntersecting && entry.boundingClientRect.top < 0)
-    })
+    const io = new IntersectionObserver(([entry]) =>
+      setShown(Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0)),
+    )
     io.observe(el)
     return () => io.disconnect()
   }, [watchId])

@@ -46,23 +46,21 @@ DW Akademie, Meedan and AWS. The last six have the redesign's logos, in `seed/da
 Star and Piga Firimbi are Kenyan, so they show for Kenya only; the rest show everywhere. A partner
 that exists, matched by name, keeps what it has, and gets a logo only when it has none.
 
-The same file fills the footer where an editor has left it empty: the redesign's "about" text in
-English and French, Privacy policy beside the copyright, and the IFCN signatory badge's lines. No
-social accounts: neither v2's code nor the redesign names any, so add them in the admin.
+The same file fills the footer's "about" text, in English and French, where an editor has left it
+empty. It is the redesign's text.
 
 ### Photos
 
 `seed/photos.ts` gives photos from Wikimedia Commons to 25 people (23 Kenyan, 2 Senegalese),
-Kenya, Senegal, 31 Kenyan counties and one Senegalese region. Each one is the image Wikidata lists
-for that person or place (property P18), under CC0, CC BY, CC BY-SA, a public-domain mark or an
-attribution-only licence. The country pages use a view of each capital, since Wikidata's image for
-a country is a map. `seed/data/photos.csv` lists each file in `seed/data/photos` with its credit,
-which the site shows beside the photo, and its page on Commons. A record that already has an image
+Kenya and Senegal. Each person's is the image Wikidata lists for them (property P18), under CC0,
+CC BY, CC BY-SA, a public-domain mark or an attribution-only licence. The countries use a view of
+each capital, since Wikidata's image for a country is a map. `seed/data/photos.csv` lists each file in `seed/data/photos` with its credit,
+and its page on Commons. A record that already has an image
 keeps it.
 
 Photos were checked by eye against their names. Mutula Kilonzo Jr. was left out, since his photo
-looked like someone else. Everyone and everywhere else shows without a photo, as do topics, claims
-and themes.
+looked like someone else. Everyone else shows without a photo, as do areas, topics, claims and
+themes.
 
 ### Who the office holders are
 

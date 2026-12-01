@@ -16,19 +16,6 @@ export type RatingCounts = Readonly<Record<string, number>>
 
 const countOf = (counts: RatingCounts, slug: string): number => counts[slug] ?? 0
 
-/** Whether a colour is pale enough to vanish on white, so it needs a ring. */
-export function isPale(hex: string): boolean {
-  const full = hex.length === 4 ? hex.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3') : hex
-  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((i) => Number.parseInt(full.slice(i, i + 2), 16))
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.85
-}
-
-/** The redesign's swatch: the rating's colour, ringed when it is pale. */
-export const swatchStyle = (rating: Rating) => ({
-  backgroundColor: rating.colour,
-  ...(isPale(rating.colour) ? { boxShadow: 'inset 0 0 0 1px var(--color-on-dark)' } : {}),
-})
-
 /** A scale's ratings in display order: by tier, then as editors ordered them within it. */
 export function orderedRatings(scale: RatingScale): Rating[] {
   const tierOrder = new Map(scale.tiers.map((t, i) => [t.slug, i]))
@@ -69,13 +56,16 @@ export function RatingChip({ rating, className }: { rating: Rating; className?: 
   )
 }
 
-/** A rating's colour as a dot. Decoration only: always put the label beside it. */
+/**
+ * A rating's colour as a dot. Decoration only: always put the label beside it.
+ * A thin ring keeps pale colours visible on pale backgrounds.
+ */
 export function RatingDot({ rating, className }: { rating: Rating; className?: string }) {
   return (
     <i
       aria-hidden="true"
       className={cn('block size-3 flex-none rounded-full', className)}
-      style={swatchStyle(rating)}
+      style={{ backgroundColor: rating.colour, boxShadow: 'inset 0 0 0 1px rgb(0 0 0 / .12)' }}
     />
   )
 }
@@ -167,7 +157,7 @@ export function TierBar({
                   key={r.slug}
                   title={`${r.label}: ${count}`}
                   className={cn('block min-w-0', segmentClassName)}
-                  style={{ flex: `${count} 1 0%`, ...swatchStyle(r) }}
+                  style={{ flex: `${count} 1 0%`, backgroundColor: r.colour }}
                 />
               )
             })}

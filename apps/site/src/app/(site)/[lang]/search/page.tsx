@@ -1,10 +1,7 @@
-import type { ActorSummary, ClaimSummary, SearchItem } from '@promisetracker/contract'
-import { isNotAvailable } from '@promisetracker/sdk'
 import { PageShell, SearchView } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 
-import { findSite, getActor, getClaim, LOGO, loadShell, orNull, search } from '@/data'
-import { suggestions } from '@/picks'
+import { findSite, LOGO, loadShell, search } from '@/data'
 import { alternates } from '@/seo'
 
 type Props = {
@@ -23,10 +20,6 @@ export const dynamic = 'force-dynamic'
 const MIN_QUERY = 2
 const MAX_QUERY = 100
 
-/** How many matching people and claims the page shows as cards and rows. */
-const MAX_PEOPLE = 12
-const MAX_CLAIMS = 30
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params
   const site = await findSite(lang)
@@ -38,41 +31,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         alternates: alternates(site, '/search'),
       }
     : {}
-}
-
-/** The country and slug of a result's address, such as `/ke/e/william-ruto`. */
-function parse(item: SearchItem, kind: 'e' | 'p'): { code: string; slug: string } | null {
-  const [, code, segment, slug] = item.url.split('/')
-  return code && slug && segment === kind ? { code, slug } : null
-}
-
-/**
- * A search result names a record and its address. The redesign's cards show
- * the record itself, so each one is read, through the same cache as its page.
- */
-async function people(lang: string, items: readonly SearchItem[]) {
-  const found = await Promise.all(
-    items.slice(0, MAX_PEOPLE).map(async (item) => {
-      const at = parse(item, 'e')
-      const actor = at ? await orNull(getActor(lang, at.code, at.slug)) : null
-      const summary: (ActorSummary & { country: string }) | null =
-        at && actor && !isNotAvailable(actor) ? { ...actor, country: at.code } : null
-      return summary
-    }),
-  )
-  return found.filter((actor) => actor !== null)
-}
-
-async function claims(lang: string, items: readonly SearchItem[]) {
-  const found = await Promise.all(
-    items.slice(0, MAX_CLAIMS).map(async (item) => {
-      const at = parse(item, 'p')
-      const claim = at ? await orNull(getClaim(lang, at.code, at.slug)) : null
-      const summary: ClaimSummary | null = claim && !isNotAvailable(claim) ? claim : null
-      return summary
-    }),
-  )
-  return found.filter((claim) => claim !== null)
 }
 
 /**
@@ -90,22 +48,9 @@ export default async function SearchPage({ params, searchParams }: Props) {
     typeof rawCountry === 'string' && /^[a-z]{2}$/.test(rawCountry) ? rawCountry : undefined
   const results =
     query.length >= MIN_QUERY ? await search(lang, query, country ? { country } : {}) : null
-  const [matchedPeople, matchedClaims, examples] = await Promise.all([
-    results ? people(lang, results.actors) : [],
-    results ? claims(lang, results.claims) : [],
-    results ? [] : suggestions(lang, shell.site, shell.countries),
-  ])
   return (
-    <PageShell {...shell} logo={LOGO} search={false}>
-      <SearchView
-        site={shell.site}
-        query={query}
-        results={results}
-        people={matchedPeople}
-        claims={matchedClaims}
-        suggestions={examples}
-        countryNames={Object.fromEntries(shell.countries.map((c) => [c.code, c.name]))}
-      />
+    <PageShell {...shell} logo={LOGO}>
+      <SearchView site={shell.site} query={query} results={results} />
     </PageShell>
   )
 }

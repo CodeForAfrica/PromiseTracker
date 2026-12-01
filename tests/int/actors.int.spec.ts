@@ -497,53 +497,12 @@ describe('actors and terms', () => {
       expect(nairobi.items.map((a) => a.slug)).toEqual(['halima-yusuf'])
       const page = await sdk.getActors('en', code, { stage: 'current', sort: 'name', limit: 4 })
       expect(page).toMatchObject({ total: 6, nextCursor: '4' })
-      // `kept` and `claims` are sorts now (tests/int/editorial.int.spec.ts); an unknown one is refused.
-      expect((await v1(`/countries/${code}/actors`, { sort: 'newest' }))?.status).toBe(400)
+      expect((await v1(`/countries/${code}/actors`, { sort: 'kept' }))?.status).toBe(400)
     })
 
     it('lists those who held office before', async () => {
       const past = await sdk.getActors('en', code, { stage: 'past' })
       expect(past.items.map((a) => [a.slug, a.stage])).toEqual([['baraka-njoroge', 'past']])
-      // Each card shows the term it is listed for, with its seat.
-      expect(past.items[0]?.term).toMatchObject({
-        endsOn: '2022-08-25',
-        seat: { office: { slug: 'governor' }, area: { slug: 'nairobi-county' } },
-      })
-    })
-
-    it('shows a past administration’s ended term, even for someone in office since', async () => {
-      // Achieng Wekesa, governor today, had an earlier seat that has ended.
-      const term = await payload.create({
-        collection: 'terms',
-        data: {
-          actor: await idOf('actors', 'achieng-wekesa'),
-          office: await idOf('offices', 'senator'),
-          area: await idOf('areas', 'nairobi-county'),
-          startsOn: '2013-03-28T12:00:00.000Z',
-          endsOn: '2017-08-08T12:00:00.000Z',
-        },
-        overrideAccess: true,
-      })
-      try {
-        const past = await sdk.getActors('en', code, { stage: 'past' })
-        expect(past.items.find((a) => a.slug === 'achieng-wekesa')).toMatchObject({
-          stage: 'current',
-          term: {
-            startsOn: '2013-03-28',
-            endsOn: '2017-08-08',
-            seat: { office: { slug: 'senator' }, area: { slug: 'nairobi-county' } },
-          },
-        })
-        // Listed for the seat held today, the card shows that term.
-        const current = await sdk.getActors('en', code, { stage: 'current', office: 'governor' })
-        expect(current.items.find((a) => a.slug === 'achieng-wekesa')?.term).toMatchObject({
-          startsOn: '2022-08-25',
-          endsOn: null,
-          seat: { office: { slug: 'governor' } },
-        })
-      } finally {
-        await payload.delete({ collection: 'terms', id: term.id, overrideAccess: true })
-      }
     })
 
     it('returns a seat’s holders, and a national seat’s', async () => {
