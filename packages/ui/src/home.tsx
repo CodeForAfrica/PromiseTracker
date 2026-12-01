@@ -216,7 +216,7 @@ export function CountryPicker({
                       />
                     </p>
                     {tally.thin && tally.claims > 0 && (
-                      <p className="mt-3.5 text-[11px] leading-normal text-subtle">
+                      <p className="mt-3.5 text-[11px] leading-normal text-muted">
                         {t.tooFewForShare}
                       </p>
                     )}
