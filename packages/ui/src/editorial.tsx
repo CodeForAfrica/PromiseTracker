@@ -9,7 +9,6 @@ import type {
   Figures,
   Image,
   Overview,
-  Page,
   PageSummary,
   Partner,
   SisterTool,
@@ -881,63 +880,5 @@ export function ThemeView({ site, theme }: { site: SiteInfo; theme: Theme }) {
         )}
       </CountrySection>
     </>
-  )
-}
-
-// Editor pages
-
-/** An editor page: where it sits, its text, and the pages under it. */
-export function EditorPageView({ site, page }: { site: SiteInfo; page: Page }) {
-  return (
-    <article>
-      <Container className="pt-12 pb-12">
-        {page.parents.length > 0 && (
-          <nav aria-label={site.strings.breadcrumb} className="mb-4">
-            <ol className="flex flex-wrap gap-2 text-[13px] text-muted">
-              {page.parents.map((p) => (
-                <li key={p.path} className="after:ms-2 after:content-['/']">
-                  <Link href={pageHref(site.locale, p)} className="text-muted hover:text-ink">
-                    {p.title}
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </nav>
-        )}
-        <h1 className="max-w-[24ch] text-[36px] leading-[1.1] font-semibold tracking-[-.02em] sm:text-[48px]">
-          {page.title}
-        </h1>
-        {page.summary && (
-          <p className="mt-4 max-w-[60ch] text-[19px] leading-[1.55] text-ink-2">{page.summary}</p>
-        )}
-        {page.body && <RichText html={page.body} className="mt-10" />}
-        {page.children.length > 0 && (
-          <section aria-labelledby="pages-below" className="mt-12">
-            <SectionLabel id="pages-below" rule>
-              {site.strings.pagesBelow}
-            </SectionLabel>
-            <ul className="grid gap-5">
-              {page.children.map((child) => (
-                <li key={child.path}>
-                  <Link
-                    href={pageHref(site.locale, child)}
-                    className="text-[17px] font-semibold text-ink hover:text-ink hover:opacity-70"
-                  >
-                    {child.title}
-                    {child.link && (
-                      <>
-                        <span aria-hidden="true"> ↗</span>
-                        <span className="sr-only"> ({site.strings.leavesSite})</span>
-                      </>
-                    )}
-                  </Link>
-                  {child.summary && <p className="mt-1 text-[14px] text-ink-2">{child.summary}</p>}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </Container>
-    </article>
   )
 }

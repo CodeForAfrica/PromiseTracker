@@ -164,6 +164,12 @@ export const STRING_KEYS = [
   'sortRecent',
   'sortDeadline',
   'sortTitle',
+  'ratingsRequire',
+  'tierRatingCount',
+  'tierRatingCountOne',
+  'eachNeedsDeadline',
+  'deadlineRequired',
+  'startingRating',
   'madeBy',
   'lastReviewedShort',
   'whereSaid',
@@ -782,6 +788,8 @@ export type PageSummary = z.infer<typeof PageSummary>
 /** `GET /api/v1/pages?path=`: an editor page, the pages above it and those under it. */
 export const Page = PageSummary.extend({
   body: z.string().nullable(),
+  /** The photograph behind the page's heading. */
+  image: Image.nullable(),
   parents: z.array(PageSummary),
   children: z.array(PageSummary),
 })

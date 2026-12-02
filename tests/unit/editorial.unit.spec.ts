@@ -50,12 +50,14 @@ import {
   pageHref,
   RatingHistoryView,
   RatingPath,
+  RatingsByTier,
   RecordSoFar,
   RichText,
   RowGrid,
   ribbonColours,
   SisterTools,
   Snapshot,
+  sectionsOf,
   ThemeView,
   Tracked,
   timing,
@@ -529,6 +531,7 @@ describe('articles, themes and editor pages', () => {
       summary: 'How to.',
       link: null,
       body: '<p>Text.</p>',
+      image: null,
       parents: [{ title: 'Resources', path: 'resources', summary: null, link: null }],
       children: [
         { title: 'Check', path: 'resources/guides/check', summary: 'Ours.', link: null },
@@ -553,6 +556,75 @@ describe('articles, themes and editor pages', () => {
     expect(plain).not.toContain('In this section')
     expect(pageHref('fr', { path: 'about', link: null })).toBe('/fr/about')
     expect(html(RichText({ html: '<p>x</p>' }))).toContain('<p>x</p>')
+  })
+})
+
+describe('editor pages laid out from their structure', () => {
+  const body =
+    '<p>Nothing is rated by a vote.</p>' +
+    '<h2>In short</h2><ol><li>Found in a document.</li><li>Published.</li></ol>' +
+    '<h2>We do not rate candidates</h2><p>Only those in office.</p>' +
+    '<h2>One source to publish</h2><p>Cited and openable.</p>'
+  const page = (extra: Partial<Page> = {}): Page => ({
+    title: 'How a rating is decided',
+    path: 'methodology',
+    summary: 'Sourced and dated.',
+    link: null,
+    body,
+    image: { url: '/media/m.jpg', alt: '', credit: 'Unsplash' },
+    parents: [],
+    children: [],
+    ...extra,
+  })
+
+  it('splits the body at its headings', () => {
+    const { opening, sections } = sectionsOf(body)
+    expect(opening).toBe('<p>Nothing is rated by a vote.</p>')
+    expect(sections.map((s) => s.heading)).toEqual([
+      'In short',
+      'We do not rate candidates',
+      'One source to publish',
+    ])
+    expect(sectionsOf('<p>Only text.</p>').sections).toEqual([])
+  })
+
+  it('sets the opening large, the numbered section in a box, and short sections side by side', () => {
+    const out = html(EditorPageView({ site: site(), page: page() }))
+    expect(out).toContain('src="/media/m.jpg"')
+    expect(out).toContain('Photo: Unsplash')
+    expect(out).toContain('text-[28px]')
+    // The list's heading is the box's label, not a section heading.
+    expect(out).not.toContain('<h2>In short</h2>')
+    expect(out).toContain('In short')
+    expect(out).toContain('<h2 class="mb-2 text-[15.5px]')
+  })
+
+  it('reads straight down when a section is long', () => {
+    const long = `<p>${'Long. '.repeat(150)}</p>`
+    const out = html(
+      EditorPageView({
+        site: site(),
+        page: page({ image: null, body: `<h2>One</h2>${long}<h2>Two</h2><p>Short.</p>` }),
+      }),
+    )
+    expect(out).toContain('<h2>One</h2>')
+    expect(out).not.toContain('src=')
+  })
+
+  it('explains the rating scale tier by tier, with what each rating requires', () => {
+    const deadline = {
+      ...scale,
+      ratings: scale.ratings.map((r, i) => ({ ...r, needsDeadline: i === 1, isStarting: i === 0 })),
+    }
+    const out = html(RatingsByTier({ site: site(), scale: deadline }))
+    expect(out).toContain('The ratings, and what each one requires')
+    expect(out).toContain('Deadline required')
+    expect(out).toContain('The starting rating')
+    expect(out).toContain('each needs a deadline')
+    expect(out).toContain('Done as promised.')
+    expect(html(EditorPageView({ site: site(), page: page(), scale: deadline }))).toContain(
+      'Deadline required',
+    )
   })
 })
 

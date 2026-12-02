@@ -744,6 +744,17 @@ A page with **Link to a sister site** set is a marked link: its address leads to
 lists of pages mark it as leaving PromiseTracker. The homepage's "How a rating is decided" links to
 the page with the slug `methodology`.
 
+**How a page is laid out.** Give a page an **Image** and its title and summary sit over the
+photograph. The text is laid out from how you write it:
+
+- The paragraphs before the first heading are the opening, set large. Keep it to a sentence or two.
+- A heading followed only by a numbered list becomes a box beside the opening, such as "In short".
+- When every other section is short, a few sentences each, they sit side by side. A longer section
+  makes the whole text read straight down.
+
+The `methodology` page also shows every rating on the site's scale, tier by tier, with its
+definition and whether it needs a deadline. It comes from Rating scales, so it is never out of date.
+
 ### Links and images in an article or page
 
 In the body, **Link** can point at a web address or at another record: a claim, actor, article,

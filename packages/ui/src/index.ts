@@ -62,7 +62,6 @@ export {
   ArticleView,
   articlePath,
   CountryInFocus,
-  EditorPageView,
   FeaturedClaim,
   type FocusClaim,
   type FocusPlace,
@@ -79,6 +78,7 @@ export {
   Tracked,
   themePath,
 } from './editorial'
+export { EditorPageView, RatingsByTier, sectionsOf } from './editorPage'
 export { Flag } from './Flag'
 export { counted, fill } from './fill'
 export type { UpdateContext } from './forms'

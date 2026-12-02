@@ -463,6 +463,9 @@ test('an editor page renders at its own address', async ({ page }) => {
   await page.goto('/en/methodology')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Methodology')
   await expect(page.getByRole('heading', { name: 'Rating a claim' })).toBeVisible()
+  // The methodology page explains the site's own rating scale, tier by tier.
+  const ratings = page.getByRole('region', { name: 'The ratings, and what each one requires' })
+  await expect(ratings).toContainText('Unstarted')
   await expectAccessible(page)
 })
 

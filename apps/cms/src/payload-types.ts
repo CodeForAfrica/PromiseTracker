@@ -1659,6 +1659,11 @@ export interface Page {
   summary?: string | null;
   body?: LexicalRichText<LexicalNodes_9C0B01D6> | null;
   /**
+   * The photograph behind the page's heading. Optional.
+   */
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
+  /**
    * Makes the page a marked link instead: its address leads to this site, and menus mark it as leaving PromiseTracker.
    */
   link?: string | null;
@@ -2985,6 +2990,8 @@ export interface PagesSelect<T extends boolean = true> {
   title?: T;
   summary?: T;
   body?: T;
+  image?: T;
+  imageCredit?: T;
   link?: T;
   parent?: T;
   slug?: T;

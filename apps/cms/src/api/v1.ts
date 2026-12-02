@@ -1497,6 +1497,20 @@ const toPageSummary = (doc: PageDoc): PageSummary | null => {
     : null
 }
 
+/** An editor page's photograph, read on its own since the page is read without relationships. */
+async function pageImage(payload: Payload, doc: PageDoc): Promise<Image | null> {
+  const id = idOf(doc.image)
+  if (!id || doc.link) return null
+  const { docs } = await payload.find({
+    collection: 'media',
+    where: { id: { equals: id } },
+    depth: 0,
+    limit: 1,
+    overrideAccess: false,
+  })
+  return mediaImage(docs[0], text(doc.title) ?? '', text(doc.imageCredit))
+}
+
 /** Editor pages published in this language at these addresses, keyed by address. */
 async function pagesAt(payload: Payload, locale: TypedLocale, where: Where): Promise<PageDoc[]> {
   const { docs } = await payload.find({
@@ -2303,6 +2317,7 @@ const handlers: Record<string, Handler> = {
       PageSchema.parse({
         ...page,
         body: page.link ? null : await bodyHtml(payload, locale, doc.body),
+        image: await pageImage(payload, doc),
         parents: summaries(parents).sort((a, b) => a.path.length - b.path.length),
         children: summaries(children),
       }),

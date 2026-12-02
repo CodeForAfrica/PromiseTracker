@@ -29,6 +29,9 @@ export async function editorPageMetadata(lang: string, path: string): Promise<Me
   }
 }
 
+/** The page the homepage and claim pages link to as "how a rating is decided". */
+export const METHODOLOGY = 'methodology'
+
 /** The page at this address, the sister site it leads to, or the not-found page. */
 export async function EditorPage({ lang, path }: { lang: string; path: string }) {
   const shell = await loadShell(lang)
@@ -45,7 +48,12 @@ export async function EditorPage({ lang, path }: { lang: string; path: string })
   if (page.link) redirect(page.link)
   return (
     <PageShell {...shell} logo={LOGO}>
-      <EditorPageView site={shell.site} page={page} />
+      <EditorPageView
+        site={shell.site}
+        page={page}
+        // The methodology page explains the site's rating scale, drawn from the scale itself.
+        scale={page.path === METHODOLOGY ? (shell.site.ratingScales[0] ?? null) : null}
+      />
     </PageShell>
   )
 }
