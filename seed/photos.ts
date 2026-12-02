@@ -4,6 +4,8 @@ import path from 'node:path'
 import { readCsv } from '@promisetracker/plugin-core'
 import type { Payload } from 'payload'
 
+import { imageType } from './media'
+
 /**
  * Photos of the seeded people and countries, from Wikimedia Commons under free
  * licences, listed in `seed/data/photos.csv` with the credit each licence asks
@@ -119,7 +121,7 @@ async function upload(payload: Payload, photo: Photo): Promise<string> {
     data: { alt: photo.name },
     file: {
       data,
-      mimetype: photo.file.endsWith('.png') ? 'image/png' : 'image/jpeg',
+      mimetype: imageType(photo.file),
       name: photo.file,
       size: data.length,
     },

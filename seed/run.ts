@@ -99,7 +99,9 @@ if (!failed && asked.length === 0) {
   try {
     const photos = await seedPhotos(payload)
     console.log(`photos: ${photos.create} new, ${photos.skip} unchanged`)
-    for (const name of photos.missing) console.log(`photos: no record named ${name}`)
+    // A photo with no record means a renamed or removed person, so the run says so and fails.
+    for (const name of photos.missing) console.error(`photos: no record named ${name}`)
+    if (photos.missing.length > 0) failed = true
   } catch (error) {
     failed = true
     console.error(`photos: ${error instanceof Error ? error.message : String(error)}`)

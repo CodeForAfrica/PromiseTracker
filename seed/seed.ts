@@ -6,6 +6,8 @@ import type { CountryCode, ImportResult, ImportTarget } from '@promisetracker/pl
 import { guessMapping, planRow, readCsv, runImportPlan, slugify } from '@promisetracker/plugin-core'
 import type { Payload } from 'payload'
 
+import { imageType } from './media'
+
 /**
  * Seed data for development: real countries, their places, offices and
  * office holders, so a collaborator has something to work with from the
@@ -560,7 +562,7 @@ async function uploadLogo(payload: Payload, name: string, file: string): Promise
   const media = await payload.create({
     collection: 'media',
     data: { alt: `${name} logo` },
-    file: { data, mimetype: 'image/png', name: file, size: data.length },
+    file: { data, mimetype: imageType(file), name: file, size: data.length },
     ...system,
   })
   return media.id

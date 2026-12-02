@@ -1,10 +1,13 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+
 import { getPayload } from '@promisetracker/cms'
 import { NotAvailable, V1_ENDPOINTS } from '@promisetracker/contract'
 import { slugify } from '@promisetracker/plugin-core'
 import { createSdk, isNotAvailable } from '@promisetracker/sdk'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-
+import { readPhotos, seedPhotos } from '../../seed/photos'
 import {
   readEditorial,
   readTopics,
@@ -49,6 +52,22 @@ describe('seed data', () => {
     return site.footer ?? {}
   }
   const footers = new Map<'en' | 'fr', Awaited<ReturnType<typeof readFooter>>>()
+  // The logos and photos the seed uploads. Media with those names that was there before stays.
+  const seededFiles = [
+    ...readEditorial().partners.flatMap((p) => (p.logo ? [p.logo] : [])),
+    ...readPhotos().map((photo) => photo.file),
+  ]
+  const mediaNamed = async () =>
+    (
+      await payload.find({
+        collection: 'media',
+        where: { filename: { in: seededFiles } },
+        pagination: false,
+        depth: 0,
+        overrideAccess: true,
+      })
+    ).docs.map((doc) => doc.id)
+  let mediaBefore = new Set<string>()
 
   beforeAll(async () => {
     payload = await getPayload()
@@ -65,6 +84,7 @@ describe('seed data', () => {
     expect(topics.create).toBe(seedTopicSlugs.length - topicsBefore.size)
     expect((await seedTopics(payload)).create).toBe(0)
     for (const locale of ['en', 'fr'] as const) footers.set(locale, await readFooter(locale))
+    mediaBefore = new Set(await mediaNamed())
   })
 
   afterAll(async () => {
@@ -86,12 +106,14 @@ describe('seed data', () => {
     ] as const) {
       await payload.delete({ collection, where, overrideAccess: true, trash: true })
     }
-    const logos = editorial.partners.flatMap((p) => (p.logo ? [p.logo] : []))
-    await payload.delete({
-      collection: 'media',
-      where: { filename: { in: logos } },
-      overrideAccess: true,
-    })
+    const added = (await mediaNamed()).filter((id) => !mediaBefore.has(id))
+    if (added.length > 0) {
+      await payload.delete({
+        collection: 'media',
+        where: { id: { in: added } },
+        overrideAccess: true,
+      })
+    }
     for (const { id } of await seedCountries()) {
       await payload.delete({
         collection: 'articles',
@@ -129,6 +151,28 @@ describe('seed data', () => {
     for (const counts of Object.values(again.counts)) {
       expect(counts).toMatchObject({ create: 0, update: 0, failed: 0 })
     }
+  })
+
+  it('gives the seeded people and countries their photos once, with their credits', async () => {
+    const photos = readPhotos()
+    // Every file the list names is in seed/data/photos.
+    const dir = path.resolve(import.meta.dirname, '../../seed/data/photos')
+    expect(photos.filter((photo) => !existsSync(path.join(dir, photo.file)))).toEqual([])
+    const first = await seedPhotos(payload)
+    // Every row names a record the countries' seed made, so none is missing.
+    expect(first.missing).toEqual([])
+    expect(first.create).toBe(photos.length)
+    const again = await seedPhotos(payload)
+    expect(again).toEqual({ create: 0, skip: photos.length, missing: [] })
+    const ruto = await sdk.getActor('en', 'ke', 'william-ruto')
+    if (isNotAvailable(ruto)) throw new Error('William Ruto is not published in English')
+    expect(ruto.image).toMatchObject({
+      url: expect.stringContaining('ke-actor-william-ruto'),
+      credit: expect.stringContaining('via Wikimedia Commons'),
+    })
+    const kenya = await sdk.getCountry('en', 'ke')
+    if (isNotAvailable(kenya)) throw new Error('Kenya is not published in English')
+    expect(kenya.image?.credit).toContain('via Wikimedia Commons')
   })
 
   it('loads the editorial content once, and the site shows it (section 7.7)', async () => {

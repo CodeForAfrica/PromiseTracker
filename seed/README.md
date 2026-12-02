@@ -44,10 +44,13 @@ so they appear on the site at once.
 `seed/data/editorial.json` lists the partners: Code for Africa, PesaCheck, The Star, Piga Firimbi,
 DW Akademie, Meedan and AWS. The last six have the redesign's logos, in `seed/data/partners`. The
 Star and Piga Firimbi are Kenyan, so they show for Kenya only; the rest show everywhere. A partner
-that exists, matched by name, keeps what it has, and gets a logo only when it has none.
+that exists, matched by name, keeps what it has, its address and countries included, and gets a
+logo only when it has none. So on a database where The Star already exists, it shows where an
+editor set it to, not necessarily Kenya alone.
 
 The same file fills the footer's "about" text, in English and French, where an editor has left it
-empty. It is the redesign's text.
+empty. It is the redesign's text. An editor who clears it on purpose gets it back on the next
+`pnpm seed`.
 
 ### Photos
 
@@ -56,7 +59,8 @@ Kenya and Senegal. Each person's is the image Wikidata lists for them (property 
 CC BY, CC BY-SA, a public-domain mark or an attribution-only licence. The countries use a view of
 each capital, since Wikidata's image for a country is a map. `seed/data/photos.csv` lists each file in `seed/data/photos` with its credit,
 and its page on Commons. A record that already has an image
-keeps it.
+keeps it. A row whose person or country is not in the seed fails the run, so a renamed
+record does not lose its photo unnoticed.
 
 Photos were checked by eye against their names. Mutula Kilonzo Jr. was left out, since his photo
 looked like someone else. Everyone else shows without a photo, as do areas, topics, claims and
