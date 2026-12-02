@@ -16,6 +16,7 @@ export const STRING_KEYS = [
   'verified',
   'countriesNav',
   'otherCountries',
+  'moreCountries',
   'menu',
   'closeMenu',
   'language',

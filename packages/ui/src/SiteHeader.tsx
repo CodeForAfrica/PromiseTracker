@@ -1,6 +1,8 @@
 import type { CountrySummary, SiteInfo } from '@promisetracker/contract'
 import Image from 'next/image'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
+
 import { Container } from './Container'
 import { cn } from './cn'
 import { Flag } from './Flag'
@@ -55,6 +57,62 @@ function Divider() {
   return <span aria-hidden="true" className="h-3.5 w-px flex-none self-center bg-line" />
 }
 
+/** How many countries the top bar names before the rest go into a dropdown, so it stays one line. */
+export const NAV_COUNTRIES = 3
+
+const chevron = (
+  <svg
+    width="12"
+    height="12"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className="transition-transform duration-200 group-focus-within:rotate-180 group-hover:rotate-180"
+  >
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+)
+
+/** A nav item that opens a list of countries on hover or focus. */
+function CountryDropdown({
+  site,
+  trigger,
+  heading,
+  countries,
+}: {
+  site: ShellData['site']
+  trigger: ReactNode
+  heading: string
+  countries: readonly CountrySummary[]
+}) {
+  return (
+    <div className="group relative flex items-stretch">
+      {trigger}
+      <div className="invisible absolute start-0 top-full z-30 min-w-[230px] -translate-y-1 opacity-0 transition-[opacity,transform,visibility] duration-200 ease-out-soft group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+        <div className="grid rounded-b-[8px] border border-t-0 border-line bg-white py-2 shadow-[0_12px_24px_-12px_rgba(0,0,0,.2)]">
+          <span className="px-4 pt-1 pb-2 text-[10px] leading-none font-medium tracking-[.1em] text-muted uppercase">
+            {heading}
+          </span>
+          {countries.map((c) => (
+            <Link
+              key={c.code}
+              href={localePath(site.locale, `/${c.code}`)}
+              className="flex min-h-10 items-center gap-2.5 px-4 text-[13px] leading-none font-medium tracking-normal text-ink normal-case hover:bg-surface hover:text-ink"
+            >
+              <Flag code={c.code} size={16} />
+              {c.name}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Countries, then the editor's navigation links. `compact` is the sticky bar's single line. */
 export function NavLinks({
   site,
@@ -71,59 +129,37 @@ export function NavLinks({
 
   // On a country's pages: that country, with the others on hover or focus.
   if (current && countries.length > 1) {
-    const others = countries.filter((c) => c.code !== current.code)
     return (
       <>
-        <div className="group relative flex items-stretch">
-          <Link
-            href={localePath(site.locale, `/${current.code}`)}
-            className={navItem(true)}
-            aria-current="page"
-          >
-            <Flag code={current.code} size={14} />
-            {current.name}
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              className="transition-transform duration-200 group-focus-within:rotate-180 group-hover:rotate-180"
+        <CountryDropdown
+          site={site}
+          heading={site.strings.otherCountries}
+          countries={countries.filter((c) => c.code !== current.code)}
+          trigger={
+            <Link
+              href={localePath(site.locale, `/${current.code}`)}
+              className={navItem(true)}
+              aria-current="page"
             >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </Link>
-          <div className="invisible absolute start-0 top-full z-30 min-w-[230px] -translate-y-1 opacity-0 transition-[opacity,transform,visibility] duration-200 ease-out-soft group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-            <div className="grid rounded-b-[8px] border border-t-0 border-line bg-white py-2 shadow-[0_12px_24px_-12px_rgba(0,0,0,.2)]">
-              <span className="px-4 pt-1 pb-2 text-[10px] leading-none font-medium tracking-[.1em] text-muted uppercase">
-                {site.strings.otherCountries}
-              </span>
-              {others.map((c) => (
-                <Link
-                  key={c.code}
-                  href={localePath(site.locale, `/${c.code}`)}
-                  className="flex min-h-10 items-center gap-2.5 px-4 text-[13px] leading-none font-medium tracking-normal text-ink normal-case hover:bg-surface hover:text-ink"
-                >
-                  <Flag code={c.code} size={16} />
-                  {c.name}
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
+              <Flag code={current.code} size={14} />
+              {current.name}
+              {chevron}
+            </Link>
+          }
+        />
         {extra.length > 0 && <Divider />}
         {extra}
       </>
     )
   }
 
+  // Elsewhere: the first few by name, and the rest under More. The menu and
+  // the home page's country list still show every country.
+  const shown = countries.slice(0, NAV_COUNTRIES)
+  const rest = countries.slice(NAV_COUNTRIES)
   return (
     <>
-      {countries.map((c) => (
+      {shown.map((c) => (
         <Link
           key={c.code}
           href={localePath(site.locale, `/${c.code}`)}
@@ -134,6 +170,19 @@ export function NavLinks({
           {c.name}
         </Link>
       ))}
+      {rest.length > 0 && (
+        <CountryDropdown
+          site={site}
+          heading={site.strings.otherCountries}
+          countries={rest}
+          trigger={
+            <button type="button" className={cn(navItem(false, compact), 'cursor-pointer')}>
+              {site.strings.moreCountries}
+              {chevron}
+            </button>
+          }
+        />
+      )}
       {countries.length > 0 && extra.length > 0 && <Divider />}
       {extra}
     </>
