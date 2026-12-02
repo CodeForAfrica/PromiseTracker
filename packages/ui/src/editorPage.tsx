@@ -22,23 +22,54 @@ import { Kicker, SectionLabel } from './Text'
 
 type Section = { heading: string; html: string }
 
-/** Text of a fragment of HTML, for measuring and for headings. */
-const plain = (html: string): string =>
-  html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
+/*
+ * These read the API's HTML with plain string scanning rather than regular
+ * expressions, so their time grows only with the length of the text, however
+ * it is written (CodeQL js/polynomial-redos).
+ */
+
+/** Text of a fragment of HTML, for measuring and for headings: tags dropped, spaces collapsed. */
+export function plain(html: string): string {
+  let out = ''
+  let inTag = false
+  let space = false
+  for (const ch of html) {
+    if (ch === '<') inTag = true
+    else if (ch === '>' && inTag) {
+      inTag = false
+      space = true
+    } else if (!inTag) {
+      if (ch === ' ' || ch === '\n' || ch === '\t' || ch === '\r') space = true
+      else {
+        if (space && out) out += ' '
+        space = false
+        out += ch
+      }
+    }
+  }
+  return out
+}
+
+/** Whether an h2 tag opens at this index: `<h2` then a space or `>`. */
+const opensH2 = (html: string, i: number): boolean =>
+  html.startsWith('<h2', i) && (html[i + 3] === '>' || html[i + 3] === ' ')
 
 /** The body split at its h2 headings: what comes before them, and each section. */
 export function sectionsOf(body: string): { opening: string; sections: Section[] } {
-  const [opening = '', ...rest] = body.split(/(?=<h2[\s>])/)
-  const sections = rest.map((chunk) => {
-    const match = chunk.match(/^<h2[^>]*>([\s\S]*?)<\/h2>([\s\S]*)$/)
-    return match
-      ? { heading: plain(match[1] ?? ''), html: (match[2] ?? '').trim() }
+  const starts: number[] = []
+  for (let i = body.indexOf('<h2'); i !== -1; i = body.indexOf('<h2', i + 3)) {
+    if (opensH2(body, i)) starts.push(i)
+  }
+  const opening = body.slice(0, starts[0] ?? body.length).trim()
+  const sections = starts.map((start, n) => {
+    const chunk = body.slice(start, starts[n + 1] ?? body.length)
+    const open = chunk.indexOf('>')
+    const close = chunk.indexOf('</h2>')
+    return open !== -1 && close > open
+      ? { heading: plain(chunk.slice(open + 1, close)), html: chunk.slice(close + 5).trim() }
       : { heading: '', html: chunk }
   })
-  return { opening: opening.trim(), sections }
+  return { opening, sections }
 }
 
 /** A fragment of the API's HTML, styled by the caller rather than as body text. */
@@ -53,7 +84,9 @@ function Html({ html, className }: { html: string; className: string }) {
 }
 
 /** A section that is a numbered list and nothing else. */
-const isList = (section: Section) => /^<ol[\s>][\s\S]*<\/ol>$/.test(section.html)
+const isList = (section: Section) =>
+  (section.html.startsWith('<ol>') || section.html.startsWith('<ol ')) &&
+  section.html.endsWith('</ol>')
 
 /** Short enough to sit beside others: a few sentences. */
 const SHORT = 600

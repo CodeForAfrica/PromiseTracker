@@ -48,6 +48,7 @@ import {
   PastRow,
   PersonRow,
   pageHref,
+  plain,
   RatingHistoryView,
   RatingPath,
   RatingsByTier,
@@ -586,6 +587,20 @@ describe('editor pages laid out from their structure', () => {
       'One source to publish',
     ])
     expect(sectionsOf('<p>Only text.</p>').sections).toEqual([])
+    expect(sectionsOf('<h2 class="x">Styled</h2><p>On.</p>').sections[0]?.heading).toBe('Styled')
+    // An <h2x> or <h20> is not a heading.
+    expect(sectionsOf('<h2x>no</h2x>').sections).toEqual([])
+  })
+
+  it('reads text out of HTML in time proportional to its length, whatever it holds', () => {
+    expect(plain('<p>One  <b>two</b>\n three</p>')).toBe('One two three')
+    expect(plain('a<b')).toBe('a')
+    // The input CodeQL warned about: many '<' with no '>'.
+    const hostile = '<'.repeat(200_000)
+    const started = performance.now()
+    expect(plain(hostile)).toBe('')
+    expect(sectionsOf(`<h2${hostile}`).sections).toHaveLength(0)
+    expect(performance.now() - started).toBeLessThan(500)
   })
 
   it('sets the opening large, the numbered section in a box, and short sections side by side', () => {
