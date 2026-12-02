@@ -145,6 +145,25 @@ export const STRING_KEYS = [
   'inOffice',
   'claimsSoFar',
   'answersForPlace',
+  'whatIsClaim',
+  'whatIsClaimBody',
+  'openClaim',
+  'whyThisOne',
+  'metOn',
+  'overdueOn',
+  'finalOn',
+  'changedOn',
+  'archivedRecord',
+  'archivedLine',
+  'whoHoldsNow',
+  'pastBadge',
+  'finalLabel',
+  'finalRatings',
+  'whySummary',
+  'whySummaryBody',
+  'sortRecent',
+  'sortDeadline',
+  'sortTitle',
   'howRatingDecided',
   'howRatingTitle',
   'howRatingBody',
@@ -529,6 +548,8 @@ export const ClaimSummary = z.object({
   saidOn: PartialDate.nullable(),
   deadline: PartialDate.nullable(),
   deadlineText: z.string().nullable(),
+  /** The claim's photograph, for cards and list rows. */
+  image: Image.nullable(),
 })
 export type ClaimSummary = z.infer<typeof ClaimSummary>
 
@@ -633,7 +654,6 @@ export const Claim = ClaimSummary.extend({
   sourceLocator: z.string().nullable(),
   ratedOn: z.string().nullable(),
   lastReviewedAt: z.string().nullable(),
-  image: Image.nullable(),
   /**
    * How the claim was checked (section 7.5). A published claim is always
    * verified. Who verified it is internal and never here (section 13).

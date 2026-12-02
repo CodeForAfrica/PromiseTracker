@@ -149,14 +149,15 @@ test('a seat leads to its holder today, and a former holder keeps an archived pa
   await page.goto(`/en/${full.code}/nairobi-county/governor`)
   await expect(page).toHaveURL(new RegExp(`/en/${full.code}/e/achieng-wekesa$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Achieng Wekesa' })).toBeVisible()
-  await expect(page.getByText('Governor, Nairobi County').first()).toBeVisible()
+  // The hero names the seat, linking to the area it answers for.
+  await expect(page.getByRole('link', { name: 'Nairobi County' }).first()).toBeVisible()
   await expectAccessible(page)
 
   await page.goto(`/en/${full.code}/e/baraka-njoroge`)
-  await expect(page.getByText('Former office holder')).toBeVisible()
+  await expect(page.getByText('Archived record')).toBeVisible()
   const closing = page.getByRole('region', { name: 'How the term closed' })
   await expect(closing).toContainText('Two of five housing pledges were met.')
-  await closing.getByRole('link', { name: 'Achieng Wekesa' }).click()
+  await page.getByRole('link', { name: 'Who holds this seat now' }).click()
   await expect(page).toHaveURL(/\/e\/achieng-wekesa$/)
 })
 
@@ -252,7 +253,8 @@ test('an actor page lists their claims, the key claim and their record so far', 
   await expect(page.getByRole('region', { name: 'Key claim' })).toContainText(
     'Her flagship housing pledge.',
   )
-  await expect(page.getByRole('region', { name: 'Record so far' })).toContainText('2 of 2')
+  // Too few claims for shares: the counts, and no bar (section 10.4).
+  await expect(page.getByRole('region', { name: 'Record so far' })).toContainText('n=2')
   const claims = page.getByRole('region', { name: 'Claims' })
   await expect(claims.getByRole('link')).toHaveCount(2)
   await expectAccessible(page)

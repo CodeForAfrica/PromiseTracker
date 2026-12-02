@@ -730,12 +730,45 @@ const mediaImage = (media: unknown, alt: string, credit: string | null): Image |
   return url ? { url, alt: text(own) ?? alt, credit } : null
 }
 
+const NO_IMAGES: ReadonlyMap<string, Image> = new Map()
+
+/**
+ * The photographs of a set of claims, by claim id, in one query, so a list
+ * can show them without reading each claim in full.
+ */
+async function claimImages(
+  payload: Payload,
+  claims: readonly ClaimDoc[],
+): Promise<ReadonlyMap<string, Image>> {
+  const ids = [...new Set(claims.map((c) => idOf(c.image)).filter((id): id is string => !!id))]
+  if (ids.length === 0) return NO_IMAGES
+  const { docs } = await payload.find({
+    collection: 'media',
+    where: { id: { in: ids } },
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+  })
+  const media = new Map(docs.map((doc) => [doc.id, doc]))
+  const images = new Map<string, Image>()
+  for (const claim of claims) {
+    const image = mediaImage(
+      media.get(idOf(claim.image) ?? ''),
+      text(claim.title) ?? '',
+      text(claim.imageCredit),
+    )
+    if (image) images.set(claim.id, image)
+  }
+  return images
+}
+
 function toClaimSummary(
   doc: ClaimDoc,
   code: string,
   actors: ReadonlyMap<string, ActorDoc>,
   topics: ReadonlyMap<string, TopicEntry>,
   book: RatingBook,
+  images: ReadonlyMap<string, Image> = NO_IMAGES,
 ): ClaimSummary | null {
   const title = text(doc.title)
   const actor = toActorRef(actors.get(idOf(doc.actor) ?? ''))
@@ -752,6 +785,7 @@ function toClaimSummary(
     saidOn: partial(doc.saidOn),
     deadline: partial(doc.deadline),
     deadlineText: text(doc.deadlineText),
+    image: images.get(doc.id) ?? null,
   }
 }
 
@@ -1438,9 +1472,12 @@ async function countryPicks(
     topicMap(payload, locale),
   ])
   const { items } = await actorSummaries(payload, country.id, locale, actors, offices, now)
-  const claimActors = await findActors(payload, idIn(claims.map((c) => idOf(c.actor))), locale)
+  const [claimActors, images] = await Promise.all([
+    findActors(payload, idIn(claims.map((c) => idOf(c.actor))), locale),
+    claimImages(payload, claims),
+  ])
   const summaries = claims
-    .map((c) => toClaimSummary(c, country.code, claimActors, topics, book))
+    .map((c) => toClaimSummary(c, country.code, claimActors, topics, book, images))
     .filter((c): c is ClaimSummary => c !== null)
   // In the editor's order.
   const actorOrder = (slug: string) =>
@@ -1792,8 +1829,11 @@ const handlers: Record<string, Handler> = {
       actor: { equals: actor.id },
     })
     const own = new Map([[actor.id, actor]])
+    const images = await claimImages(payload, claims)
     const key = claims.find((claim) => claim.id === idOf(actor.keyClaim))
-    const keySummary = key ? toClaimSummary(key, params.code ?? '', own, topics, book) : null
+    const keySummary = key
+      ? toClaimSummary(key, params.code ?? '', own, topics, book, images)
+      : null
     const byId = new Map(claims.map((claim) => [claim.id, claim]))
     // Every update, to tell each claim's first rating, of which the latest are shown.
     const all = await publicUpdates(
@@ -1806,7 +1846,9 @@ const handlers: Record<string, Handler> = {
     const recentEvidence = await evidenceOf(payload, recent, locale)
     const latestChanges = recent.flatMap((doc): ClaimChange[] => {
       const claim = byId.get(idOf(doc.claim) ?? '')
-      const summary = claim ? toClaimSummary(claim, params.code ?? '', own, topics, book) : null
+      const summary = claim
+        ? toClaimSummary(claim, params.code ?? '', own, topics, book, images)
+        : null
       const update = claim ? toUpdate(doc, scaleOf(book, claim), recentEvidence, kinds) : null
       return summary && update ? [{ claim: summary, update }] : []
     })
@@ -1882,9 +1924,12 @@ const handlers: Record<string, Handler> = {
     })
     claims.sort(CLAIM_SORTS[sort](locale))
     const page = claims.slice(start, start + size)
-    const actors = await findActors(payload, idIn(page.map((c) => idOf(c.actor))), locale)
+    const [actors, images] = await Promise.all([
+      findActors(payload, idIn(page.map((c) => idOf(c.actor))), locale),
+      claimImages(payload, page),
+    ])
     const items = page
-      .map((c) => toClaimSummary(c, code, actors, topics, book))
+      .map((c) => toClaimSummary(c, code, actors, topics, book, images))
       .filter((c): c is ClaimSummary => c !== null)
     const end = start + size
     return ok(
@@ -2204,11 +2249,16 @@ const handlers: Record<string, Handler> = {
       ),
     )
     const all = perCountry.flat()
-    const actors = await findActors(payload, idIn(all.map((c) => idOf(c.actor))), locale)
+    const [actors, images] = await Promise.all([
+      findActors(payload, idIn(all.map((c) => idOf(c.actor))), locale),
+      claimImages(payload, all),
+    ])
     const codeOf = new Map(theme.countries.map((c) => [c.id, c.code]))
     const claims = all
       .sort((a, b) => wanted.indexOf(a.id) - wanted.indexOf(b.id))
-      .map((c) => toClaimSummary(c, codeOf.get(idOf(c.country) ?? '') ?? '', actors, topics, book))
+      .map((c) =>
+        toClaimSummary(c, codeOf.get(idOf(c.country) ?? '') ?? '', actors, topics, book, images),
+      )
       .filter((c): c is ClaimSummary => c !== null)
     return ok(
       ThemeSchema.parse({

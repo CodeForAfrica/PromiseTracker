@@ -15,18 +15,23 @@ import type {
 import { pageSlugProblem } from '@promisetracker/plugin-core'
 import { DEFAULT_STRINGS, resolveStrings, sectionField } from '@promisetracker/plugin-site'
 import {
+  ArchivedClosing,
   ArticleView,
   ClaimRow,
+  ClaimTable,
   CountryHero,
   CountryInFocus,
   CountryPicker,
   CountrySnapshot,
+  deadlineStatus,
   EditorPageView,
   FeaturedClaim,
+  finalStatus,
   HowRatingsWork,
   InFocus,
   LatestAnalysis,
   linkHref,
+  OfficialHero,
   onFirstScale,
   Partners,
   PastRow,
@@ -120,6 +125,7 @@ const summary: ClaimSummary = {
   saidOn: null,
   deadline: null,
   deadlineText: null,
+  image: null,
 }
 
 const figures = (form: Figures['form']): Figures => ({
@@ -675,5 +681,87 @@ describe('the country page in the redesign layout', () => {
     expect(row).toContain('2017 – 2022')
     expect(row).toContain('Thirty-one of eighty-eight kept.')
     expect(row).toContain('Past administration')
+  })
+})
+
+describe('the official page in the redesign layout', () => {
+  const term = (extra: Record<string, unknown> = {}) => ({
+    office: { slug: 'governor', name: 'Governor', shortName: null },
+    area: { slug: 'nairobi-county', name: 'Nairobi County', type: 'county' },
+    party: null,
+    electedOn: null,
+    startsOn: '2017-08-21',
+    endsOn: '2022-09-14',
+    stage: 'past',
+    closingSummary: null,
+    successor: null,
+    ...extra,
+  })
+  const actor = (extra: Partial<Actor> = {}): Actor =>
+    ({
+      slug: 'mutiso',
+      name: 'Mutiso Kilonzo',
+      kind: 'person',
+      image: null,
+      party: null,
+      stage: 'past',
+      seats: [],
+      honorific: null,
+      biography: null,
+      terms: [term()],
+      record: figures('percentages'),
+      ...extra,
+    }) as unknown as Actor
+
+  it('says whether each claim met, missed or still has its deadline', () => {
+    const now = new Date('2026-01-15T00:00:00Z')
+    const due = { value: '2024-08', precision: 'month' } as const
+    const stalled = { ...summary, rating: scale.ratings[1] ?? null, deadline: due }
+    expect(deadlineStatus(site(), stalled, now)).toEqual({ text: 'Overdue Aug 2024', alert: true })
+    expect(deadlineStatus(site(), { ...summary, deadline: due }, now)).toEqual({
+      text: 'Met Aug 2024',
+      alert: false,
+    })
+    const later = { ...stalled, deadline: { value: '2027-08', precision: 'month' } as const }
+    expect(deadlineStatus(site(), later, now)).toEqual({ text: 'Due Aug 2027', alert: false })
+    expect(deadlineStatus(site(), summary, now)).toBeNull()
+  })
+
+  it('lists an archived record with its final ratings', () => {
+    const status = finalStatus(site(), actor())
+    expect(status).toBe('Final Sep 2022')
+    const table = html(ClaimTable({ site: site(), claims: [summary], status }))
+    expect(table).toContain('Final Sep 2022')
+    expect(table).toContain('Build 5000 homes in Kibra')
+  })
+
+  it('heads a closing summary with its first sentence, and keeps the rest below', () => {
+    const closed = actor({
+      terms: [
+        term({ closingSummary: 'Two of five kept. The rest stalled.\n\nRatings are final.' }),
+      ] as Actor['terms'],
+    })
+    const out = html(ArchivedClosing({ site: site(), actor: closed }))
+    expect(out).toContain('>Two of five kept.</h2>')
+    expect(out).toContain('The rest stalled.')
+    expect(out).toContain('Ratings are final.')
+    expect(html(ArchivedClosing({ site: site(), actor: actor() }))).toBe('')
+  })
+
+  it('shows the share and bar in the hero above the threshold, and the count below it', () => {
+    const current = (form: Figures['form']) =>
+      actor({
+        stage: 'current',
+        terms: [term({ stage: 'current', endsOn: null })] as Actor['terms'],
+        record: figures(form),
+      })
+    const big = html(OfficialHero({ site: site(), code: 'ke', actor: current('percentages') }))
+    expect(big).toContain('75%')
+    expect(big).toContain('role="img"')
+    expect(big).toContain('href="/en/ke/nairobi-county"')
+    const small = html(OfficialHero({ site: site(), code: 'ke', actor: current('counts') }))
+    expect(small).not.toContain('75%')
+    expect(small).not.toContain('role="img"')
+    expect(small).toContain('3 of 4')
   })
 })

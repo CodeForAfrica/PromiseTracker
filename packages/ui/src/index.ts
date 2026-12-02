@@ -85,6 +85,22 @@ export type { CountryTally } from './home'
 export { CountryPicker, HomeHero } from './home'
 export { LangToggle } from './LangToggle'
 export { NotAvailableNotice, NotFoundNotice } from './notices'
+export {
+  ArchivedBanner,
+  ArchivedClosing,
+  ArchivedIntro,
+  ChangeCards,
+  ClaimTable,
+  CountBadge,
+  deadlineStatus,
+  finalStatus,
+  KeyClaimFeature,
+  lastPastTerm,
+  OfficialBand,
+  OfficialHero,
+  RecordSoFar,
+  WhatIsAClaim,
+} from './official'
 export { Explainer, PageShell, SkipLink } from './PageShell'
 export { linkHref, localePath, withoutLocale } from './paths'
 export { PrivacyNotice, SubscriptionConfirmed } from './privacy'

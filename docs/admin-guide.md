@@ -438,7 +438,14 @@ Deleting a claim for good, from the trash, deletes its updates and reviews with 
 ### The key claim
 
 On an actor, the collapsed **Key claim** section picks the claim that matters most, with a note on
-why. It shows first on the actor's page.
+why. It shows first on the actor's page, after the photograph: the claim's image, rating, topic,
+place and deadline, its summary, and your note in a box headed "Why this one". Write the note about
+why this claim matters to the people the office serves; the claim's own summary says what it is.
+
+**A past office holder's page** shows the archived record: when the term ended, a link to who
+holds the seat now (the term's **Successor**), and the term's **Closing summary**. The summary's
+first sentence becomes its headline, so make it the verdict, such as "Thirty-one of eighty-eight
+promises kept over five years." Every claim is listed with its final rating.
 
 ### What appears on the site
 
