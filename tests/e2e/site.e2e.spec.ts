@@ -271,14 +271,16 @@ test('a claim page shows how the rating changed, the evidence and a citation', a
 }) => {
   const { full } = seed()
   await page.goto(`/en/${full.code}/p/a-clinic-in-every-county`)
-  await expect(page.getByText('Rating last reviewed on')).toBeVisible()
-  // The timeline is a real ordered list, newest first (section 10.5).
+  await expect(page.getByRole('complementary', { name: 'Rating and date' })).toContainText(
+    'Last reviewed',
+  )
+  // The rating's path is a real ordered list, oldest first, with today's rating marked
+  // (section 10.5). Corrections fix the record rather than move the rating, so they are
+  // in the full history, not here.
   const timeline = page.getByRole('region', { name: 'How the rating changed' })
-  const entries = timeline.locator('ol > li')
-  await expect(entries).toHaveCount(3)
-  await expect(entries.first()).toContainText('We counted the clinics wrong')
-  await expect(entries.first()).toContainText('Correction')
-  await expect(entries.last()).toContainText('Work starts on ten clinics')
+  await expect(timeline.locator('ol > li[aria-current="step"]')).toHaveCount(1)
+  await expect(timeline).toContainText('Work starts on ten clinics')
+  await expect(timeline).not.toContainText('We counted the clinics wrong')
   const evidence = page.getByRole('region', { name: 'Evidence' })
   await expect(evidence.getByRole('link', { name: 'The recount' })).toHaveAttribute(
     'href',
@@ -301,9 +303,15 @@ test('a claim’s history page lists every update, and the actor page the latest
   const { full } = seed()
   await page.goto(`/en/${full.code}/p/a-clinic-in-every-county/history`)
   await expect(
-    page.getByRole('heading', { level: 1, name: 'A clinic in every county' }),
+    page.getByRole('heading', { level: 1, name: 'How this rating changed' }),
   ).toBeVisible()
-  await expect(page.locator('main ol > li')).toHaveCount(3)
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText(
+    'A clinic in every county',
+  )
+  // Every update is a row, a correction among them, with the rating it moved from and to.
+  const rows = page.getByRole('table').locator('tbody tr')
+  await expect(rows).toHaveCount(3)
+  await expect(rows.first()).toContainText('Correction')
   await expectAccessible(page)
   await page.getByRole('link', { name: 'Back to the claim' }).click()
   await expect(page).toHaveURL(new RegExp(`/en/${full.code}/p/a-clinic-in-every-county$`))

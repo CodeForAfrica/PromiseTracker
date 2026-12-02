@@ -212,27 +212,26 @@ export function OfficialBand({
   )
 }
 
-/** What a claim is on this site, collapsed. */
-export function WhatIsAClaim({ site }: { site: SiteInfo }) {
-  return (
-    <Container className="pt-6">
-      <details className="group">
-        <summary className="flex cursor-pointer list-none items-center gap-2.5 py-[13px] text-[13px] leading-[1.4] font-medium [&::-webkit-details-marker]:hidden">
-          <span>{site.strings.whatIsClaim}</span>
-          <span className="flex-1" />
-          <span
-            aria-hidden="true"
-            className="text-[15px] leading-none text-muted transition-transform group-open:rotate-45"
-          >
-            +
-          </span>
-        </summary>
-        <p className="max-w-[70ch] pb-4 text-[14px] leading-[1.65] text-ink-2">
-          {site.strings.whatIsClaimBody}
-        </p>
-      </details>
-    </Container>
+/** What a claim is on this site, collapsed. `bare` leaves out the page column, to sit inside another. */
+export function WhatIsAClaim({ site, bare = false }: { site: SiteInfo; bare?: boolean }) {
+  const details = (
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-center gap-2.5 py-[13px] text-[13px] leading-[1.4] font-medium [&::-webkit-details-marker]:hidden">
+        <span>{site.strings.whatIsClaim}</span>
+        <span className="flex-1" />
+        <span
+          aria-hidden="true"
+          className="text-[15px] leading-none text-muted transition-transform group-open:rotate-45"
+        >
+          +
+        </span>
+      </summary>
+      <p className="max-w-[70ch] pb-4 text-[14px] leading-[1.65] text-ink-2">
+        {site.strings.whatIsClaimBody}
+      </p>
+    </details>
   )
+  return bare ? details : <Container className="pt-6">{details}</Container>
 }
 
 /** The claim's deadline as a list shows it: met, overdue or due, with the month. */

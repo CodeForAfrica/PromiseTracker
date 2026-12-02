@@ -19,6 +19,15 @@ export { AreaHero, AreaSeatsOnly, SeatList } from './area'
 export { Container } from './Container'
 export { CopyCitation } from './CopyCitation'
 export {
+  AnalysisFeature,
+  ClaimFacts,
+  ClaimHero,
+  EvidenceTable,
+  RatingHistoryView,
+  RatingPath,
+  UpdateBand,
+} from './claim'
+export {
   ClaimFilters,
   ClaimList,
   ClaimView,
@@ -33,6 +42,7 @@ export {
   topicChoices,
   topicPath,
   updatePath,
+  Verification,
 } from './claims'
 export { cn } from './cn'
 export {

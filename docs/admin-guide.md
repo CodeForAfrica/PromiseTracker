@@ -449,14 +449,19 @@ promises kept over five years." Every claim is listed with its final rating.
 
 ### What appears on the site
 
-- **The claim page** shows the claim, who made it, where, when and by when, and its rating with
-  the date it was last reviewed. Below come **How the rating changed**, the five latest updates,
-  newest first, and the **Evidence** of every published update. **Copy citation** gives readers the
-  claim's permanent address and the last-reviewed date.
+- **The claim page** opens on the claim's **Image**, with its rating and tier. Below are who made
+  it, where it was said, by when, the exact words and the summary, beside a panel with the rating,
+  when it was last reviewed and first published, and how many times it changed. **How the rating
+  changed** draws the claim's path from when it was made, through each rating, to its deadline.
+  Corrections do not appear on that path; they are in the full history. The **Evidence** of every
+  published update follows as a table with each item's kind, publisher, date and **Finding**, then
+  how to cite the claim. Give evidence a **Thumbnail** and it shows beside the row.
 - **The rating history page**, `/{language}/{country}/p/{claim}/history`, lists every published
-  update. The claim page links to it when there are more than five.
-- **The actor page** shows the key claim, the record so far, their claims, which readers can
-  filter by rating and topic, and **Latest changes**: the five latest updates on their claims.
+  update as a row: the rating it moved from, the rating it moved to, why, and the first piece of
+  evidence added with it. A correction reads "Correction" in the From column.
+- **The actor page** shows the key claim, the record so far, their claims as a table that readers
+  can filter by rating and topic and sort, and **Latest changes**: the three latest updates on their
+  claims, as cards with each claim's image. A past office holder's page is their archived record.
 - **The topic page** shows the topic's figures in each country, and its claims.
 
 **Counts or percentages.** Below 20 claims, figures show as counts, such as "1 of 3", not

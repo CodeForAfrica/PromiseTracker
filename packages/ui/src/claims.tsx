@@ -320,7 +320,7 @@ export function ClaimView({ site, claim }: { site: SiteInfo; claim: Claim }) {
  * How the claim was checked: credited to PromiseTracker, with the date, the
  * rationale and any report. Never the name of who checked it (section 13).
  */
-function Verification({ site, claim }: { site: SiteInfo; claim: Claim }) {
+export function Verification({ site, claim }: { site: SiteInfo; claim: Claim }) {
   const { date, rationale, reportUrl } = claim.verification
   if (!date && !rationale && !reportUrl) return null
   const t = site.strings

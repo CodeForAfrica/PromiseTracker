@@ -25,6 +25,7 @@ import {
   CountrySnapshot,
   deadlineStatus,
   EditorPageView,
+  EvidenceTable,
   FeaturedClaim,
   finalStatus,
   HowRatingsWork,
@@ -36,6 +37,8 @@ import {
   Partners,
   PastRow,
   pageHref,
+  RatingHistoryView,
+  RatingPath,
   RichText,
   ribbonColours,
   SisterTools,
@@ -763,5 +766,81 @@ describe('the official page in the redesign layout', () => {
     expect(small).not.toContain('75%')
     expect(small).not.toContain('role="img"')
     expect(small).toContain('3 of 4')
+  })
+})
+
+describe('the claim page and its history in the redesign layout', () => {
+  const [kept, stalled] = scale.ratings
+  const update = (id: string, date: string, kind: string, rating: unknown, title: string) => ({
+    id,
+    date: { value: date, precision: 'day' },
+    kind,
+    rating,
+    title,
+    narrative: null,
+    attribution: null,
+    evidence: [],
+  })
+  // Newest first, as the API sends them.
+  const updates = [
+    update('3', '2025-03-18', 'correction', stalled, 'The figure is 1,200'),
+    update('2', '2024-03-01', 'change', stalled, 'Funding withheld'),
+    update('1', '2022-10-12', 'first-rating', kept, 'Published'),
+  ]
+  const claim = {
+    ...summary,
+    rating: stalled,
+    saidOn: { value: '2022-08', precision: 'month' },
+    deadline: { value: '2027-08', precision: 'month' },
+    saidAt: 'Manifesto launch',
+    timeline: updates,
+    updateCount: 3,
+    evidence: [
+      {
+        id: 'e1',
+        kind: 'dataset',
+        title: 'County spending',
+        publisher: 'open.africa',
+        date: null,
+        url: 'https://open.africa/x',
+        finding: 'No spend since 2024',
+        thumbnail: null,
+      },
+    ],
+    citation: { url: '/en/ke/p/kibra-housing', text: 'Build 5000 homes in Kibra. PromiseTracker.' },
+  } as unknown as Claim
+
+  it("draws the rating's path oldest first, marks today's rating, and leaves corrections to the history", () => {
+    const path = html(RatingPath({ site: site(), claim }))
+    expect(path.match(/aria-current="step"/g)).toHaveLength(1)
+    expect(path.indexOf('Published')).toBeLessThan(path.indexOf('Funding withheld'))
+    expect(path).not.toContain('The figure is 1,200')
+    expect(path).toContain('Claim made')
+    expect(path).toContain('Deadline')
+  })
+
+  it('lists the evidence with its kind and finding, and how to cite the claim', () => {
+    const out = html(EvidenceTable({ site: site(), claim }))
+    expect(out).toContain('1 source, cited')
+    expect(out).toContain('Dataset')
+    expect(out).toContain('No spend since 2024')
+    expect(out).toContain('href="https://open.africa/x"')
+    expect(out).toContain('Cite this claim')
+  })
+
+  it('shows each update with the rating it moved from, and marks corrections and first ratings', () => {
+    const out = html(
+      RatingHistoryView({
+        site: site(),
+        history: { claim: summary, lastReviewedAt: null, updates } as never,
+        countryName: 'Kenya',
+      }),
+    )
+    const rows = out.split('<tr').slice(2)
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toContain('Correction')
+    expect(rows[1]).toContain(kept?.label ?? '')
+    expect(rows[2]).toContain('First published')
+    expect(out).toContain('Kenya')
   })
 })
