@@ -15,10 +15,17 @@ import type {
 import { pageSlugProblem } from '@promisetracker/plugin-core'
 import { DEFAULT_STRINGS, resolveStrings, sectionField } from '@promisetracker/plugin-site'
 import {
+  AnalysisFeature,
+  ArchivedBanner,
   ArchivedClosing,
+  ArchivedIntro,
   ArticleView,
+  ChangeCards,
+  ClaimFacts,
+  ClaimHero,
   ClaimRow,
   ClaimTable,
+  CountryBand,
   CountryHero,
   CountryInFocus,
   CountryPicker,
@@ -30,22 +37,30 @@ import {
   finalStatus,
   HowRatingsWork,
   InFocus,
+  KeyClaimFeature,
   LatestAnalysis,
   linkHref,
+  OfficialFeature,
   OfficialHero,
   onFirstScale,
   Partners,
+  PartyRow,
   PastRow,
+  PersonRow,
   pageHref,
   RatingHistoryView,
   RatingPath,
+  RecordSoFar,
   RichText,
+  RowGrid,
   ribbonColours,
   SisterTools,
   Snapshot,
   ThemeView,
   Tracked,
   timing,
+  UpdateBand,
+  WhatIsAClaim,
 } from '@promisetracker/ui'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -842,5 +857,319 @@ describe('the claim page and its history in the redesign layout', () => {
     expect(rows[1]).toContain(kept?.label ?? '')
     expect(rows[2]).toContain('First published')
     expect(out).toContain('Kenya')
+  })
+})
+
+describe('the redesign pages in each of their states', () => {
+  const [kept, stalled] = scale.ratings
+  const image = { url: '/media/a.jpg', alt: '', credit: 'Unsplash' }
+  const fullClaim = (extra: Record<string, unknown> = {}) =>
+    ({
+      ...summary,
+      rating: stalled,
+      statement: 'We will build them.',
+      summary: 'Ground was broken.',
+      type: null,
+      coActors: [{ slug: 'co', name: 'Co Actor', kind: 'person' }],
+      seat: {
+        office: { slug: 'governor', name: 'Governor', shortName: null },
+        area: { slug: 'nairobi', name: 'Nairobi County', type: 'county' },
+      },
+      area: null,
+      saidAt: 'Manifesto launch',
+      saidOn: { value: '2022-08-09', precision: 'day' },
+      deadline: { value: '2027-08', precision: 'month' },
+      deadlineText: 'End of term',
+      sourceUrl: 'https://example.org/manifesto',
+      sourceLocator: 'page 4',
+      ratedOn: '2024-03-01',
+      lastReviewedAt: '2026-09-04',
+      image,
+      verification: { date: '2022-10-12', rationale: 'Checked.', reportUrl: null },
+      updateCount: 7,
+      timeline: [
+        {
+          id: 'u1',
+          date: { value: '2024-03', precision: 'month' },
+          kind: 'change',
+          rating: stalled,
+          title: 'Stopped',
+          narrative: null,
+          attribution: null,
+          evidence: [],
+        },
+      ],
+      evidence: [],
+      citation: { url: '/x', text: 'Cite me.' },
+      analysis: [],
+      ...extra,
+    }) as unknown as Claim
+
+  it('heads a claim with its photograph and the way back, or without them', () => {
+    const full = html(ClaimHero({ site: site(), claim: fullClaim(), countryName: 'Kenya' }))
+    expect(full).toContain('src="/media/a.jpg"')
+    expect(full).toContain('Nairobi County')
+    expect(full).toContain('Photo: Unsplash')
+    expect(full).toContain('Not kept')
+    const bare = html(
+      ClaimHero({
+        site: site(),
+        claim: fullClaim({ image: null, seat: null, topic: null, rating: null }),
+      }),
+    )
+    expect(bare).toContain('>KE<')
+    expect(bare).not.toContain('<img')
+  })
+
+  it('lists the facts beside the rating, with what is known', () => {
+    const full = html(
+      ClaimFacts({ site: site(), claim: fullClaim(), methodology: '/en/methodology' }),
+    )
+    expect(full).toContain('Co Actor')
+    expect(full).toContain('Governor, Nairobi County')
+    expect(full).toContain('We will build them.')
+    expect(full).toContain('End of term')
+    expect(full).toContain('href="/en/methodology"')
+    expect(full).toContain('example.org')
+    // Six updates older than the timeline count as changes, less the first rating.
+    expect(full).toMatch(/>6</)
+    const sparse = html(
+      ClaimFacts({
+        site: site(),
+        claim: fullClaim({
+          statement: null,
+          summary: null,
+          seat: null,
+          saidAt: null,
+          saidOn: null,
+          deadline: null,
+          deadlineText: 'When funds allow',
+          sourceUrl: null,
+          lastReviewedAt: null,
+          updateCount: 1,
+          rating: null,
+          coActors: [],
+        }),
+        methodology: null,
+      }),
+    )
+    expect(sparse).toContain('When funds allow')
+    expect(sparse).toContain('—')
+    expect(sparse).not.toContain('Rating and date</p>')
+  })
+
+  it('features the newest article, with or without a photograph, and offers an update', () => {
+    const article = {
+      slug: 'why',
+      country: 'ke',
+      title: 'Why it stopped',
+      standfirst: 'The money stopped.',
+      date: '2026-09-02',
+      image,
+      byline: 'J. Mwangi',
+      about: { kind: 'claim', slug: 'kibra-housing', name: 'Kibra' },
+    } as ArticleSummary
+    expect(html(AnalysisFeature({ site: site(), articles: [article] }))).toContain('By J. Mwangi')
+    expect(
+      html(
+        AnalysisFeature({
+          site: site(),
+          articles: [{ ...article, image: null, byline: null, standfirst: null }],
+        }),
+      ),
+    ).not.toContain('<img')
+    expect(html(AnalysisFeature({ site: site(), articles: [] }))).toBe('')
+    const band = html(UpdateBand({ site: site(), claim: fullClaim() }))
+    expect(band).toContain('/en/ke/p/kibra-housing/update?kind=correction')
+  })
+
+  it('shows the key claim and the record, in both forms', () => {
+    const key = html(
+      KeyClaimFeature({ site: site(), claim: fullClaim(), note: 'It matters most.' }),
+    )
+    expect(key).toContain('It matters most.')
+    expect(key).toContain('Ground was broken.')
+    expect(
+      html(
+        KeyClaimFeature({
+          site: site(),
+          claim: fullClaim({ image: null, summary: null }),
+          note: null,
+        }),
+      ),
+    ).not.toContain('Why this one')
+    const big = html(
+      RecordSoFar({ site: site(), record: figures('percentages'), lastReviewedAt: '2026-09-04' }),
+    )
+    expect(big).toContain('role="img"')
+    expect(big).toContain('Last reviewed')
+    const thin = html(
+      RecordSoFar({
+        site: site(),
+        record: { total: 1, form: 'counts', byRating: { completed: 1 }, byTier: {} },
+      }),
+    )
+    expect(thin).toContain('Too few for a proportion')
+    expect(thin).toContain('There is no bar')
+    expect(html(RecordSoFar({ site: site({ ratingScales: [] }), record: figures('counts') }))).toBe(
+      '',
+    )
+    expect(html(WhatIsAClaim({ site: site(), bare: true }))).not.toContain('max-w-[1120px]')
+    expect(html(WhatIsAClaim({ site: site() }))).toContain('max-w-[1120px]')
+  })
+
+  it('draws the latest changes as cards, corrections marked', () => {
+    const change = (kind: string, rating: unknown, precision: string) => ({
+      claim: { ...summary, image },
+      update: {
+        id: kind,
+        date: { value: precision === 'day' ? '2026-09-04' : '2026-09', precision },
+        kind,
+        rating,
+        title: 'Moved',
+        narrative: null,
+        attribution: null,
+        evidence: [],
+      },
+    })
+    const out = html(
+      ChangeCards({
+        site: site(),
+        changes: [change('change', kept, 'day'), change('correction', null, 'month')] as never,
+      }),
+    )
+    expect(out).toContain('Correction')
+    expect(out).toContain('Changed')
+    expect(out).toContain('src="/media/a.jpg"')
+  })
+
+  it('opens an archived record with when it ended, who came next, and the final share', () => {
+    const past = {
+      slug: 'mutiso',
+      name: 'Mutiso Kilonzo',
+      honorific: 'Dr',
+      kind: 'person',
+      image,
+      party: null,
+      stage: 'past',
+      seats: [],
+      biography: 'Governor for one term.',
+      terms: [
+        {
+          office: { slug: 'governor', name: 'Governor', shortName: null },
+          area: { slug: 'nairobi', name: 'Nairobi County', type: 'county' },
+          party: null,
+          electedOn: null,
+          startsOn: '2017-08-21',
+          endsOn: '2022-09-14',
+          stage: 'past',
+          closingSummary: null,
+          successor: { slug: 'achieng', name: 'Achieng', kind: 'person' },
+        },
+      ],
+      record: figures('counts'),
+    } as unknown as Actor
+    const banner = html(ArchivedBanner({ site: site(), code: 'ke', actor: past }))
+    expect(banner).toContain('href="/en/ke/e/achieng"')
+    expect(banner).toContain('2022')
+    const intro = html(ArchivedIntro({ site: site(), code: 'ke', actor: past }))
+    expect(intro).toContain('Dr Mutiso Kilonzo')
+    expect(intro).toContain('Final')
+    expect(intro).toContain('>3<')
+    const shares = html(
+      ArchivedIntro({
+        site: site(),
+        code: 'ke',
+        actor: { ...past, record: figures('percentages') },
+      }),
+    )
+    expect(shares).toContain('75%')
+  })
+})
+
+describe('the country page rows', () => {
+  const person = (extra: Record<string, unknown> = {}) =>
+    ({
+      slug: 'achieng',
+      name: 'Achieng Wekesa',
+      kind: 'person',
+      image: null,
+      party: null,
+      stage: 'current',
+      seats: [
+        {
+          office: { slug: 'governor', name: 'Governor', shortName: null },
+          area: { slug: 'nairobi', name: 'Nairobi County', type: 'county' },
+        },
+      ],
+      biography: 'A party of the coast.',
+      terms: [
+        {
+          office: { slug: 'governor', name: 'Governor', shortName: null },
+          area: { slug: 'nairobi', name: 'Nairobi County', type: 'county' },
+          party: null,
+          electedOn: null,
+          startsOn: '2022-08-25',
+          endsOn: null,
+          stage: 'current',
+          closingSummary: null,
+          successor: null,
+        },
+      ],
+      record: figures('percentages'),
+      ...extra,
+    }) as unknown as Actor
+
+  it('shows a person with their record, or their initials and no record', () => {
+    const full = html(PersonRow({ site: site(), code: 'ke', actor: person() }))
+    expect(full).toContain('href="/en/ke/e/achieng"')
+    expect(full).toContain('role="img"')
+    expect(full).toContain('75%')
+    const empty = html(
+      PersonRow({
+        site: site(),
+        code: 'ke',
+        actor: person({
+          seats: [],
+          record: { total: 0, form: 'counts', byRating: {}, byTier: {} },
+        }),
+      }),
+    )
+    expect(empty).toContain('>AW<')
+    expect(empty).not.toContain('role="img"')
+  })
+
+  it("shows a party's first-tier count, and a feature for the one office holder", () => {
+    const party = html(
+      PartyRow({
+        site: site(),
+        code: 'ke',
+        countryName: 'Kenya',
+        party: person({ kind: 'party' }),
+      }),
+    )
+    expect(party).toContain('of 4')
+    expect(party).toContain('A party of the coast.')
+    const feature = html(
+      OfficialFeature({
+        site: site(),
+        code: 'ke',
+        actor: person({ image: { url: '/media/p.jpg', alt: '', credit: null } }),
+        claims: [{ ...summary, image: null } as unknown as Claim],
+      }),
+    )
+    expect(feature).toContain('Answers for Nairobi County.')
+    expect(feature).toContain('The full record for Achieng Wekesa')
+    expect(feature).toContain('Build 5000 homes in Kibra')
+    const band = html(
+      CountryBand({
+        id: 'x',
+        title: 'Who is delivering',
+        more: { href: '/en/ke/officials', label: 'All 4 officials' },
+        children: RowGrid({ children: 'rows' }),
+      }),
+    )
+    expect(band).toContain('href="/en/ke/officials"')
+    expect(band).toContain('rows')
   })
 })
