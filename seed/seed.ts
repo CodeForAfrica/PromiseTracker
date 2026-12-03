@@ -240,6 +240,8 @@ type EditorialSeed = {
   picks: { featuredClaim: [string, string]; inFocus: string; featuredArea: [string, string] }
   countryPicks: { country: string; actors: string[]; claims: string[] }[]
   footer: { about: Localized }
+  /** The header's links after the countries. A path opens in the reader's language. */
+  navigation: { label: Localized; url: string }[]
 }
 
 export const readEditorial = (): EditorialSeed =>
@@ -512,6 +514,7 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
   }
 
   counts[(await seedFooter(payload, seed.footer)) ? 'update' : 'skip'] += 1
+  counts[(await seedNavigation(payload, seed.navigation)) ? 'update' : 'skip'] += 1
 
   const site = await payload.findGlobal({ slug: 'site', ...system })
   const picks = site.picks ?? {}
@@ -591,6 +594,40 @@ async function uploadLogo(payload: Payload, name: string, file: string): Promise
  * Fills the footer's about text where an editor has left it empty: English
  * first, then French. Returns whether it set anything.
  */
+/**
+ * Gives the header its links, such as Methodology, when it has none. Links an
+ * editor set are kept as they are. The rows are saved in English, then given
+ * their French labels.
+ */
+async function seedNavigation(
+  payload: Payload,
+  links: EditorialSeed['navigation'],
+): Promise<boolean> {
+  const site = await payload.findGlobal({ slug: 'site', ...system })
+  if ((site.navigation ?? []).length > 0 || links.length === 0) return false
+  const saved = await payload.updateGlobal({
+    slug: 'site',
+    locale: 'en',
+    data: { navigation: links.map((link) => ({ label: link.label.en, url: link.url })) },
+    ...system,
+  })
+  const rows = saved.navigation ?? []
+  if (links.some((link) => link.label.fr)) {
+    await payload.updateGlobal({
+      slug: 'site',
+      locale: 'fr',
+      data: {
+        navigation: rows.map((row, i) => ({
+          ...row,
+          label: links[i]?.label.fr ?? row.label,
+        })),
+      },
+      ...system,
+    })
+  }
+  return true
+}
+
 async function seedFooter(payload: Payload, seed: EditorialSeed['footer']): Promise<boolean> {
   // Each language read as it is saved, with no fallback, so French is never English.
   const read = async (locale: 'en' | 'fr') => {

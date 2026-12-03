@@ -52,6 +52,8 @@ describe('seed data', () => {
     return site.footer ?? {}
   }
   const footers = new Map<'en' | 'fr', Awaited<ReturnType<typeof readFooter>>>()
+  // Whether the header had links before, since the seed fills it only when it has none.
+  let navigationBefore = 0
   // The logos and photos the seed uploads. Media with those names that was there before stays.
   const seededFiles = [
     ...readEditorial().partners.flatMap((p) => (p.logo ? [p.logo] : [])),
@@ -84,6 +86,9 @@ describe('seed data', () => {
     expect(topics.create).toBe(seedTopicSlugs.length - topicsBefore.size)
     expect((await seedTopics(payload)).create).toBe(0)
     for (const locale of ['en', 'fr'] as const) footers.set(locale, await readFooter(locale))
+    navigationBefore = (
+      (await payload.findGlobal({ slug: 'site', depth: 0, overrideAccess: true })).navigation ?? []
+    ).length
     mediaBefore = new Set(await mediaNamed())
   })
 
@@ -97,6 +102,9 @@ describe('seed data', () => {
     })
     for (const [locale, footer] of footers) {
       await payload.updateGlobal({ slug: 'site', locale, data: { footer }, overrideAccess: true })
+    }
+    if (navigationBefore === 0) {
+      await payload.updateGlobal({ slug: 'site', data: { navigation: [] }, overrideAccess: true })
     }
     for (const [collection, where] of [
       ['themes', { slug: { in: editorial.themes.map((t) => t.slug) } }],
@@ -230,6 +238,11 @@ describe('seed data', () => {
     expect(site.footer.about).toContain('Code for Africa')
     const french = await sdk.getSiteInfo('fr')
     expect(french.footer.about).toContain('Code for Africa, le plus grand réseau')
+    // The header links to the methodology page, in each language, unless it had links already.
+    if (navigationBefore === 0) {
+      expect(site.navigation).toEqual([{ label: 'Methodology', url: '/methodology' }])
+      expect(french.navigation).toEqual([{ label: 'Méthodologie', url: '/methodology' }])
+    }
 
     const theme = await sdk.getTheme('fr', 'public-money')
     if (isNotAvailable(theme)) throw new Error('The theme is not public in French.')

@@ -52,6 +52,9 @@ The same file fills the footer's "about" text, in English and French, where an e
 empty. It is the redesign's text. An editor who clears it on purpose gets it back on the next
 `pnpm seed`.
 
+It also gives the header a Methodology link, "Méthodologie" in French, when the header has no
+links. Links an editor set are kept.
+
 ### Photos
 
 `seed/photos.ts` gives photos from Wikimedia Commons to 25 people (23 Kenyan, 2 Senegalese),
