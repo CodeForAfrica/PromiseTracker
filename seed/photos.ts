@@ -7,9 +7,9 @@ import type { Payload } from 'payload'
 import { imageType } from './media'
 
 /**
- * Photos of the seeded people, countries and claims, from Wikimedia Commons
- * under free licences, listed in `seed/data/photos.csv` with the credit each
- * licence asks for. The files are in `seed/data/photos`.
+ * Photos for the seeded people, countries, claims, articles, theme and
+ * methodology page: the design's sample photographs from Unsplash, listed in
+ * `seed/data/photos.csv` with their credits. The files are in `seed/data/photos`.
  *
  * Like the rest of the seed it never overwrites: a record that has an image,
  * such as one an editor chose, keeps it.
@@ -20,13 +20,15 @@ const DATA = path.resolve(import.meta.dirname, 'data')
 /** Seeding writes as the system, so every read and write below overrides access. */
 const SYSTEM = { overrideAccess: true } as const
 
-const KINDS = ['actor', 'country', 'claim'] as const
+const KINDS = ['actor', 'country', 'claim', 'article', 'theme', 'page'] as const
 type PhotoKind = (typeof KINDS)[number]
 const isKind = (value: string): value is PhotoKind => (KINDS as readonly string[]).includes(value)
 
 export type Photo = {
+  /** Empty for a theme or a page, which belong to no country. */
   code: string
   kind: PhotoKind
+  /** A person's name, a claim's English title, a country's name, or a slug for the rest. */
   name: string
   file: string
   credit: string
@@ -57,6 +59,14 @@ export function readPhotos(): Photo[] {
 
 export type PhotoCounts = { create: number; skip: number; missing: string[] }
 
+const COLLECTIONS = {
+  actor: 'actors',
+  claim: 'claims',
+  article: 'articles',
+  theme: 'themes',
+  page: 'pages',
+} as const
+
 /** Uploads each photo once and gives it to its record when the record has none. */
 export async function seedPhotos(payload: Payload): Promise<PhotoCounts> {
   const counts: PhotoCounts = { create: 0, skip: 0, missing: [] }
@@ -67,12 +77,17 @@ export async function seedPhotos(payload: Payload): Promise<PhotoCounts> {
     ...SYSTEM,
   })
   for (const photo of readPhotos()) {
+    const label = `${photo.code || photo.kind}/${photo.name}`
     const country = countries.find((doc) => doc.code.toLowerCase() === photo.code)
-    if (!country) {
-      counts.missing.push(`${photo.code}/${photo.name}`)
+    if (photo.code && !country) {
+      counts.missing.push(label)
       continue
     }
     if (photo.kind === 'country') {
+      if (!country) {
+        counts.missing.push(label)
+        continue
+      }
       if (country.image) {
         counts.skip += 1
         continue
@@ -86,13 +101,18 @@ export async function seedPhotos(payload: Payload): Promise<PhotoCounts> {
       counts.create += 1
       continue
     }
-    // A person by name, a claim by its English title, both within the country.
-    const collection = photo.kind === 'claim' ? 'claims' : 'actors'
+    // A person by name and a claim by its English title, within the country.
+    // The rest by slug: an article within its country, a theme or a page on its own.
+    const collection = COLLECTIONS[photo.kind]
     const named =
-      photo.kind === 'claim' ? { title: { equals: photo.name } } : { name: { equals: photo.name } }
+      photo.kind === 'actor'
+        ? { name: { equals: photo.name } }
+        : photo.kind === 'claim'
+          ? { title: { equals: photo.name } }
+          : { slug: { equals: photo.name } }
     const { docs } = await payload.find({
       collection,
-      where: { and: [{ country: { equals: country.id } }, named] },
+      where: { and: [...(country ? [{ country: { equals: country.id } }] : []), named] },
       locale: 'en',
       depth: 0,
       limit: 1,
@@ -100,17 +120,21 @@ export async function seedPhotos(payload: Payload): Promise<PhotoCounts> {
     })
     const [record] = docs
     if (!record) {
-      counts.missing.push(`${photo.code}/${photo.name}`)
+      counts.missing.push(label)
       continue
     }
     if (record.image) {
       counts.skip += 1
       continue
     }
+    const image = await upload(payload, photo)
+    // Articles and themes have no credit field. Their photo's credit stays in photos.csv.
+    const credit =
+      photo.kind === 'article' || photo.kind === 'theme' ? {} : { imageCredit: photo.credit }
     await payload.update({
       collection,
       id: record.id,
-      data: { image: await upload(payload, photo), imageCredit: photo.credit },
+      data: { image, ...credit },
       ...SYSTEM,
     })
     counts.create += 1

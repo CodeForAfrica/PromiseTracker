@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { ImportRow } from '@promisetracker/kernel'
@@ -17,7 +17,7 @@ import { imageType } from './media'
  */
 
 /** The countries with seed data, each a folder in `seed/data`. */
-export const SEED_COUNTRIES = ['ke', 'sn'] as const satisfies readonly CountryCode[]
+export const SEED_COUNTRIES = ['ke', 'sn', 'ng', 'ci'] as const satisfies readonly CountryCode[]
 export type SeedCountry = (typeof SEED_COUNTRIES)[number]
 
 /**
@@ -55,6 +55,14 @@ export function seedSlugs(code: SeedCountry, target: 'actors' | 'areas' | 'offic
   return rows.map((row) => planRow(target, headings, mapping, row.values, row.row + 1).slug)
 }
 
+/** What `seed/data/<code>/country.json` sets on a country the seed creates. */
+type CountrySettings = { about?: Localized }
+
+export function readCountrySettings(code: SeedCountry): CountrySettings {
+  const file = path.join(DATA, code, 'country.json')
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as CountrySettings) : {}
+}
+
 /** The country's record, created and marked ready if it is not there yet. */
 async function ensureCountry(
   payload: Payload,
@@ -77,13 +85,24 @@ async function ensureCountry(
         : `The country is set to ${found.recordStatus}, so its pages do not show. Set it to ready in the admin to see them.`
     return { id: found.id, note }
   }
+  // The name, region and languages fill in from the country list. The page's
+  // text comes from the country's `country.json`.
+  const { about } = readCountrySettings(code)
   const created = await payload.create({
     collection: 'countries',
     locale: 'en',
-    // The name, region and languages fill in from the country list.
-    data: { code, recordStatus: 'ready' },
+    data: { code, recordStatus: 'ready', ...(about?.en ? { about: about.en } : {}) },
     overrideAccess: true,
   })
+  if (about?.fr) {
+    await payload.update({
+      collection: 'countries',
+      id: created.id,
+      locale: 'fr',
+      data: { about: about.fr },
+      overrideAccess: true,
+    })
+  }
   return { id: created.id, note: null }
 }
 
@@ -237,8 +256,11 @@ type EditorialSeed = {
     summary: Localized
     body: { en: Block[]; fr?: Block[] }
   }[]
+  /** Claims are named by country and slug. */
   picks: { featuredClaim: [string, string]; inFocus: string; featuredArea: [string, string] }
   countryPicks: { country: string; actors: string[]; claims: string[] }[]
+  /** How many claims a figure needs before it shows as a percentage. */
+  figuresThreshold: number
   footer: { about: Localized }
   /** The header's links after the countries. A path opens in the reader's language. */
   navigation: { label: Localized; url: string }[]
@@ -347,9 +369,9 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
     if (!id) throw new Error(`Seed the country ${code} before its editorial content.`)
     return id
   }
-  const claim = async (code: string, title: string) => {
-    const id = await idBySlug(payload, 'claims', slugify(title), await country(code))
-    if (!id) throw new Error(`The editorial seed names a claim not in ${code}: ${title}`)
+  const claim = async (code: string, slug: string) => {
+    const id = await idBySlug(payload, 'claims', slug, await country(code))
+    if (!id) throw new Error(`The editorial seed names a claim not in ${code}: ${slug}`)
     return id
   }
 
@@ -440,7 +462,7 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
       continue
     }
     const claims = []
-    for (const [code, title] of theme.claims) claims.push(await claim(code, title))
+    for (const [code, slug] of theme.claims) claims.push(await claim(code, slug))
     const countries = []
     for (const code of theme.countries) countries.push(await country(code))
     await createReady(
@@ -515,11 +537,12 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
 
   counts[(await seedFooter(payload, seed.footer)) ? 'update' : 'skip'] += 1
   counts[(await seedNavigation(payload, seed.navigation)) ? 'update' : 'skip'] += 1
+  counts[(await seedThreshold(payload, seed.figuresThreshold)) ? 'update' : 'skip'] += 1
 
   const site = await payload.findGlobal({ slug: 'site', ...system })
   const picks = site.picks ?? {}
   const unset = !picks.featuredClaim && !picks.inFocus && !picks.featuredArea
-  const [featuredCode, featuredTitle] = seed.picks.featuredClaim
+  const [featuredCode, featuredSlug] = seed.picks.featuredClaim
   const [areaCode, areaSlug] = seed.picks.featuredArea
   const known = new Set(
     (site.countryPicks ?? []).map((p) =>
@@ -536,7 +559,7 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
       if (actor) actors.push(actor)
     }
     const claims = []
-    for (const title of entry.claims) claims.push(await claim(entry.country, title))
+    for (const slug of entry.claims) claims.push(await claim(entry.country, slug))
     countryPicks.push({ country: id, actors, claims })
   }
   if (unset || countryPicks.length > 0) {
@@ -546,7 +569,7 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
         ...(unset
           ? {
               picks: {
-                featuredClaim: await claim(featuredCode, featuredTitle),
+                featuredClaim: await claim(featuredCode, featuredSlug),
                 inFocus: await idBySlug(payload, 'themes', seed.picks.inFocus),
                 featuredArea: await idBySlug(payload, 'areas', areaSlug, await country(areaCode)),
               },
@@ -591,9 +614,20 @@ async function uploadLogo(payload: Payload, name: string, file: string): Promise
 }
 
 /**
- * Fills the footer's about text where an editor has left it empty: English
- * first, then French. Returns whether it set anything.
+ * Sets how many claims a figure needs before it shows as a percentage, while
+ * the site still has the default of 20. The seed has a few claims per person,
+ * so a lower threshold shows their bars and percentages. A threshold an
+ * editor chose is kept.
  */
+async function seedThreshold(payload: Payload, threshold: number): Promise<boolean> {
+  const site = await payload.findGlobal({ slug: 'site', ...system })
+  if (site.figuresThreshold !== DEFAULT_THRESHOLD || threshold === DEFAULT_THRESHOLD) return false
+  await payload.updateGlobal({ slug: 'site', data: { figuresThreshold: threshold }, ...system })
+  return true
+}
+
+const DEFAULT_THRESHOLD = 20
+
 /**
  * Gives the header its links, such as Methodology, when it has none. Links an
  * editor set are kept as they are. The rows are saved in English, then given
@@ -628,6 +662,10 @@ async function seedNavigation(
   return true
 }
 
+/**
+ * Fills the footer's about text where an editor has left it empty: English
+ * first, then French. Returns whether it set anything.
+ */
 async function seedFooter(payload: Payload, seed: EditorialSeed['footer']): Promise<boolean> {
   // Each language read as it is saved, with no fallback, so French is never English.
   const read = async (locale: 'en' | 'fr') => {

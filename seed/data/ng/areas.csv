@@ -1,0 +1,4 @@
+Name,Type,Parent,Code,Name (fr)
+Nigeria,country,,NG,Nigeria
+Kano State,region,Nigeria,NG-KN,État de Kano
+Kano Central,constituency,Kano State,,Kano Centre
