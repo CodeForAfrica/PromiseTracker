@@ -789,6 +789,29 @@ function toClaimSummary(
   }
 }
 
+/**
+ * When a claim first went live in this language: its oldest version that was
+ * published in it. Neither the claim's own dates nor its updates' dates say
+ * this, since backfilled records carry the dates things happened.
+ */
+async function firstPublished(
+  payload: Payload,
+  claim: string,
+  locale: TypedLocale,
+): Promise<string | null> {
+  const { docs } = await payload.findVersions({
+    collection: 'claims',
+    where: { and: [{ parent: { equals: claim } }, { 'version.publishedIn': { in: [locale] } }] },
+    sort: 'createdAt',
+    limit: 1,
+    depth: 0,
+    pagination: false,
+    // Versions are editors' history and closed to the public; only this date leaves.
+    overrideAccess: true,
+  })
+  return day(docs[0]?.createdAt)
+}
+
 /** A claim's published updates in this language, newest first (section 7.6). */
 async function publicUpdates(
   payload: Payload,
@@ -2047,6 +2070,8 @@ const handlers: Record<string, Handler> = {
           reportUrl: text(doc.verification?.reportUrl),
         },
         updateCount: timeline.length,
+        changeCount: timeline.filter((u) => u.kind === 'change').length,
+        firstPublishedAt: await firstPublished(payload, doc.id, locale),
         timeline: timeline.slice(0, TIMELINE_LENGTH),
         evidence: cited,
         citation: await citationOf(payload, locale, summary, lastReviewedAt),

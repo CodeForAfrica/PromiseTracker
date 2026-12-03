@@ -37,6 +37,7 @@ import {
   finalStatus,
   HowRatingsWork,
   InFocus,
+  isList,
   KeyClaimFeature,
   LatestAnalysis,
   linkHref,
@@ -55,6 +56,7 @@ import {
   RecordSoFar,
   RichText,
   RowGrid,
+  ratingSteps,
   ribbonColours,
   SisterTools,
   Snapshot,
@@ -614,6 +616,47 @@ describe('editor pages laid out from their structure', () => {
     expect(out).toContain('<h2 class="mb-2 text-[15.5px]')
   })
 
+  it('keeps headings as written: entities, formatting and anchors', () => {
+    const [section] = sectionsOf('<h2 id="qa">Q&amp;A <em>now</em></h2><p>On.</p>').sections
+    expect(section?.heading).toBe('Q&amp;A now')
+    expect(section?.head).toBe('Q&amp;A <em>now</em>')
+    const side = html(
+      EditorPageView({
+        site: site(),
+        page: page({ body: '<h2>Q&amp;A</h2><p>One.</p><h2>Q&amp;A</h2><p>Two.</p>' }),
+      }),
+    )
+    expect(side).toContain('>Q&amp;A</h2>')
+    expect(side).not.toContain('Q&amp;amp;A')
+    const long = `<p>${'Long. '.repeat(150)}</p>`
+    const down = html(
+      EditorPageView({
+        site: site(),
+        page: page({ body: `<h2 id="one">One &gt; two</h2>${long}<h2>Two</h2><p>Short.</p>` }),
+      }),
+    )
+    expect(down).toContain('<h2 id="one">One &gt; two</h2>')
+  })
+
+  it('boxes only a section that is one numbered list, and only the first', () => {
+    expect(isList({ html: '<ol><li>a</li></ol>' })).toBe(true)
+    expect(isList({ html: '<ol><li>a<ol><li>b</li></ol></li></ol>' })).toBe(true)
+    expect(isList({ html: '<ol><li>a</li></ol><p>And.</p><ol><li>b</li></ol>' })).toBe(false)
+    expect(isList({ html: '<p>a</p>' })).toBe(false)
+    expect(isList({ html: '<ol><li>a</li>' })).toBe(false)
+    const out = html(
+      EditorPageView({
+        site: site(),
+        page: page({
+          body: '<p>Open.</p><h2>First</h2><ol><li>a</li></ol><h2>Second</h2><ol><li>b</li></ol>',
+        }),
+      }),
+    )
+    expect(out).toContain('rounded-lg bg-surface')
+    expect(out).toContain('>Second</h2>')
+    expect(out).not.toContain('>First</h2>')
+  })
+
   it('reads straight down when a section is long', () => {
     const long = `<p>${'Long. '.repeat(150)}</p>`
     const out = html(
@@ -897,6 +940,8 @@ describe('the claim page and its history in the redesign layout', () => {
     saidAt: 'Manifesto launch',
     timeline: updates,
     updateCount: 3,
+    changeCount: 1,
+    firstPublishedAt: '2022-10-12',
     evidence: [
       {
         id: 'e1',
@@ -919,6 +964,25 @@ describe('the claim page and its history in the redesign layout', () => {
     expect(path).not.toContain('The figure is 1,200')
     expect(path).toContain('Claim made')
     expect(path).toContain('Deadline')
+  })
+
+  it("puts a correction's rating on the step it corrects, so the last step is the current rating", () => {
+    const corrected = [
+      update('3', '2025-03-18', 'correction', kept, 'We misread the budget'),
+      update('2', '2024-03-01', 'change', stalled, 'Funding withheld'),
+      update('1', '2022-10-12', 'first-rating', kept, 'Published'),
+    ] as Claim['timeline']
+    const steps = ratingSteps(corrected)
+    expect(steps.map((u) => u.title)).toEqual(['Published', 'Funding withheld'])
+    expect(steps.at(-1)?.rating?.slug).toBe(kept?.slug)
+    // A correction with nothing older in view is a step of its own.
+    const alone = ratingSteps(corrected.slice(0, 1))
+    expect(alone.map((u) => u.id)).toEqual(['3'])
+    const path = html(
+      RatingPath({ site: site(), claim: { ...claim, timeline: corrected.slice(0, 1) } }),
+    )
+    expect(path).toContain('aria-current="step"')
+    expect(path).toContain('/en/ke/p/kibra-housing/history')
   })
 
   it('lists the evidence with its kind and finding, and how to cite the claim', () => {
@@ -974,6 +1038,8 @@ describe('the redesign pages in each of their states', () => {
       image,
       verification: { date: '2022-10-12', rationale: 'Checked.', reportUrl: null },
       updateCount: 7,
+      changeCount: 6,
+      firstPublishedAt: '2022-10-14',
       timeline: [
         {
           id: 'u1',
@@ -1018,8 +1084,10 @@ describe('the redesign pages in each of their states', () => {
     expect(full).toContain('End of term')
     expect(full).toContain('href="/en/methodology"')
     expect(full).toContain('example.org')
-    // Six updates older than the timeline count as changes, less the first rating.
+    // The API counts the changes over the whole history, past what the timeline shows.
     expect(full).toMatch(/>6</)
+    // The date it went live, not the verification date.
+    expect(full).toContain('October 14, 2022')
     const sparse = html(
       ClaimFacts({
         site: site(),
@@ -1034,6 +1102,7 @@ describe('the redesign pages in each of their states', () => {
           sourceUrl: null,
           lastReviewedAt: null,
           updateCount: 1,
+          firstPublishedAt: null,
           rating: null,
           coActors: [],
         }),
@@ -1043,6 +1112,7 @@ describe('the redesign pages in each of their states', () => {
     expect(sparse).toContain('When funds allow')
     expect(sparse).toContain('—')
     expect(sparse).not.toContain('Rating and date</p>')
+    expect(sparse).not.toContain('First published')
   })
 
   it('features the newest article, with or without a photograph, and offers an update', () => {

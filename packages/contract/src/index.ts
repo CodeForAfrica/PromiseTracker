@@ -703,6 +703,10 @@ export const Claim = ClaimSummary.extend({
   }),
   /** How many published updates the claim has. */
   updateCount: z.number().int().nonnegative(),
+  /** How many of them moved the rating: changes, leaving out first ratings and corrections. */
+  changeCount: z.number().int().nonnegative(),
+  /** YYYY-MM-DD: when the claim first went live in this language, if known. */
+  firstPublishedAt: z.string().nullable(),
   /** The latest updates, newest first, up to `TIMELINE_LENGTH`. */
   timeline: z.array(ClaimUpdate),
   /** Every piece of evidence on the published updates, newest first. */

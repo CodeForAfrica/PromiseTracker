@@ -15,12 +15,21 @@ import { Kicker, SectionLabel } from './Text'
  * editor:
  *
  * - the paragraphs before the first heading are the opening, set large;
- * - a section that is only a numbered list is the "in short" box beside it;
+ * - the first section that is only a numbered list is the "in short" box
+ *   beside it; a later one is an ordinary section;
  * - when every other section is short, they sit side by side; otherwise the
  *   text reads straight down.
  */
 
-type Section = { heading: string; html: string }
+type Section = {
+  /** The heading's text, for measuring and naming. */
+  heading: string
+  /** What is inside the heading, as written: entities and inline formatting kept. */
+  head: string
+  /** The heading tag as written, with its attributes, such as an anchor id. */
+  tag: string
+  html: string
+}
 
 /*
  * These read the API's HTML with plain string scanning rather than regular
@@ -66,8 +75,13 @@ export function sectionsOf(body: string): { opening: string; sections: Section[]
     const open = chunk.indexOf('>')
     const close = chunk.indexOf('</h2>')
     return open !== -1 && close > open
-      ? { heading: plain(chunk.slice(open + 1, close)), html: chunk.slice(close + 5).trim() }
-      : { heading: '', html: chunk }
+      ? {
+          heading: plain(chunk.slice(open + 1, close)),
+          head: chunk.slice(open + 1, close),
+          tag: chunk.slice(0, close + 5),
+          html: chunk.slice(close + 5).trim(),
+        }
+      : { heading: '', head: '', tag: '', html: chunk }
   })
   return { opening, sections }
 }
@@ -83,10 +97,27 @@ function Html({ html, className }: { html: string; className: string }) {
   )
 }
 
-/** A section that is a numbered list and nothing else. */
-const isList = (section: Section) =>
-  (section.html.startsWith('<ol>') || section.html.startsWith('<ol ')) &&
-  section.html.endsWith('</ol>')
+/** Whether an ol tag opens at this index: `<ol` then a space or `>`. */
+const opensOl = (html: string, i: number): boolean =>
+  html.startsWith('<ol', i) && (html[i + 3] === '>' || html[i + 3] === ' ')
+
+/**
+ * A section that is one numbered list and nothing else: it opens with an ol
+ * and that list closes only at the end, so lists inside it may nest.
+ */
+export function isList(section: Pick<Section, 'html'>): boolean {
+  const { html } = section
+  if (!opensOl(html, 0) || !html.endsWith('</ol>')) return false
+  let depth = 0
+  for (let i = html.indexOf('<'); i !== -1; i = html.indexOf('<', i + 1)) {
+    if (opensOl(html, i)) depth += 1
+    else if (html.startsWith('</ol>', i)) {
+      depth -= 1
+      if (depth === 0) return i === html.length - 5
+    }
+  }
+  return false
+}
 
 /** Short enough to sit beside others: a few sentences. */
 const SHORT = 600
@@ -261,7 +292,10 @@ export function EditorPageView({
             )}
             {list && (
               <div className="rounded-lg bg-surface px-6 py-[22px]">
-                <Kicker>{list.heading}</Kicker>
+                <Kicker>
+                  {/* biome-ignore lint/security/noDangerouslySetInnerHtml: the API makes it from structured content */}
+                  <span dangerouslySetInnerHTML={{ __html: list.head }} />
+                </Kicker>
                 <Html
                   html={list.html}
                   className="[counter-reset:step] [&_li]:mb-3.5 [&_li]:flex [&_li]:gap-3 [&_li]:text-[13.5px] [&_li]:leading-[1.6] [&_li]:text-ink-2 [&_li]:[counter-increment:step] [&_li]:before:flex-none [&_li]:before:text-[12px] [&_li]:before:font-medium [&_li]:before:text-faint [&_li]:before:content-[counter(step,decimal-leading-zero)] [&_li:last-child]:mb-0"
@@ -278,11 +312,15 @@ export function EditorPageView({
         (sideBySide ? (
           <Container className="pt-7 pb-8">
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-8 border-t border-line pt-6">
-              {rest.map((section) => (
-                <section key={section.heading}>
-                  <h2 className="mb-2 text-[15.5px] leading-[1.35] font-medium">
-                    {section.heading}
-                  </h2>
+              {rest.map((section, i) => (
+                // Headings can repeat, or be missing, so they cannot be the key.
+                // biome-ignore lint/suspicious/noArrayIndexKey: the sections are fixed for the page
+                <section key={i}>
+                  <h2
+                    className="mb-2 text-[15.5px] leading-[1.35] font-medium"
+                    // biome-ignore lint/security/noDangerouslySetInnerHtml: the API makes it from structured content
+                    dangerouslySetInnerHTML={{ __html: section.head }}
+                  />
                   <Html
                     html={section.html}
                     className="text-[13px] leading-[1.6] text-ink-2 [&_a]:underline [&_li]:mb-1 [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:ps-5"
@@ -293,7 +331,7 @@ export function EditorPageView({
           </Container>
         ) : (
           <Container className="pt-7 pb-8">
-            <RichText html={rest.map((s) => `<h2>${s.heading}</h2>${s.html}`).join('')} />
+            <RichText html={rest.map((s) => s.tag + s.html).join('')} />
           </Container>
         ))}
 

@@ -749,6 +749,7 @@ photograph. The text is laid out from how you write it:
 
 - The paragraphs before the first heading are the opening, set large. Keep it to a sentence or two.
 - A heading followed only by a numbered list becomes a box beside the opening, such as "In short".
+  Only the first such section does. Any later one reads as an ordinary section.
 - When every other section is short, a few sentences each, they sit side by side. A longer section
   makes the whole text read straight down.
 

@@ -150,14 +150,6 @@ function Fact({
   )
 }
 
-/** How many times the rating moved: every change, leaving out first ratings and corrections. */
-const changeCount = (claim: Claim): number => {
-  const shown = claim.timeline.filter((u) => u.kind === 'change').length
-  // Updates older than the timeline shows are counted as changes, less the first rating.
-  const older = Math.max(0, claim.updateCount - claim.timeline.length - 1)
-  return shown + older
-}
-
 /**
  * The facts: who made it, where and when, by when, and the summary, with
  * how it was checked. Beside them, the rating with its definition and dates.
@@ -177,11 +169,7 @@ export function ClaimFacts({
     ? [claim.seat.office.name, claim.seat.area?.name].filter(Boolean).join(', ')
     : null
   const when = timing(site, claim)
-  const firstDay = claim.timeline.at(-1)?.date
-  const first =
-    claim.updateCount <= claim.timeline.length && firstDay?.precision === 'day'
-      ? firstDay.value
-      : claim.verification.date
+  const first = claim.firstPublishedAt
   return (
     <Container className="pt-9 pb-8">
       <div className="grid items-start gap-[52px] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
@@ -282,7 +270,7 @@ export function ClaimFacts({
                   ? { k: t.lastReviewedShort, v: longDate(site.locale, claim.lastReviewedAt) }
                   : null,
                 first ? { k: t.firstPublished, v: longDate(site.locale, first) } : null,
-                { k: t.ratingChanges, v: String(changeCount(claim)) },
+                { k: t.ratingChanges, v: String(claim.changeCount) },
               ]
                 .filter((d): d is { k: string; v: string } => d !== null)
                 .map((d) => (
@@ -312,14 +300,32 @@ type Step =
   | { kind: 'deadline'; date: Date; note: string | null }
 
 /**
+ * The ratings for the path, oldest first. A correction fixes the record rather
+ * than moving the rating, so it is not a step of its own: it puts its rating on
+ * the step it corrects, which keeps the last step the claim's current rating.
+ * A correction with nothing before it in view stands as a step.
+ */
+export function ratingSteps(timeline: readonly ClaimUpdate[]): ClaimUpdate[] {
+  const steps: ClaimUpdate[] = []
+  for (const update of [...timeline].reverse()) {
+    if (!update.rating) continue
+    const last = steps.at(-1)
+    if (update.kind === 'correction' && last)
+      steps[steps.length - 1] = { ...last, rating: update.rating }
+    else steps.push(update)
+  }
+  return steps
+}
+
+/**
  * How the rating changed, drawn left to right: when the claim was made, each
  * rating it has had, and its deadline, with a line up to today's rating. On a
  * phone it is a list down the page. It stays a real ordered list (section 10.5).
  */
 export function RatingPath({ site, claim }: { site: SiteInfo; claim: Claim }) {
   const t = site.strings
-  // Oldest first. Corrections fix the record rather than move the rating, so they stay in the history.
-  const ratings = [...claim.timeline].reverse().filter((u) => u.kind !== 'correction' && u.rating)
+  const ratings = ratingSteps(claim.timeline)
+  const more = claim.updateCount > 0
   if (ratings.length === 0) return null
   const steps: Step[] = [
     ...(claim.saidOn
@@ -344,7 +350,6 @@ export function RatingPath({ site, claim }: { site: SiteInfo; claim: Claim }) {
   // Each step is an equal column with its dot at the start, so the line runs to the
   // start of the current step's column.
   const progress = (current / steps.length) * 100
-  const more = claim.updateCount > 0
   return (
     <OfficialBand
       id="timeline"

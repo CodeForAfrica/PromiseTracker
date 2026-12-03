@@ -25,6 +25,7 @@ export {
   EvidenceTable,
   RatingHistoryView,
   RatingPath,
+  ratingSteps,
   UpdateBand,
 } from './claim'
 export {
@@ -78,7 +79,7 @@ export {
   Tracked,
   themePath,
 } from './editorial'
-export { EditorPageView, plain, RatingsByTier, sectionsOf } from './editorPage'
+export { EditorPageView, isList, plain, RatingsByTier, sectionsOf } from './editorPage'
 export { Flag } from './Flag'
 export { counted, fill } from './fill'
 export type { UpdateContext } from './forms'
