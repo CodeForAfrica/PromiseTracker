@@ -153,7 +153,7 @@ describe('seed data', () => {
     }
   })
 
-  it('gives the seeded people and countries their photos once, with their credits', async () => {
+  it('gives the seeded people, countries and claims their photos once, with their credits', async () => {
     const photos = readPhotos()
     // Every file the list names is in seed/data/photos.
     const dir = path.resolve(import.meta.dirname, '../../seed/data/photos')
@@ -173,6 +173,23 @@ describe('seed data', () => {
     const kenya = await sdk.getCountry('en', 'ke')
     if (isNotAvailable(kenya)) throw new Error('Kenya is not published in English')
     expect(kenya.image?.credit).toContain('via Wikimedia Commons')
+    // Every seeded claim has one, so claim pages and lists show a photograph.
+    const { docs: claims } = await payload.find({
+      collection: 'claims',
+      where: { country: { in: (await seedCountries()).map((country) => country.id) } },
+      locale: 'en',
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+    })
+    expect(claims.length).toBeGreaterThan(0)
+    expect(claims.filter((claim) => !claim.image).map((claim) => claim.title)).toEqual([])
+    const fertiliser = await sdk.getClaim('en', 'ke', 'cut-the-price-of-fertiliser')
+    if (isNotAvailable(fertiliser)) throw new Error('The fertiliser claim is not published')
+    expect(fertiliser.image).toMatchObject({
+      url: expect.stringContaining('ke-claim-cut-the-price-of-fertiliser'),
+      credit: expect.stringContaining('via Wikimedia Commons'),
+    })
   })
 
   it('loads the editorial content once, and the site shows it (section 7.7)', async () => {

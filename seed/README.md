@@ -55,16 +55,20 @@ empty. It is the redesign's text. An editor who clears it on purpose gets it bac
 ### Photos
 
 `seed/photos.ts` gives photos from Wikimedia Commons to 25 people (23 Kenyan, 2 Senegalese),
-Kenya and Senegal. Each person's is the image Wikidata lists for them (property P18), under CC0,
+Kenya, Senegal and the 8 claims. Each person's is the image Wikidata lists for them (property P18), under CC0,
 CC BY, CC BY-SA, a public-domain mark or an attribution-only licence. The countries use a view of
 each capital, since Wikidata's image for a country is a map. `seed/data/photos.csv` lists each file in `seed/data/photos` with its credit,
 and its page on Commons. A record that already has an image
 keeps it. A row whose person or country is not in the seed fails the run, so a renamed
 record does not lose its photo unnoticed.
 
+Each claim has a photograph of what it is about from Commons too, such as a newly planted maize
+farm in Trans Nzoia for the fertiliser pledge. A claim's row names it by its English title. Files
+are stored at most 1600 pixels on their longer side, or at their size on Commons when that is
+smaller, since the official and claim pages show them across the page.
+
 Photos were checked by eye against their names. Mutula Kilonzo Jr. was left out, since his photo
-looked like someone else. Everyone else shows without a photo, as do areas, topics, claims and
-themes.
+looked like someone else. Everyone else shows without a photo, as do areas, topics and themes.
 
 ### Who the office holders are
 
