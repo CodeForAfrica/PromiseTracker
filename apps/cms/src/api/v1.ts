@@ -1583,8 +1583,20 @@ const handlers: Record<string, Handler> = {
       pagination: false,
       overrideAccess: false,
     })
+    // A count per country, so the header can leave out countries with nothing to show yet.
+    const claims = await Promise.all(
+      result.docs.map(async (doc) => {
+        const { totalDocs } = await payload.count({
+          collection: 'claims',
+          where: { and: [{ country: { equals: doc.id } }, publishedInLocale(locale)] },
+          locale,
+          overrideAccess: false,
+        })
+        return totalDocs
+      }),
+    )
     const list: CountryList = CountryListSchema.parse({
-      items: result.docs.map((doc) => toSummary(doc, locale)),
+      items: result.docs.map((doc, i) => ({ ...toSummary(doc, locale), claims: claims[i] ?? 0 })),
       total: result.totalDocs,
       // Countries are few, so every one comes in the first page.
       nextCursor: null,

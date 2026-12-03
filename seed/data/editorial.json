@@ -1,7 +1,37 @@
 {
   "partners": [
-    { "name": "Code for Africa", "url": "https://codeforafrica.org" },
-    { "name": "PesaCheck", "url": "https://pesacheck.org" }
+    {
+      "name": "PesaCheck",
+      "url": "https://pesacheck.org",
+      "logo": "pesacheck.png"
+    },
+    {
+      "name": "The Star",
+      "url": "https://www.the-star.co.ke",
+      "logo": "the-star.png",
+      "countries": ["ke"]
+    },
+    {
+      "name": "Piga Firimbi",
+      "url": "https://pigafirimbi.africauncensored.online",
+      "logo": "piga-firimbi.png",
+      "countries": ["ke"]
+    },
+    {
+      "name": "DW Akademie",
+      "url": "https://akademie.dw.com",
+      "logo": "dw-akademie.png"
+    },
+    {
+      "name": "Meedan",
+      "url": "https://meedan.org",
+      "logo": "meedan.png"
+    },
+    {
+      "name": "AWS",
+      "url": "https://aws.amazon.com",
+      "logo": "aws.png"
+    }
   ],
   "sisterTools": [
     {
@@ -15,84 +45,85 @@
   ],
   "themes": [
     {
-      "slug": "public-money",
-      "title": { "en": "Public money", "fr": "L’argent public" },
-      "introduction": {
-        "en": "How governments raise, review and spend public money: subsidies, funds for traders, audits and the contracts for oil, gas and minerals.",
-        "fr": "Comment les gouvernements lèvent, contrôlent et dépensent l’argent public : subventions, fonds pour les commerçants, audits et contrats pétroliers, gaziers et miniers."
+      "slug": "water-and-sanitation",
+      "title": {
+        "en": "Water and sanitation",
+        "fr": "Eau et assainissement"
       },
-      "countries": ["ke", "sn"],
+      "introduction": {
+        "en": "Piped water, boreholes and sewerage, as promised by the officials we track in four countries.",
+        "fr": "Eau courante, forages et assainissement, tels que promis par les élus que nous suivons dans quatre pays."
+      },
+      "countries": ["ke", "sn", "ng", "ci"],
       "claims": [
-        ["ke", "Cut the price of fertiliser"],
-        ["sn", "Review oil, gas and mining contracts"],
-        ["ke", "Set up a fund for small traders"],
-        ["sn", "Audit public finances"]
+        ["ke", "nairobi-piped-water"],
+        ["sn", "assainissement-dakar"],
+        ["ng", "kano-boreholes"],
+        ["ci", "eau-potable-rurale"]
       ]
     }
   ],
   "articles": [
     {
       "country": "ke",
-      "slug": "how-the-fertiliser-price-came-down",
-      "about": ["claims", "Cut the price of fertiliser"],
-      "date": "2023-08-02",
+      "slug": "why-the-housing-money-stopped",
+      "about": ["claims", "kibra-housing"],
+      "date": "2026-09-02",
       "title": {
-        "en": "How the price of fertiliser came down",
-        "fr": "Comment le prix des engrais a baissé"
+        "en": "Why the housing money stopped",
+        "fr": "Pourquoi l’argent du logement s’est arrêté"
       },
       "standfirst": {
-        "en": "The pledge was Sh2,500 for a 50kg bag. It took two phases of a subsidy to get there.",
-        "fr": "L’engagement était de 2 500 shillings le sac de 50 kg. Il a fallu deux phases de subvention pour y parvenir."
+        "en": "The second tranche was withheld pending an audit of the first. Four years on, the audit has not been published and the county has not said when it will be. Both the contractor and the county say they are waiting for the other.",
+        "fr": "La deuxième tranche a été suspendue dans l’attente d’un audit de la première. Quatre ans plus tard, l’audit n’a pas été publié et le comté n’a pas dit quand il le sera. L’entrepreneur et le comté disent chacun attendre l’autre."
       },
       "body": {
         "en": [
           {
-            "p": "During the 2022 campaign, William Ruto promised to cut the price of a 50kg bag of fertiliser to Sh2,500. Before the subsidy, a bag sold for up to Sh6,500."
-          },
-          { "h2": "The first phase" },
-          {
-            "p": "On taking office in September 2022, the President directed that 1.4 million bags be sold at Sh3,500 each. That was a large cut, but not yet the price promised, so the claim was rated in progress."
+            "p": "Ground was broken on the Kibra site in March 2023 and a contractor was named. The county released the first tranche of funding that year."
           },
           {
-            "link": {
-              "text": "Government releases Ksh. 3.5 Billion for fertiliser subsidy (Citizen Digital)",
-              "url": "https://citizen.digital/article/government-releases-ksh35-billion-for-fertiliser-subsidy-n305983"
-            }
-          },
-          { "h2": "The second phase" },
-          {
-            "p": "In August 2023, the second phase of the subsidy cut the price from Sh3,500 to Sh2,500 a bag, the price the President had promised. The claim's rating moved to completed."
-          },
-          {
-            "link": {
-              "text": "Ruto announces further reduction of fertiliser prices to Ksh.2,500 (Citizen Digital)",
-              "url": "https://citizen.digital/article/ruto-announces-further-reduction-of-fertiliser-prices-to-ksh2500-n324742"
-            }
+            "p": "In March 2024 the second tranche was withheld pending an audit of the first. The audit has not been published, and no construction has been recorded since."
           }
         ],
         "fr": [
           {
-            "p": "Pendant la campagne de 2022, William Ruto a promis de faire baisser le prix du sac d’engrais de 50 kg à 2 500 shillings. Avant la subvention, un sac se vendait jusqu’à 6 500 shillings."
-          },
-          { "h2": "La première phase" },
-          {
-            "p": "À son entrée en fonction en septembre 2022, le Président a ordonné que 1,4 million de sacs soient vendus 3 500 shillings chacun. La baisse était importante, mais pas encore au prix promis : l’engagement a été évalué en cours."
+            "p": "Les travaux ont commencé sur le site de Kibra en mars 2023 et un entrepreneur a été désigné. Le comté a versé la première tranche cette année-là."
           },
           {
-            "link": {
-              "text": "Government releases Ksh. 3.5 Billion for fertiliser subsidy (Citizen Digital)",
-              "url": "https://citizen.digital/article/government-releases-ksh35-billion-for-fertiliser-subsidy-n305983"
-            }
-          },
-          { "h2": "La deuxième phase" },
+            "p": "En mars 2024, la deuxième tranche a été suspendue dans l’attente d’un audit de la première. L’audit n’a pas été publié et aucune construction n’a été constatée depuis."
+          }
+        ]
+      }
+    },
+    {
+      "country": "ke",
+      "slug": "the-first-hundred-days",
+      "about": ["actors", "achieng-wekesa"],
+      "date": "2022-12-14",
+      "title": {
+        "en": "The first hundred days, measured against the plan",
+        "fr": "Les cent premiers jours, mesurés à l’aune du plan"
+      },
+      "standfirst": {
+        "en": "Four of the nine points had a date attached. Only one of those four was met.",
+        "fr": "Quatre des neuf points avaient une date. Une seule de ces quatre a été respectée."
+      },
+      "body": {
+        "en": [
           {
-            "p": "En août 2023, la deuxième phase de la subvention a fait passer le prix de 3 500 à 2 500 shillings le sac, le prix promis par le Président. L’évaluation de l’engagement est passée à réalisé."
+            "p": "The nine-point plan was published at the manifesto launch in August 2022. Four of its points named a date within the first hundred days."
           },
           {
-            "link": {
-              "text": "Ruto announces further reduction of fertiliser prices to Ksh.2,500 (Citizen Digital)",
-              "url": "https://citizen.digital/article/ruto-announces-further-reduction-of-fertiliser-prices-to-ksh2500-n324742"
-            }
+            "p": "By December, only the county health financing bill had been tabled on time. The other three dated points had slipped."
+          }
+        ],
+        "fr": [
+          {
+            "p": "Le plan en neuf points a été publié au lancement du manifeste en août 2022. Quatre de ses points fixaient une date dans les cent premiers jours."
+          },
+          {
+            "p": "En décembre, seul le projet de loi sur le financement de la santé du comté avait été déposé à temps. Les trois autres points datés avaient pris du retard."
           }
         ]
       }
@@ -101,78 +132,163 @@
   "pages": [
     {
       "slug": "methodology",
-      "title": { "en": "Methodology", "fr": "Méthodologie" },
+      "title": {
+        "en": "How a rating is decided",
+        "fr": "Comment une évaluation est décidée"
+      },
       "summary": {
-        "en": "How claims are found, checked and rated, and how the record changes.",
-        "fr": "Comment les engagements sont trouvés, vérifiés et évalués, et comment le registre évolue."
+        "en": "A promise on this site is a political commitment made by somebody who is now in office. We source each one from a cited document, assess progress against public evidence, and publish the rating with the date it was reviewed.",
+        "fr": "Une promesse, sur ce site, est un engagement politique pris par une personne aujourd’hui en fonction. Nous sourçons chacune à partir d’un document cité, évaluons les progrès à partir de preuves publiques, et publions l’évaluation avec sa date d’examen."
       },
       "body": {
         "en": [
-          { "h2": "Where claims come from" },
           {
-            "p": "Every claim comes from a cited source: a manifesto, a speech, a budget or a report. The claim's page links to it, and records where and when it was said and by when it is due."
-          },
-          { "h2": "Checking a claim" },
-          {
-            "p": "Before a claim is published, a reviewer checks the words against the source and records a verdict. Only verified claims appear on the site."
-          },
-          { "h2": "Rating a claim" },
-          {
-            "p": "An editor rates each claim against public evidence, on a scale whose ratings fall into tiers. Each rating is recorded with the date it was reviewed and the evidence behind it."
+            "p": "Nothing is rated by the person who made the promise, and nothing is rated by a public vote."
           },
           {
-            "p": "Every change is kept. A claim's history shows each rating it has had, when it changed, and why."
+            "h2": "In short"
           },
-          { "h2": "Counts, not percentages" },
           {
-            "p": "With only a few claims, a percentage can mislead. Below a threshold, 20 claims unless the site says otherwise, figures are shown as counts, such as 1 of 3 completed."
+            "ol": [
+              "A commitment is found in a cited document and recorded with its deadline.",
+              "It is published at Unstarted with at least one source.",
+              "An editor reviews it against public evidence and moves the rating when the evidence moves.",
+              "Every change is logged with its date, its cause and the source that prompted it."
+            ]
           },
-          { "h2": "Sending in an update" },
           {
-            "p": "Anyone can send in evidence, a correction or a note that something has changed. An editor reads each one and decides what changes the record."
+            "h2": "Labels can change, definitions cannot"
+          },
+          {
+            "p": "Renaming Completed to Delivered changes no claim about anybody. Editing a definition changes what the site asserts about every promise already carrying that rating, so moving where the line falls is a re-rating and shows in the log."
+          },
+          {
+            "h2": "We do not rate candidates"
+          },
+          {
+            "p": "An entity appears once it has won and taken office, with its campaign promises alongside it. Before that there is nothing to hold anyone to."
+          },
+          {
+            "h2": "We do not rate ministries or agencies"
+          },
+          {
+            "p": "They are often the body doing the work, but nobody elected them. The question this site answers is the one put to voters: you asked for our votes on these terms, what happened."
+          },
+          {
+            "h2": "A promise needs one source to publish"
+          },
+          {
+            "p": "Cited, and openable by the reader. A promise we cannot source is one we do not carry, however widely it was reported."
+          },
+          {
+            "h2": "Small numbers get no percentage"
+          },
+          {
+            "p": "One kept out of three is not thirty three per cent of anything. Below the threshold we publish counts, because a misleading figure about a named politician is the kind of mistake that costs a fact-checking organisation its credibility."
+          },
+          {
+            "h2": "You send it in, an editor decides"
+          },
+          {
+            "p": "Anyone can submit evidence, a correction or a note that something has changed. Nothing a visitor sends changes a rating on its own, and every change that results is logged like any other."
           }
         ],
         "fr": [
-          { "h2": "D’où viennent les engagements" },
           {
-            "p": "Chaque engagement provient d’une source citée : un programme, un discours, un budget ou un rapport. La page de l’engagement y renvoie, et indique où et quand il a été pris, et pour quand."
-          },
-          { "h2": "Vérifier un engagement" },
-          {
-            "p": "Avant sa publication, un vérificateur compare les mots à la source et consigne un verdict. Seuls les engagements vérifiés apparaissent sur le site."
-          },
-          { "h2": "Évaluer un engagement" },
-          {
-            "p": "Un rédacteur évalue chaque engagement à partir de preuves publiques, sur une échelle dont les évaluations sont regroupées par niveaux. Chaque évaluation est consignée avec sa date d’examen et les preuves qui la fondent."
+            "p": "Rien n’est évalué par la personne qui a fait la promesse, et rien n’est évalué par un vote du public."
           },
           {
-            "p": "Chaque changement est conservé. L’historique d’un engagement montre chaque évaluation qu’il a reçue, quand elle a changé, et pourquoi."
+            "h2": "En bref"
           },
-          { "h2": "Des nombres, pas des pourcentages" },
           {
-            "p": "Avec peu d’engagements, un pourcentage peut tromper. En dessous d’un seuil, 20 engagements sauf réglage contraire, les chiffres sont donnés en nombres, par exemple 1 sur 3 réalisé."
+            "ol": [
+              "Un engagement est repéré dans un document cité et consigné avec son échéance.",
+              "Il est publié à Non commencé avec au moins une source.",
+              "Un rédacteur l’examine à partir de preuves publiques et modifie l’évaluation quand les preuves évoluent.",
+              "Chaque changement est consigné avec sa date, sa cause et la source qui l’a motivé."
+            ]
           },
-          { "h2": "Signaler une mise à jour" },
           {
-            "p": "Chacun peut envoyer une preuve, une correction ou signaler qu’un fait a changé. Un rédacteur lit chaque envoi et décide de ce qui modifie le registre."
+            "h2": "Les libellés peuvent changer, pas les définitions"
+          },
+          {
+            "p": "Renommer Réalisée en Livrée ne change rien à ce qui est affirmé. Modifier une définition change ce que le site affirme de chaque promesse qui porte déjà cette évaluation : déplacer la limite est une réévaluation, et elle figure au journal."
+          },
+          {
+            "h2": "Nous n’évaluons pas les candidats"
+          },
+          {
+            "p": "Une entité apparaît une fois élue et en fonction, avec ses promesses de campagne. Avant cela, il n’y a rien à quoi tenir quiconque."
+          },
+          {
+            "h2": "Nous n’évaluons ni ministères ni agences"
+          },
+          {
+            "p": "Ce sont souvent eux qui font le travail, mais personne ne les a élus. La question à laquelle répond ce site est celle posée aux électeurs : vous avez demandé nos voix à ces conditions, qu’en est-il advenu."
+          },
+          {
+            "h2": "Une promesse exige une source pour être publiée"
+          },
+          {
+            "p": "Citée, et consultable par le lecteur. Une promesse que nous ne pouvons pas sourcer n’est pas publiée, aussi largement rapportée soit-elle."
+          },
+          {
+            "h2": "Pas de pourcentage pour les petits nombres"
+          },
+          {
+            "p": "Une sur trois n’est pas trente-trois pour cent de quoi que ce soit. Sous le seuil, nous publions des nombres, car un chiffre trompeur sur un élu nommé est le genre d’erreur qui coûte sa crédibilité à un organisme de vérification."
+          },
+          {
+            "h2": "Vous envoyez, un rédacteur décide"
+          },
+          {
+            "p": "Chacun peut envoyer une preuve, une correction ou signaler un changement. Rien de ce qu’envoie un visiteur ne change une évaluation à lui seul, et chaque changement qui en résulte est consigné comme les autres."
           }
         ]
       }
     }
   ],
   "picks": {
-    "featuredClaim": ["ke", "Cut the price of fertiliser"],
-    "inFocus": "public-money",
+    "featuredClaim": ["ke", "kibra-housing"],
+    "inFocus": "water-and-sanitation",
     "featuredArea": ["ke", "nairobi-county"]
   },
   "countryPicks": [
     {
       "country": "ke",
-      "actors": ["william-ruto", "johnson-sakaja"],
-      "claims": [
-        "Cut the price of fertiliser",
-        "Feed every pupil in Nairobi’s public primary schools"
-      ]
+      "actors": ["achieng-wekesa", "daniel-ochieng", "boniface-kimathi", "njeri-mwathi"],
+      "claims": ["kibra-housing", "tvet-centres", "health-financing-bill", "kibra-roads"]
+    },
+    {
+      "country": "sn",
+      "actors": ["aissata-diallo"],
+      "claims": ["assainissement-dakar"]
+    },
+    {
+      "country": "ng",
+      "actors": ["abdullahi-musa", "hauwa-bello"],
+      "claims": ["kano-boreholes"]
+    },
+    {
+      "country": "ci",
+      "actors": ["yao-konan"],
+      "claims": ["eau-potable-rurale"]
     }
-  ]
+  ],
+  "figuresThreshold": 5,
+  "navigation": [
+    {
+      "label": {
+        "en": "Methodology",
+        "fr": "Méthodologie"
+      },
+      "url": "/methodology"
+    }
+  ],
+  "footer": {
+    "about": {
+      "en": "PromiseTracker is a project of Code for Africa, the continent's largest network of civic technology and data journalism labs. Every rating is backed by dated, public evidence and verified with PesaCheck. All content is released under a Creative Commons Attribution Licence. Reuse it to hold leaders in your own community to account.",
+      "fr": "PromiseTracker est un projet de Code for Africa, le plus grand réseau de laboratoires de technologie civique et de journalisme de données du continent. Chaque évaluation s’appuie sur des preuves publiques et datées, et est vérifiée avec PesaCheck. Tout le contenu est publié sous licence Creative Commons Attribution. Réutilisez-le pour demander des comptes aux dirigeants de votre communauté."
+    }
+  }
 }

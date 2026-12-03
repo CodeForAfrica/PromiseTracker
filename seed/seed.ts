@@ -1,10 +1,12 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { ImportRow } from '@promisetracker/kernel'
 import type { CountryCode, ImportResult, ImportTarget } from '@promisetracker/plugin-core'
 import { guessMapping, planRow, readCsv, runImportPlan, slugify } from '@promisetracker/plugin-core'
 import type { Payload } from 'payload'
+
+import { imageType } from './media'
 
 /**
  * Seed data for development: real countries, their places, offices and
@@ -15,7 +17,7 @@ import type { Payload } from 'payload'
  */
 
 /** The countries with seed data, each a folder in `seed/data`. */
-export const SEED_COUNTRIES = ['ke', 'sn'] as const satisfies readonly CountryCode[]
+export const SEED_COUNTRIES = ['ke', 'sn', 'ng', 'ci'] as const satisfies readonly CountryCode[]
 export type SeedCountry = (typeof SEED_COUNTRIES)[number]
 
 /**
@@ -53,6 +55,14 @@ export function seedSlugs(code: SeedCountry, target: 'actors' | 'areas' | 'offic
   return rows.map((row) => planRow(target, headings, mapping, row.values, row.row + 1).slug)
 }
 
+/** What `seed/data/<code>/country.json` sets on a country the seed creates. */
+type CountrySettings = { about?: Localized }
+
+export function readCountrySettings(code: SeedCountry): CountrySettings {
+  const file = path.join(DATA, code, 'country.json')
+  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as CountrySettings) : {}
+}
+
 /** The country's record, created and marked ready if it is not there yet. */
 async function ensureCountry(
   payload: Payload,
@@ -75,13 +85,24 @@ async function ensureCountry(
         : `The country is set to ${found.recordStatus}, so its pages do not show. Set it to ready in the admin to see them.`
     return { id: found.id, note }
   }
+  // The name, region and languages fill in from the country list. The page's
+  // text comes from the country's `country.json`.
+  const { about } = readCountrySettings(code)
   const created = await payload.create({
     collection: 'countries',
     locale: 'en',
-    // The name, region and languages fill in from the country list.
-    data: { code, recordStatus: 'ready' },
+    data: { code, recordStatus: 'ready', ...(about?.en ? { about: about.en } : {}) },
     overrideAccess: true,
   })
+  if (about?.fr) {
+    await payload.update({
+      collection: 'countries',
+      id: created.id,
+      locale: 'fr',
+      data: { about: about.fr },
+      overrideAccess: true,
+    })
+  }
   return { id: created.id, note: null }
 }
 
@@ -210,7 +231,8 @@ type Block =
   | { ol: readonly string[] }
   | { link: { text: string; url: string } }
 type EditorialSeed = {
-  partners: { name: string; url: string }[]
+  /** A logo is a file in `seed/data/partners`. No countries means everywhere. */
+  partners: { name: string; url: string; logo?: string; countries?: string[] }[]
   sisterTools: { name: string; url: string; description: Localized }[]
   themes: {
     slug: string
@@ -234,8 +256,14 @@ type EditorialSeed = {
     summary: Localized
     body: { en: Block[]; fr?: Block[] }
   }[]
+  /** Claims are named by country and slug. */
   picks: { featuredClaim: [string, string]; inFocus: string; featuredArea: [string, string] }
   countryPicks: { country: string; actors: string[]; claims: string[] }[]
+  /** How many claims a figure needs before it shows as a percentage. */
+  figuresThreshold: number
+  footer: { about: Localized }
+  /** The header's links after the countries. A path opens in the reader's language. */
+  navigation: { label: Localized; url: string }[]
 }
 
 export const readEditorial = (): EditorialSeed =>
@@ -341,48 +369,67 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
     if (!id) throw new Error(`Seed the country ${code} before its editorial content.`)
     return id
   }
-  const claim = async (code: string, title: string) => {
-    const id = await idBySlug(payload, 'claims', slugify(title), await country(code))
-    if (!id) throw new Error(`The editorial seed names a claim not in ${code}: ${title}`)
+  const claim = async (code: string, slug: string) => {
+    const id = await idBySlug(payload, 'claims', slug, await country(code))
+    if (!id) throw new Error(`The editorial seed names a claim not in ${code}: ${slug}`)
     return id
   }
 
-  for (const [collection, list] of [
-    ['partners', seed.partners],
-    ['sister-tools', seed.sisterTools],
-  ] as const) {
-    for (const entry of list) {
-      const { totalDocs } = await payload.count({
-        collection,
-        where: { name: { equals: entry.name } },
-        overrideAccess: true,
-      })
-      if (totalDocs > 0) {
-        counts.skip += 1
-        continue
-      }
-      const description = 'description' in entry ? entry.description : null
-      const created = await payload.create({
-        collection,
-        locale: 'en',
-        data: {
-          name: entry.name,
-          url: entry.url,
-          ...(description ? { description: description.en } : {}),
-        },
+  for (const partner of seed.partners) {
+    const { docs } = await payload.find({
+      collection: 'partners',
+      where: { name: { equals: partner.name } },
+      limit: 1,
+      ...system,
+    })
+    const [existing] = docs
+    // A partner an editor added keeps what they gave it. Only a missing logo is filled.
+    if (existing && (existing.logo || !partner.logo)) {
+      counts.skip += 1
+      continue
+    }
+    const logo = partner.logo ? await uploadLogo(payload, partner.name, partner.logo) : null
+    if (existing) {
+      await payload.update({ collection: 'partners', id: existing.id, data: { logo }, ...system })
+      counts.update += 1
+      continue
+    }
+    const countries = []
+    for (const code of partner.countries ?? []) countries.push(await country(code))
+    await payload.create({
+      collection: 'partners',
+      data: { name: partner.name, url: partner.url, logo, countries },
+      ...system,
+    })
+    counts.create += 1
+  }
+
+  for (const tool of seed.sisterTools) {
+    const { totalDocs } = await payload.count({
+      collection: 'sister-tools',
+      where: { name: { equals: tool.name } },
+      overrideAccess: true,
+    })
+    if (totalDocs > 0) {
+      counts.skip += 1
+      continue
+    }
+    const created = await payload.create({
+      collection: 'sister-tools',
+      locale: 'en',
+      data: { name: tool.name, url: tool.url, description: tool.description.en },
+      ...system,
+    })
+    if (tool.description.fr) {
+      await payload.update({
+        collection: 'sister-tools',
+        id: created.id,
+        locale: 'fr',
+        data: { description: tool.description.fr },
         ...system,
       })
-      if (description?.fr) {
-        await payload.update({
-          collection,
-          id: created.id,
-          locale: 'fr',
-          data: { description: description.fr },
-          ...system,
-        })
-      }
-      counts.create += 1
     }
+    counts.create += 1
   }
 
   /** Creates a record ready in English, then adds its French. */
@@ -415,7 +462,7 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
       continue
     }
     const claims = []
-    for (const [code, title] of theme.claims) claims.push(await claim(code, title))
+    for (const [code, slug] of theme.claims) claims.push(await claim(code, slug))
     const countries = []
     for (const code of theme.countries) countries.push(await country(code))
     await createReady(
@@ -488,10 +535,14 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
     )
   }
 
+  counts[(await seedFooter(payload, seed.footer)) ? 'update' : 'skip'] += 1
+  counts[(await seedNavigation(payload, seed.navigation)) ? 'update' : 'skip'] += 1
+  counts[(await seedThreshold(payload, seed.figuresThreshold)) ? 'update' : 'skip'] += 1
+
   const site = await payload.findGlobal({ slug: 'site', ...system })
   const picks = site.picks ?? {}
   const unset = !picks.featuredClaim && !picks.inFocus && !picks.featuredArea
-  const [featuredCode, featuredTitle] = seed.picks.featuredClaim
+  const [featuredCode, featuredSlug] = seed.picks.featuredClaim
   const [areaCode, areaSlug] = seed.picks.featuredArea
   const known = new Set(
     (site.countryPicks ?? []).map((p) =>
@@ -508,7 +559,7 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
       if (actor) actors.push(actor)
     }
     const claims = []
-    for (const title of entry.claims) claims.push(await claim(entry.country, title))
+    for (const slug of entry.claims) claims.push(await claim(entry.country, slug))
     countryPicks.push({ country: id, actors, claims })
   }
   if (unset || countryPicks.length > 0) {
@@ -518,7 +569,7 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
         ...(unset
           ? {
               picks: {
-                featuredClaim: await claim(featuredCode, featuredTitle),
+                featuredClaim: await claim(featuredCode, featuredSlug),
                 inFocus: await idBySlug(payload, 'themes', seed.picks.inFocus),
                 featuredArea: await idBySlug(payload, 'areas', areaSlug, await country(areaCode)),
               },
@@ -540,4 +591,104 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
     counts.skip += 1
   }
   return counts
+}
+
+/** A partner's logo as a media id, uploaded only when an earlier run has not. */
+async function uploadLogo(payload: Payload, name: string, file: string): Promise<string> {
+  const { docs } = await payload.find({
+    collection: 'media',
+    where: { filename: { equals: file } },
+    limit: 1,
+    ...system,
+  })
+  const [existing] = docs
+  if (existing) return existing.id
+  const data = readFileSync(path.join(DATA, 'partners', file))
+  const media = await payload.create({
+    collection: 'media',
+    data: { alt: `${name} logo` },
+    file: { data, mimetype: imageType(file), name: file, size: data.length },
+    ...system,
+  })
+  return media.id
+}
+
+/**
+ * Sets how many claims a figure needs before it shows as a percentage, while
+ * the site still has the default of 20. The seed has a few claims per person,
+ * so a lower threshold shows their bars and percentages. A threshold an
+ * editor chose is kept.
+ */
+async function seedThreshold(payload: Payload, threshold: number): Promise<boolean> {
+  const site = await payload.findGlobal({ slug: 'site', ...system })
+  if (site.figuresThreshold !== DEFAULT_THRESHOLD || threshold === DEFAULT_THRESHOLD) return false
+  await payload.updateGlobal({ slug: 'site', data: { figuresThreshold: threshold }, ...system })
+  return true
+}
+
+const DEFAULT_THRESHOLD = 20
+
+/**
+ * Gives the header its links, such as Methodology, when it has none. Links an
+ * editor set are kept as they are. The rows are saved in English, then given
+ * their French labels.
+ */
+async function seedNavigation(
+  payload: Payload,
+  links: EditorialSeed['navigation'],
+): Promise<boolean> {
+  const site = await payload.findGlobal({ slug: 'site', ...system })
+  if ((site.navigation ?? []).length > 0 || links.length === 0) return false
+  const saved = await payload.updateGlobal({
+    slug: 'site',
+    locale: 'en',
+    data: { navigation: links.map((link) => ({ label: link.label.en, url: link.url })) },
+    ...system,
+  })
+  const rows = saved.navigation ?? []
+  if (links.some((link) => link.label.fr)) {
+    await payload.updateGlobal({
+      slug: 'site',
+      locale: 'fr',
+      data: {
+        navigation: rows.map((row, i) => ({
+          ...row,
+          label: links[i]?.label.fr ?? row.label,
+        })),
+      },
+      ...system,
+    })
+  }
+  return true
+}
+
+/**
+ * Fills the footer's about text where an editor has left it empty: English
+ * first, then French. Returns whether it set anything.
+ */
+async function seedFooter(payload: Payload, seed: EditorialSeed['footer']): Promise<boolean> {
+  // Each language read as it is saved, with no fallback, so French is never English.
+  const read = async (locale: 'en' | 'fr') => {
+    const site = await payload.findGlobal({
+      slug: 'site',
+      locale,
+      fallbackLocale: false,
+      ...system,
+    })
+    return site.footer ?? {}
+  }
+  let changed = false
+  for (const locale of ['en', 'fr'] as const) {
+    const footer = await read(locale)
+    const about = seed.about[locale]
+    if (footer.about || !about) continue
+    await payload.updateGlobal({
+      slug: 'site',
+      locale,
+      data: { footer: { ...footer, about } },
+      ...system,
+    })
+    changed = true
+  }
+  return changed
 }

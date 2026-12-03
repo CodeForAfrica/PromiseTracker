@@ -1,6 +1,6 @@
 import 'server-only'
 
-import type { CountrySummary, SiteInfo } from '@promisetracker/contract'
+import type { CountryListItem, SiteInfo } from '@promisetracker/contract'
 import type { ActorQuery, ArticleQuery, ClaimQuery, SearchScope } from '@promisetracker/sdk'
 import { BadRequestError, isNotAvailable, NotFoundError } from '@promisetracker/sdk'
 import { unstable_cache } from 'next/cache'
@@ -255,7 +255,7 @@ export async function findSite(locale: string): Promise<SiteInfo | null> {
 /** What every page needs, or the not-found page when the language is not one the site runs in. */
 export async function loadShell(
   locale: string,
-): Promise<{ site: SiteInfo; countries: readonly CountrySummary[] }> {
+): Promise<{ site: SiteInfo; countries: readonly CountryListItem[] }> {
   const site = await findSite(locale)
   if (!site) notFound()
   const { items } = await orNotFound(getCountries(locale))

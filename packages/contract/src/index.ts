@@ -16,6 +16,7 @@ export const STRING_KEYS = [
   'verified',
   'countriesNav',
   'otherCountries',
+  'moreCountries',
   'menu',
   'closeMenu',
   'language',
@@ -421,9 +422,13 @@ export const CountrySummary = z.object({
 })
 export type CountrySummary = z.infer<typeof CountrySummary>
 
+/** A country in `GET /api/v1/countries`, with how many claims it has published in this language. */
+export const CountryListItem = CountrySummary.extend({ claims: z.number().int().nonnegative() })
+export type CountryListItem = z.infer<typeof CountryListItem>
+
 /** `GET /api/v1/countries`. */
 export const CountryList = z.object({
-  items: z.array(CountrySummary),
+  items: z.array(CountryListItem),
   total: z.number().int().nonnegative(),
   /** For the next page. Null when this is the last one (section 12.2). */
   nextCursor: z.string().nullable(),

@@ -40,6 +40,11 @@ export default defineConfig({
           env: {
             // French and Arabic too, so the tests cover a second language and a right-to-left one.
             PT_LOCALES: 'en,fr,ar',
+            // The plugins CI runs with. A developer's .env.local may enable Meedan Check,
+            // whose workspace and key live in a database the test one does not copy, and
+            // the health check would then report the site degraded.
+            PT_PLUGINS: 'core,site',
+            PT_VERIFICATION: 'native',
             PT_NEXT_DIST_DIR: '.next-e2e',
             // Email from the browser tests goes to Mailpit, never a real inbox.
             SMTP_HOST: 'localhost',

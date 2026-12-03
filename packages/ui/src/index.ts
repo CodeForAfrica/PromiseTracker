@@ -129,7 +129,7 @@ export {
 export { ribbonColours } from './ribbonShader'
 export { privacyPath, SiteFooter } from './SiteFooter'
 export type { ShellData } from './SiteHeader'
-export { Logo, NavLinks, SearchPill, SiteHeader, SiteMenu } from './SiteHeader'
+export { Logo, NavLinks, navCountries, SearchPill, SiteHeader, SiteMenu } from './SiteHeader'
 export { SearchForm, SearchIcon, SearchView, searchPath } from './search'
 export type { SectionRule } from './sections'
 export {
