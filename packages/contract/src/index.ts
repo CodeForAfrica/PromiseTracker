@@ -145,6 +145,62 @@ export const STRING_KEYS = [
   'inOffice',
   'claimsSoFar',
   'answersForPlace',
+  'whatIsClaim',
+  'whatIsClaimBody',
+  'openClaim',
+  'whyThisOne',
+  'metOn',
+  'overdueOn',
+  'finalOn',
+  'changedOn',
+  'archivedRecord',
+  'archivedLine',
+  'whoHoldsNow',
+  'pastBadge',
+  'finalLabel',
+  'finalRatings',
+  'whySummary',
+  'whySummaryBody',
+  'sortRecent',
+  'sortDeadline',
+  'sortTitle',
+  'ratingsRequire',
+  'tierRatingCount',
+  'tierRatingCountOne',
+  'eachNeedsDeadline',
+  'deadlineRequired',
+  'startingRating',
+  'madeBy',
+  'lastReviewedShort',
+  'whereSaid',
+  'ratingAndDate',
+  'firstPublished',
+  'ratingChanges',
+  'claimMade',
+  'deadlineStep',
+  'toNow',
+  'evidenceDocument',
+  'evidenceDataset',
+  'evidenceSocialPost',
+  'evidenceArticle',
+  'openSource',
+  'sourcesCited',
+  'sourceCitedOne',
+  'citeThis',
+  'readArticle',
+  'submitUpdate',
+  'historyHeading',
+  'historyLede',
+  'colDate',
+  'colFrom',
+  'colTo',
+  'colWhy',
+  'historyNoteCorrectionTitle',
+  'historyNoteCorrection',
+  'historyNoteSourceTitle',
+  'historyNoteSource',
+  'historyNoteNamesTitle',
+  'historyNoteNames',
   'howRatingDecided',
   'howRatingTitle',
   'howRatingBody',
@@ -529,6 +585,8 @@ export const ClaimSummary = z.object({
   saidOn: PartialDate.nullable(),
   deadline: PartialDate.nullable(),
   deadlineText: z.string().nullable(),
+  /** The claim's photograph, for cards and list rows. */
+  image: Image.nullable(),
 })
 export type ClaimSummary = z.infer<typeof ClaimSummary>
 
@@ -633,7 +691,6 @@ export const Claim = ClaimSummary.extend({
   sourceLocator: z.string().nullable(),
   ratedOn: z.string().nullable(),
   lastReviewedAt: z.string().nullable(),
-  image: Image.nullable(),
   /**
    * How the claim was checked (section 7.5). A published claim is always
    * verified. Who verified it is internal and never here (section 13).
@@ -646,6 +703,10 @@ export const Claim = ClaimSummary.extend({
   }),
   /** How many published updates the claim has. */
   updateCount: z.number().int().nonnegative(),
+  /** How many of them moved the rating: changes, leaving out first ratings and corrections. */
+  changeCount: z.number().int().nonnegative(),
+  /** YYYY-MM-DD: when the claim first went live in this language, if known. */
+  firstPublishedAt: z.string().nullable(),
   /** The latest updates, newest first, up to `TIMELINE_LENGTH`. */
   timeline: z.array(ClaimUpdate),
   /** Every piece of evidence on the published updates, newest first. */
@@ -731,6 +792,8 @@ export type PageSummary = z.infer<typeof PageSummary>
 /** `GET /api/v1/pages?path=`: an editor page, the pages above it and those under it. */
 export const Page = PageSummary.extend({
   body: z.string().nullable(),
+  /** The photograph behind the page's heading. */
+  image: Image.nullable(),
   parents: z.array(PageSummary),
   children: z.array(PageSummary),
 })

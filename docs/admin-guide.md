@@ -438,18 +438,30 @@ Deleting a claim for good, from the trash, deletes its updates and reviews with 
 ### The key claim
 
 On an actor, the collapsed **Key claim** section picks the claim that matters most, with a note on
-why. It shows first on the actor's page.
+why. It shows first on the actor's page, after the photograph: the claim's image, rating, topic,
+place and deadline, its summary, and your note in a box headed "Why this one". Write the note about
+why this claim matters to the people the office serves; the claim's own summary says what it is.
+
+**A past office holder's page** shows the archived record: when the term ended, a link to who
+holds the seat now (the term's **Successor**), and the term's **Closing summary**. The summary's
+first sentence becomes its headline, so make it the verdict, such as "Thirty-one of eighty-eight
+promises kept over five years." Every claim is listed with its final rating.
 
 ### What appears on the site
 
-- **The claim page** shows the claim, who made it, where, when and by when, and its rating with
-  the date it was last reviewed. Below come **How the rating changed**, the five latest updates,
-  newest first, and the **Evidence** of every published update. **Copy citation** gives readers the
-  claim's permanent address and the last-reviewed date.
+- **The claim page** opens on the claim's **Image**, with its rating and tier. Below are who made
+  it, where it was said, by when, the exact words and the summary, beside a panel with the rating,
+  when it was last reviewed and first published, and how many times it changed. **How the rating
+  changed** draws the claim's path from when it was made, through each rating, to its deadline.
+  Corrections do not appear on that path; they are in the full history. The **Evidence** of every
+  published update follows as a table with each item's kind, publisher, date and **Finding**, then
+  how to cite the claim. Give evidence a **Thumbnail** and it shows beside the row.
 - **The rating history page**, `/{language}/{country}/p/{claim}/history`, lists every published
-  update. The claim page links to it when there are more than five.
-- **The actor page** shows the key claim, the record so far, their claims, which readers can
-  filter by rating and topic, and **Latest changes**: the five latest updates on their claims.
+  update as a row: the rating it moved from, the rating it moved to, why, and the first piece of
+  evidence added with it. A correction reads "Correction" in the From column.
+- **The actor page** shows the key claim, the record so far, their claims as a table that readers
+  can filter by rating and topic and sort, and **Latest changes**: the three latest updates on their
+  claims, as cards with each claim's image. A past office holder's page is their archived record.
 - **The topic page** shows the topic's figures in each country, and its claims.
 
 **Counts or percentages.** Below 20 claims, figures show as counts, such as "1 of 3", not
@@ -731,6 +743,18 @@ or `officials`.
 A page with **Link to a sister site** set is a marked link: its address leads to that site, and
 lists of pages mark it as leaving PromiseTracker. The homepage's "How a rating is decided" links to
 the page with the slug `methodology`.
+
+**How a page is laid out.** Give a page an **Image** and its title and summary sit over the
+photograph. The text is laid out from how you write it:
+
+- The paragraphs before the first heading are the opening, set large. Keep it to a sentence or two.
+- A heading followed only by a numbered list becomes a box beside the opening, such as "In short".
+  Only the first such section does. Any later one reads as an ordinary section.
+- When every other section is short, a few sentences each, they sit side by side. A longer section
+  makes the whole text read straight down.
+
+The `methodology` page also shows every rating on the site's scale, tier by tier, with its
+definition and whether it needs a deadline. It comes from Rating scales, so it is never out of date.
 
 ### Links and images in an article or page
 

@@ -19,6 +19,16 @@ export { AreaHero, AreaSeatsOnly, SeatList } from './area'
 export { Container } from './Container'
 export { CopyCitation } from './CopyCitation'
 export {
+  AnalysisFeature,
+  ClaimFacts,
+  ClaimHero,
+  EvidenceTable,
+  RatingHistoryView,
+  RatingPath,
+  ratingSteps,
+  UpdateBand,
+} from './claim'
+export {
   ClaimFilters,
   ClaimList,
   ClaimView,
@@ -33,6 +43,7 @@ export {
   topicChoices,
   topicPath,
   updatePath,
+  Verification,
 } from './claims'
 export { cn } from './cn'
 export {
@@ -52,7 +63,6 @@ export {
   ArticleView,
   articlePath,
   CountryInFocus,
-  EditorPageView,
   FeaturedClaim,
   type FocusClaim,
   type FocusPlace,
@@ -69,6 +79,7 @@ export {
   Tracked,
   themePath,
 } from './editorial'
+export { EditorPageView, isList, plain, RatingsByTier, sectionsOf } from './editorPage'
 export { Flag } from './Flag'
 export { counted, fill } from './fill'
 export type { UpdateContext } from './forms'
@@ -85,6 +96,22 @@ export type { CountryTally } from './home'
 export { CountryPicker, HomeHero } from './home'
 export { LangToggle } from './LangToggle'
 export { NotAvailableNotice, NotFoundNotice } from './notices'
+export {
+  ArchivedBanner,
+  ArchivedClosing,
+  ArchivedIntro,
+  ChangeCards,
+  ClaimTable,
+  CountBadge,
+  deadlineStatus,
+  finalStatus,
+  KeyClaimFeature,
+  lastPastTerm,
+  OfficialBand,
+  OfficialHero,
+  RecordSoFar,
+  WhatIsAClaim,
+} from './official'
 export { Explainer, PageShell, SkipLink } from './PageShell'
 export { linkHref, localePath, withoutLocale } from './paths'
 export { PrivacyNotice, SubscriptionConfirmed } from './privacy'

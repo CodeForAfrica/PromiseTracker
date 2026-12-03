@@ -1,5 +1,5 @@
 import { isNotAvailable } from '@promisetracker/sdk'
-import { ClaimHistoryView, NotAvailableNotice, PageShell } from '@promisetracker/ui'
+import { NotAvailableNotice, PageShell, RatingHistoryView } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -50,7 +50,11 @@ export default async function ClaimHistoryPage({ params }: Props) {
   }
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
-      <ClaimHistoryView site={shell.site} history={history} />
+      <RatingHistoryView
+        site={shell.site}
+        history={history}
+        countryName={shell.countries.find((c) => c.code === cc)?.name}
+      />
     </PageShell>
   )
 }

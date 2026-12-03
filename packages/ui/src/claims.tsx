@@ -138,26 +138,40 @@ export function ClaimFilters({
   site,
   fields,
   selected,
+  compact = false,
 }: {
   site: SiteInfo
   fields: readonly { name: string; label: string; choices: readonly Choice[] }[]
   selected: Readonly<Record<string, string>>
+  /** The redesign's row of small selects above a table, each named by its first option. */
+  compact?: boolean
 }) {
-  const control = 'min-h-11 rounded border border-line bg-white px-3 text-[14px] text-ink'
+  const control = compact
+    ? 'min-h-10 cursor-pointer rounded-lg border border-line bg-white ps-[13px] pe-3 text-[16px] text-ink sm:text-[12px]'
+    : 'min-h-11 rounded border border-line bg-white px-3 text-[14px] text-ink'
   return (
-    <form method="get" className="mb-6 flex flex-wrap items-end gap-4">
+    <form
+      method="get"
+      className={
+        compact
+          ? 'mb-[22px] flex flex-wrap items-center gap-2.5'
+          : 'mb-6 flex flex-wrap items-end gap-4'
+      }
+    >
       {fields
         .filter((field) => field.choices.length > 0)
         .map((field) => (
           <div key={field.name} className="flex flex-col gap-1 text-[12px] font-medium text-ink-2">
-            <label htmlFor={`filter-${field.name}`}>{field.label}</label>
+            <label htmlFor={`filter-${field.name}`} className={compact ? 'sr-only' : undefined}>
+              {field.label}
+            </label>
             <select
               id={`filter-${field.name}`}
               name={field.name}
               defaultValue={selected[field.name] ?? ''}
               className={control}
             >
-              <option value="">{site.strings.filterAll}</option>
+              <option value="">{compact ? field.label : site.strings.filterAll}</option>
               {field.choices.map((choice) => (
                 <option key={choice.value} value={choice.value}>
                   {choice.label}
@@ -168,7 +182,11 @@ export function ClaimFilters({
         ))}
       <button
         type="submit"
-        className="min-h-11 rounded-full bg-ink px-5 text-[14px] font-medium text-white"
+        className={
+          compact
+            ? 'min-h-10 cursor-pointer rounded-lg bg-ink px-4 text-[12px] font-medium tracking-[.04em] text-white hover:opacity-85'
+            : 'min-h-11 rounded-full bg-ink px-5 text-[14px] font-medium text-white'
+        }
       >
         {site.strings.showResults}
       </button>
@@ -302,7 +320,7 @@ export function ClaimView({ site, claim }: { site: SiteInfo; claim: Claim }) {
  * How the claim was checked: credited to PromiseTracker, with the date, the
  * rationale and any report. Never the name of who checked it (section 13).
  */
-function Verification({ site, claim }: { site: SiteInfo; claim: Claim }) {
+export function Verification({ site, claim }: { site: SiteInfo; claim: Claim }) {
   const { date, rationale, reportUrl } = claim.verification
   if (!date && !rationale && !reportUrl) return null
   const t = site.strings

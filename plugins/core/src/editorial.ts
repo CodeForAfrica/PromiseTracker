@@ -418,6 +418,19 @@ export const Pages: CollectionConfig = withPublishing(
         admin: { condition: (data) => !data?.link },
       },
       {
+        type: 'row',
+        admin: { condition: (data) => !data?.link },
+        fields: [
+          {
+            name: 'image',
+            type: 'upload',
+            relationTo: 'media',
+            admin: { description: "The photograph behind the page's heading. Optional." },
+          },
+          { name: 'imageCredit', type: 'text' },
+        ],
+      },
+      {
         name: 'link',
         label: 'Link to a sister site',
         type: 'text',
