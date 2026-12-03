@@ -141,16 +141,31 @@ describe('seed data', () => {
     }
   })
 
-  it.each(SEED_COUNTRIES)('loads %s, and changes nothing the second time', async (code) => {
-    const first = await seedCountry(payload, code)
-    for (const counts of Object.values(first.counts)) {
-      expect(counts).toMatchObject({ update: 0, skip: 0, failed: 0 })
+  // Kenya loads every county, governor and term twice, which takes more than the usual minute
+  // on a busy machine.
+  it.each(SEED_COUNTRIES)(
+    'loads %s, and changes nothing the second time',
+    { timeout: 180_000 },
+    async (code) => {
+      const first = await seedCountry(payload, code)
+      for (const counts of Object.values(first.counts)) {
+        expect(counts).toMatchObject({ update: 0, skip: 0, failed: 0 })
+      }
+      expect(first.notes).toEqual([])
+      const again = await seedCountry(payload, code)
+      for (const counts of Object.values(again.counts)) {
+        expect(counts).toMatchObject({ create: 0, update: 0, failed: 0 })
+      }
+    },
+  )
+
+  it('counts each country’s published claims in the country list, for the header', async () => {
+    const { items } = await sdk.getCountries('en')
+    for (const code of SEED_COUNTRIES) {
+      const claims = await sdk.getClaims('en', code, { limit: 1 })
+      expect(items.find((country) => country.code === code)?.claims).toBe(claims.total)
     }
-    expect(first.notes).toEqual([])
-    const again = await seedCountry(payload, code)
-    for (const counts of Object.values(again.counts)) {
-      expect(counts).toMatchObject({ create: 0, update: 0, failed: 0 })
-    }
+    expect(items.find((country) => country.code === 'ke')?.claims).toBeGreaterThan(0)
   })
 
   it('gives the seeded people, countries and claims their photos once, with their credits', async () => {

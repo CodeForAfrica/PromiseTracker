@@ -117,4 +117,11 @@ request, so the next person sees it working without entering anything.
 4. Update the table above.
 
 To add a country, add its folder in `seed/data` with all its spreadsheets, and add its code to
-`SEED_COUNTRIES` in `seed/seed.ts`.
+`SEED_COUNTRIES` in `seed/seed.ts`. Its data must be that country's own and true: its real
+places, offices and office holders, and claims they made, each with a source that reports it.
+Never copy another country's rows or use the made-up names the tests use, such as "Kito Barasa".
+A country with nothing checked yet stays out of the seed.
+
+The tests make their own countries with made-up people, in their own databases. A local database
+that shows countries other than Kenya and Senegal holds leftovers from tests or from hand edits,
+and loses them only when it is emptied: the seed never deletes.

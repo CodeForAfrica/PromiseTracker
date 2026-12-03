@@ -83,7 +83,9 @@ export function HomeHero({
           </div>
           <nav
             aria-label={t.countriesNav}
-            className="hidden min-w-0 flex-1 gap-5 overflow-hidden text-[11px] leading-none tracking-[.13em] whitespace-nowrap uppercase nav:flex"
+            // Not clipped, so the More menu can open below the bar, and never
+            // squeezed: the search box shrinks instead.
+            className="hidden flex-none items-stretch gap-5 self-stretch text-[11px] leading-none tracking-[.13em] whitespace-nowrap uppercase nav:flex"
           >
             <NavLinks site={site} countries={shell.countries} compact />
           </nav>

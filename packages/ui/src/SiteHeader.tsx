@@ -1,4 +1,4 @@
-import type { CountrySummary, SiteInfo } from '@promisetracker/contract'
+import type { CountryListItem, CountrySummary, SiteInfo } from '@promisetracker/contract'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
@@ -13,8 +13,8 @@ import { SearchIcon, searchPath } from './search'
 
 export type ShellData = {
   site: SiteInfo
-  /** Countries published in this language. */
-  countries: readonly CountrySummary[]
+  /** Countries published in this language, with how many claims each has. */
+  countries: readonly CountryListItem[]
   /** The logo image's address. */
   logo: string
   /** The country this page belongs to, if any. */
@@ -59,6 +59,16 @@ function Divider() {
 
 /** How many countries the top bar names before the rest go into a dropdown, so it stays one line. */
 export const NAV_COUNTRIES = 3
+
+/**
+ * The countries the top bar offers: those with published claims, the most
+ * first, so a country with nothing to show yet does not take a place.
+ */
+export function navCountries(countries: readonly CountryListItem[]): CountryListItem[] {
+  return countries
+    .filter((c) => c.claims > 0)
+    .sort((a, b) => b.claims - a.claims || a.name.localeCompare(b.name))
+}
 
 const chevron = (
   <svg
@@ -120,6 +130,7 @@ export function NavLinks({
   active,
   compact = false,
 }: Omit<ShellData, 'logo'> & { compact?: boolean }) {
+  const offered = navCountries(countries)
   const current = compact ? undefined : countries.find((c) => c.code === active)
   const extra = site.navigation.map((link) => (
     <Link key={link.url} href={linkHref(site, link.url)} className={navItem(false, compact)}>
@@ -128,45 +139,49 @@ export function NavLinks({
   ))
 
   // On a country's pages: that country, with the others on hover or focus.
-  if (current && countries.length > 1) {
+  if (current) {
+    const others = offered.filter((c) => c.code !== current.code)
+    const here = (
+      <Link
+        href={localePath(site.locale, `/${current.code}`)}
+        className={navItem(true)}
+        aria-current="page"
+      >
+        <Flag code={current.code} size={14} />
+        {current.name}
+        {others.length > 0 && chevron}
+      </Link>
+    )
     return (
       <>
-        <CountryDropdown
-          site={site}
-          heading={site.strings.otherCountries}
-          countries={countries.filter((c) => c.code !== current.code)}
-          trigger={
-            <Link
-              href={localePath(site.locale, `/${current.code}`)}
-              className={navItem(true)}
-              aria-current="page"
-            >
-              <Flag code={current.code} size={14} />
-              {current.name}
-              {chevron}
-            </Link>
-          }
-        />
+        {others.length > 0 ? (
+          <CountryDropdown
+            site={site}
+            heading={site.strings.otherCountries}
+            countries={others}
+            trigger={here}
+          />
+        ) : (
+          here
+        )}
         {extra.length > 0 && <Divider />}
         {extra}
       </>
     )
   }
 
-  // Elsewhere: the first few by name, and the rest under More. The menu and
-  // the home page's country list still show every country.
-  const shown = countries.slice(0, NAV_COUNTRIES)
-  const rest = countries.slice(NAV_COUNTRIES)
+  // Elsewhere: the first few, and the rest under More. The menu and the home
+  // page's country list still show every country.
+  const shown = offered.slice(0, NAV_COUNTRIES)
+  const rest = offered.slice(NAV_COUNTRIES)
   return (
     <>
       {shown.map((c) => (
         <Link
           key={c.code}
           href={localePath(site.locale, `/${c.code}`)}
-          className={navItem(active === c.code, compact)}
-          aria-current={active === c.code ? 'page' : undefined}
+          className={navItem(false, compact)}
         >
-          {active === c.code && !compact && <Flag code={c.code} size={14} />}
           {c.name}
         </Link>
       ))}
@@ -183,7 +198,7 @@ export function NavLinks({
           }
         />
       )}
-      {countries.length > 0 && extra.length > 0 && <Divider />}
+      {shown.length > 0 && extra.length > 0 && <Divider />}
       {extra}
     </>
   )
