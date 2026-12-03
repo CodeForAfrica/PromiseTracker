@@ -1,24 +1,28 @@
 import { isNotAvailable } from '@promisetracker/sdk'
 import {
-  ActorHero,
+  ArchivedBanner,
+  ArchivedClosing,
+  ArchivedIntro,
   analysisRule,
+  ChangeCards,
   ClaimFilters,
-  ClaimList,
-  ClosingSummary,
-  CountrySection,
-  FiguresBlock,
-  KeyClaim,
+  ClaimTable,
+  CountBadge,
+  finalStatus,
+  KeyClaimFeature,
   LatestAnalysis,
-  LatestChanges,
   listRule,
   localePath,
   NotAvailableNotice,
+  OfficialBand,
+  OfficialHero,
   PageShell,
+  RecordSoFar,
   ratingChoices,
   shows,
   TermList,
   topicChoices,
-  WhoThisIs,
+  WhatIsAClaim,
 } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -28,6 +32,7 @@ import {
   findSite,
   followRedirect,
   getActor,
+  getClaim,
   getClaims,
   getTopics,
   LOGO,
@@ -48,6 +53,11 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 /** A filter's value from the address, if it could be a slug. Anything else is ignored. */
 const slugParam = (value: string | string[] | undefined): string | undefined =>
   typeof value === 'string' && SLUG.test(value) ? value : undefined
+
+const SORTS = ['deadline', 'recent', 'title'] as const
+type Sort = (typeof SORTS)[number]
+const sortParam = (value: string | string[] | undefined): Sort | undefined =>
+  SORTS.find((sort) => sort === value)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, cc, actor } = await params
@@ -81,16 +91,24 @@ export default async function ActorPage({ params, searchParams }: Props) {
       </PageShell>
     )
   }
-  const filters = { rating: slugParam(raw.rating), topic: slugParam(raw.topic) }
+  const archived = actor.stage === 'past'
+  // An archived record lists every claim with its final rating, unfiltered (section 11.2).
+  const filters = archived
+    ? {}
+    : { rating: slugParam(raw.rating), topic: slugParam(raw.topic), sort: sortParam(raw.sort) }
   const cursor = typeof raw.cursor === 'string' && /^\d+$/.test(raw.cursor) ? raw.cursor : undefined
-  const [claims, topics] = await Promise.all([
+  const keySlug = actor.keyClaim?.claim.slug
+  const [claims, topics, key] = await Promise.all([
     actor.record.total > 0
-      ? orNotFound(getClaims(lang, cc, { actor: actor.slug, ...filters, cursor }))
+      ? orNotFound(getClaims(lang, cc, { actor: actor.slug, sort: 'deadline', ...filters, cursor }))
       : null,
-    actor.record.total > 0 ? orNotFound(getTopics(lang)) : null,
+    actor.record.total > 0 && !archived ? orNotFound(getTopics(lang)) : null,
+    // The key claim in full, for its photograph, place and summary.
+    keySlug ? orNull(getClaim(lang, cc, keySlug)) : null,
   ])
-  const t = shell.site.strings
-  const forced = shell.site.sections
+  const site = shell.site
+  const t = site.strings
+  const forced = site.sections
   const next = claims?.nextCursor
     ? `${localePath(lang, `/${cc}/e/${actor.slug}`)}?${new URLSearchParams(
         Object.entries({ ...filters, cursor: claims.nextCursor }).filter(
@@ -98,61 +116,103 @@ export default async function ActorPage({ params, searchParams }: Props) {
         ),
       )}`
     : null
+  const newest = actor.latestChanges[0]?.update.date
+  const reviewed = newest?.precision === 'day' ? newest.value : null
+  const claimList = claims && (
+    <OfficialBand
+      id="claims"
+      title={archived ? `${t.claims} · ${t.finalRatings}` : t.claims}
+      aside={<CountBadge n={claims.total} />}
+    >
+      {!archived && (
+        <ClaimFilters
+          site={site}
+          compact
+          fields={[
+            { name: 'rating', label: t.filterRating, choices: ratingChoices(site) },
+            {
+              name: 'topic',
+              label: t.filterTopic,
+              choices: topicChoices((topics?.items ?? []).filter((topic) => topic.claims > 0)),
+            },
+            {
+              name: 'sort',
+              label: t.sortBy,
+              choices: [
+                { value: 'recent', label: t.sortRecent },
+                { value: 'title', label: t.sortTitle },
+              ],
+            },
+          ]}
+          selected={{
+            rating: filters.rating ?? '',
+            topic: filters.topic ?? '',
+            sort: filters.sort === 'deadline' ? '' : (filters.sort ?? ''),
+          }}
+        />
+      )}
+      {claims.items.length === 0 ? (
+        <p className="rounded-lg bg-surface p-6 text-[14px] text-ink-2">{t.noClaims}</p>
+      ) : (
+        <ClaimTable
+          site={site}
+          claims={claims.items}
+          status={archived ? finalStatus(site, actor) : undefined}
+        />
+      )}
+      {next && (
+        <p className="mt-6">
+          <Link href={next} className="text-[14px] font-medium tracking-[.03em]">
+            {t.nextPage}
+          </Link>
+        </p>
+      )}
+    </OfficialBand>
+  )
+  const analysis = shows('actor.latest-analysis', forced, analysisRule(actor.analysis.length)) && (
+    <LatestAnalysis site={site} articles={actor.analysis} />
+  )
+  // The terms list only adds something when there is more than the term the hero shows.
+  const terms = actor.terms.length > 1 && <TermList site={site} code={cc} actor={actor} />
+  const structured = (
+    <script
+      type="application/ld+json"
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: escaped by jsonLd
+      dangerouslySetInnerHTML={{ __html: jsonLd(actorData(site, cc, actor)) }}
+    />
+  )
+
+  if (archived) {
+    return (
+      <PageShell {...shell} logo={LOGO} active={cc}>
+        {structured}
+        <ArchivedBanner site={site} code={cc} actor={actor} />
+        <ArchivedIntro site={site} code={cc} actor={actor} />
+        {forced['actor.closing-summary'] !== 'off' && <ArchivedClosing site={site} actor={actor} />}
+        {claimList}
+        {analysis}
+        {terms}
+      </PageShell>
+    )
+  }
+
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
-      <script
-        type="application/ld+json"
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: escaped by jsonLd
-        dangerouslySetInnerHTML={{ __html: jsonLd(actorData(shell.site, cc, actor)) }}
-      />
-      <ActorHero site={shell.site} code={cc} actor={actor} />
-      <WhoThisIs site={shell.site} actor={actor} />
-      {actor.keyClaim && (
-        <KeyClaim site={shell.site} claim={actor.keyClaim.claim} note={actor.keyClaim.note} />
+      {structured}
+      <OfficialHero site={site} code={cc} actor={actor} />
+      {actor.record.total > 0 && <WhatIsAClaim site={site} />}
+      {key && !isNotAvailable(key) && (
+        <KeyClaimFeature site={site} claim={key} note={actor.keyClaim?.note ?? null} />
       )}
       {actor.record.total > 0 && (
-        <CountrySection id="record" title={t.recordSoFar}>
-          <FiguresBlock site={shell.site} figures={actor.record} />
-        </CountrySection>
+        <RecordSoFar site={site} record={actor.record} lastReviewedAt={reviewed} />
       )}
-      {claims && (
-        <CountrySection id="claims" title={t.claims}>
-          <ClaimFilters
-            site={shell.site}
-            fields={[
-              { name: 'rating', label: t.filterRating, choices: ratingChoices(shell.site) },
-              {
-                name: 'topic',
-                label: t.filterTopic,
-                choices: topicChoices((topics?.items ?? []).filter((topic) => topic.claims > 0)),
-              },
-            ]}
-            selected={{ rating: filters.rating ?? '', topic: filters.topic ?? '' }}
-          />
-          {claims.items.length === 0 ? (
-            <p className="text-[15px] text-ink-2">{t.noClaims}</p>
-          ) : (
-            <ClaimList site={shell.site} claims={claims.items} showActor={false} />
-          )}
-          {next && (
-            <p className="mt-6">
-              <Link href={next} className="text-[14px] font-medium tracking-[.03em]">
-                {t.nextPage}
-              </Link>
-            </p>
-          )}
-        </CountrySection>
-      )}
+      {claimList}
       {shows('actor.latest-changes', forced, listRule(actor.latestChanges.length)) && (
-        <LatestChanges site={shell.site} changes={actor.latestChanges} />
+        <ChangeCards site={site} changes={actor.latestChanges.slice(0, 3)} />
       )}
-      {shows('actor.latest-analysis', forced, analysisRule(actor.analysis.length)) && (
-        <LatestAnalysis site={shell.site} articles={actor.analysis} />
-      )}
-      <TermList site={shell.site} code={cc} actor={actor} />
-      {forced['actor.closing-summary'] !== 'off' && (
-        <ClosingSummary site={shell.site} code={cc} actor={actor} />
-      )}
+      {analysis}
+      {terms}
     </PageShell>
   )
 }

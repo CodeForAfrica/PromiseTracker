@@ -27,10 +27,10 @@ import { Dots, Kicker, SectionLabel, Tag } from './Text'
  * in place of the figures, and no bars.
  */
 
-const monthYear = (locale: string, date: Date): string =>
+export const monthYear = (locale: string, date: Date): string =>
   new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date)
 
-const shortDate = (locale: string, day: string): string =>
+export const shortDate = (locale: string, day: string): string =>
   new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
@@ -39,7 +39,7 @@ const shortDate = (locale: string, day: string): string =>
   }).format(new Date(`${day}T00:00:00Z`))
 
 /** The first day of a partial date, or the last when `end`: "2027-08" ends on 31 August. */
-function dateOf(partial: PartialDate, end = false): Date {
+export function dateOf(partial: PartialDate, end = false): Date {
   const [y = 0, m = 1, d = 1] = partial.value.split('-').map(Number)
   if (!end || partial.precision === 'day') return new Date(Date.UTC(y, m - 1, d))
   return partial.precision === 'month' ? new Date(Date.UTC(y, m, 0)) : new Date(Date.UTC(y, 11, 31))

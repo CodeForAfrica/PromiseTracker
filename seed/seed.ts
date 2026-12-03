@@ -206,7 +206,11 @@ export async function seedTopics(payload: Payload): Promise<ImportResult['counts
 // Editorial content (section 7.7): `seed/data/editorial.json`.
 
 type Localized = { en: string; fr?: string }
-type Block = { p: string } | { h2: string } | { link: { text: string; url: string } }
+type Block =
+  | { p: string }
+  | { h2: string }
+  | { ol: readonly string[] }
+  | { link: { text: string; url: string } }
 type EditorialSeed = {
   /** A logo is a file in `seed/data/partners`. No countries means everywhere. */
   partners: { name: string; url: string; logo?: string; countries?: string[] }[]
@@ -251,7 +255,7 @@ const text = (value: string) => ({
   version: 1,
 })
 
-/** Rich text, as the admin's editor saves it, from paragraphs, headings and links. */
+/** Rich text, as the admin's editor saves it, from paragraphs, headings, numbered lists and links. */
 export function richText(blocks: readonly Block[]) {
   const node = { format: '', indent: 0, version: 1, direction: 'ltr' as const }
   return {
@@ -261,6 +265,21 @@ export function richText(blocks: readonly Block[]) {
       children: blocks.map((block) => {
         if ('h2' in block)
           return { ...node, type: 'heading', tag: 'h2', children: [text(block.h2)] }
+        if ('ol' in block) {
+          return {
+            ...node,
+            type: 'list',
+            listType: 'number',
+            tag: 'ol',
+            start: 1,
+            children: block.ol.map((item, i) => ({
+              ...node,
+              type: 'listitem',
+              value: i + 1,
+              children: [text(item)],
+            })),
+          }
+        }
         if ('link' in block) {
           return {
             ...node,
