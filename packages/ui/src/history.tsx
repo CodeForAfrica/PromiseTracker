@@ -11,6 +11,7 @@ import Link from 'next/link'
 import { CountrySection } from './actors'
 import { Container } from './Container'
 import { CopyCitation } from './CopyCitation'
+import { dateLocale } from './editorial'
 import { fill } from './fill'
 import { formatPartialDate } from './partialDate'
 import { claimPath, localePath } from './paths'
@@ -21,7 +22,7 @@ export const historyPath = (locale: string, code: string, slug: string): string 
   localePath(locale, `/${code}/p/${slug}/history`)
 
 const longDate = (locale: string, value: string): string =>
-  new Intl.DateTimeFormat(locale, {
+  new Intl.DateTimeFormat(dateLocale(locale), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -63,7 +64,7 @@ function EvidenceItem({
 }) {
   const meta = [
     evidence.publisher,
-    evidence.date && !compact ? formatPartialDate(site.locale, evidence.date) : null,
+    evidence.date && !compact ? formatPartialDate(dateLocale(site.locale), evidence.date) : null,
   ].filter(Boolean)
   return (
     <li className="grid gap-1">
@@ -94,7 +95,9 @@ function UpdateEntry({ site, update }: { site: SiteInfo; update: ClaimUpdate }) 
   return (
     <li className="relative grid gap-2 border-s-2 border-line ps-5 pb-7 last:pb-0">
       <p className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
-        <time dateTime={update.date.value}>{formatPartialDate(site.locale, update.date)}</time>
+        <time dateTime={update.date.value}>
+          {formatPartialDate(dateLocale(site.locale), update.date)}
+        </time>
         {update.rating && <RatingChip rating={update.rating} />}
         {update.kind === 'correction' && (
           <span className="rounded-full border border-ink px-2 py-1 text-[10px] leading-none font-semibold tracking-[.1em] text-ink uppercase">
@@ -234,7 +237,7 @@ export function LatestChanges({
           <li key={update.id} className="grid gap-1.5">
             <p className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
               <time dateTime={update.date.value}>
-                {formatPartialDate(site.locale, update.date)}
+                {formatPartialDate(dateLocale(site.locale), update.date)}
               </time>
               {update.rating && <RatingChip rating={update.rating} />}
               {update.kind === 'correction' && (

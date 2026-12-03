@@ -53,12 +53,16 @@ function Pill({
   )
 }
 
-/** "Aug 2022 – Aug 2027", or to the present while the term runs. */
+/** "Term Aug 2022 – Aug 2027", or to the present while the term runs. */
 const termSpan = (site: SiteInfo, term: Pick<Term, 'startsOn' | 'endsOn'>): string => {
   const from = monthYear(site.locale, new Date(term.startsOn))
   const to = term.endsOn ? monthYear(site.locale, new Date(term.endsOn)) : site.strings.present
-  return `${from} – ${to}`
+  return fill(site.strings.termSpan, { span: `${from} – ${to}` })
 }
+
+/** Two labels joined as the redesign's section labels join them, with room round the dot. */
+export const labelPair = (first: string, second: string): string =>
+  `${first}\u00a0\u00a0·\u00a0\u00a0${second}`
 
 /** The seat's pills: office, area (linking to its page) and the term. */
 function SeatPills({
@@ -189,19 +193,28 @@ export function OfficialBand({
   id,
   title,
   aside,
+  asideEnd = false,
   children,
 }: {
   id: string
   title: string
   /** Shown beside the label, such as a count. */
   aside?: ReactNode
+  /** Puts the aside at the far end of the row, as the archived list's total. */
+  asideEnd?: boolean
   children: ReactNode
 }) {
   return (
     <section aria-labelledby={id}>
       <Container className="pt-7 pb-8">
-        <div className="mb-6 flex flex-wrap items-baseline gap-x-2.5 gap-y-2 border-t border-line pt-4">
-          <SectionLabel id={id} className="mb-0">
+        <div
+          className={cn(
+            'mb-6 flex flex-wrap items-center gap-x-2.5 gap-y-2 border-t border-line pt-4',
+            asideEnd && 'justify-between',
+          )}
+        >
+          {/* The label's own bottom margin would double the row's, and a plain mb-0 loses to it. */}
+          <SectionLabel id={id} className="mb-0!">
             {title}
           </SectionLabel>
           {aside}
@@ -272,7 +285,7 @@ export function KeyClaimFeature({
   const status = deadlineStatus(site, claim)
   const place = claim.area ?? claim.seat?.area ?? null
   return (
-    <OfficialBand id="key-claim" title={`${t.keyClaim} · ${t.chosenByEditor}`}>
+    <OfficialBand id="key-claim" title={labelPair(t.keyClaim, t.chosenByEditor)}>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] items-start gap-x-12 gap-y-7">
         {claim.image && (
           <Link href={href} aria-label={claim.title}>
@@ -385,20 +398,22 @@ export function RecordSoFar({
   const thin = record.form === 'counts'
   const live = part.scale.ratings.filter((r) => !r.retired)
   const empty = live.filter((r) => !part.figures.byRating[r.slug]).length
+  const facts = [
+    thin ? t.tooFewForShare : null,
+    lastReviewedAt
+      ? fill(t.countryReviewed, { date: longDate(site.locale, lastReviewedAt) }).replace(/\.$/, '')
+      : null,
+  ].filter((fact): fact is string => Boolean(fact))
   const foot = (
     <p className="mt-1.5 text-[11px] leading-[1.6] tracking-[.05em] text-muted uppercase">
-      <Dots
-        parts={[
-          `n=${part.figures.total}`,
-          thin ? t.tooFewForShare : null,
-          lastReviewedAt
-            ? fill(t.countryReviewed, { date: longDate(site.locale, lastReviewedAt) }).replace(
-                /\.$/,
-                '',
-              )
-            : null,
-        ]}
-      />
+      {/* "n" is the statistician's letter and stays lower case. */}
+      <span className="normal-case">n={part.figures.total}</span>
+      {facts.map((fact) => (
+        <span key={fact}>
+          <span aria-hidden="true">{'\u00a0\u00a0·\u00a0\u00a0'}</span>
+          {fact}
+        </span>
+      ))}
     </p>
   )
   return (
@@ -434,21 +449,48 @@ export function RecordSoFar({
   )
 }
 
+/** The claim table's columns on wider screens, by its third column and whether rows have thumbnails. */
+const TABLE_COLS = {
+  'topic-thumbs': 'md:grid-cols-[72px_150px_minmax(0,1fr)_120px_140px]',
+  'topic-plain': 'md:grid-cols-[150px_minmax(0,1fr)_120px_150px]',
+  'actor-thumbs': 'md:grid-cols-[72px_150px_minmax(0,1fr)_190px_130px]',
+  'actor-plain': 'md:grid-cols-[150px_minmax(0,1fr)_190px_130px]',
+  'place-thumbs': 'md:grid-cols-[72px_150px_minmax(0,1fr)_200px_140px]',
+  'place-plain': 'md:grid-cols-[150px_minmax(0,1fr)_200px_140px]',
+} as const
+
+/** A claim in a table: a summary, with its place when the full claim was read. */
+export type ClaimTableItem = ClaimSummary & Partial<Pick<Claim, 'area' | 'seat'>>
+
 /**
- * Claims as table rows: thumbnail, rating, title, topic, and where each
- * stands against its deadline, or a fixed label such as "Final Sep 2022".
+ * Claims as table rows: thumbnail, rating, title, then the topic, who made it
+ * or where it applies, and where each stands against its deadline, or a fixed
+ * label such as "Final Sep 2022".
  */
 export function ClaimTable({
   site,
+  code,
   claims,
   status,
+  thumbs: withThumbs = true,
+  column = 'topic',
 }: {
   site: SiteInfo
-  claims: readonly ClaimSummary[]
+  /** The country, for links to whoever made each claim. Needed for the actor column. */
+  code?: string
+  claims: readonly ClaimTableItem[]
   /** The last column for every row. Defaults to each claim's deadline. */
   status?: string | undefined
+  /** Thumbnails, when any claim has a photograph. An archived list has none. */
+  thumbs?: boolean
+  /**
+   * What the column before the deadline shows: the topic, who made the claim,
+   * or where it applies. A place needs the full claims; a summary has none.
+   */
+  column?: 'topic' | 'actor' | 'place'
 }) {
-  const thumbs = claims.some((c) => c.image)
+  const thumbs = withThumbs && claims.some((c) => c.image)
+  const cols = TABLE_COLS[`${column}-${thumbs ? 'thumbs' : 'plain'}`]
   return (
     <ul className="grid gap-px overflow-hidden rounded-lg bg-tile">
       {claims.map((claim) => {
@@ -457,10 +499,10 @@ export function ClaimTable({
           <li
             key={`${claim.country}-${claim.slug}`}
             className={cn(
-              'grid items-center gap-x-5 gap-y-2 bg-white py-3 pe-[18px] ps-3',
+              'grid items-center gap-x-5 gap-y-2 bg-white',
               thumbs
-                ? 'grid-cols-[72px_minmax(0,1fr)] md:grid-cols-[72px_150px_minmax(0,1fr)_120px_140px]'
-                : 'grid-cols-1 md:grid-cols-[150px_minmax(0,1fr)_120px_140px]',
+                ? cn('grid-cols-[72px_minmax(0,1fr)] py-3 ps-3 pe-[18px]', cols)
+                : cn('grid-cols-1 px-[18px] py-[15px]', cols),
             )}
           >
             {thumbs && (
@@ -477,16 +519,25 @@ export function ClaimTable({
             >
               {claim.title}
             </Link>
-            <span className="text-[10px] leading-[1.3] font-medium tracking-[.1em] text-muted uppercase max-md:hidden">
-              {claim.topic?.name}
-            </span>
+            {column === 'actor' ? (
+              <Link
+                href={actorPath(site.locale, code ?? claim.country, claim.actor.slug)}
+                className="text-[12px] leading-[1.4] text-muted hover:text-muted hover:opacity-70 max-md:hidden"
+              >
+                {claim.actor.name}
+              </Link>
+            ) : (
+              <span className="text-[10px] leading-[1.3] font-medium tracking-[.1em] text-muted uppercase max-md:hidden">
+                {column === 'place' ? (claim.area ?? claim.seat?.area)?.name : claim.topic?.name}
+              </span>
+            )}
             <span
               className={cn(
                 'text-[11px] leading-normal tracking-[.04em] uppercase',
                 due?.alert ? 'text-alert' : 'text-muted',
               )}
             >
-              {status ?? due?.text}
+              {status ?? due?.text ?? site.strings.noDeadline}
             </span>
           </li>
         )
@@ -528,7 +579,6 @@ export function ChangeCards({
                   {claim.title}
                 </Link>
               </h3>
-              <p className="mb-2 text-[13px] leading-normal text-ink-2">{update.title}</p>
               <Tag>
                 {fill(t.changedOn, {
                   date:
@@ -564,7 +614,8 @@ export function ArchivedBanner({
   const next: ActorRef | null = term?.successor ?? null
   return (
     <div className="border-b border-line-soft bg-surface">
-      <Container className="flex flex-wrap items-center gap-3.5 py-3.5">
+      {/* The strip runs the width of the page, outside the content column, as the design has it. */}
+      <div className="flex flex-wrap items-center gap-3.5 px-5 py-3.5 sm:px-7">
         <span className="text-[9.5px] leading-none font-semibold tracking-[.14em] text-ink-2 uppercase">
           {t.archivedRecord}
         </span>
@@ -577,7 +628,7 @@ export function ArchivedBanner({
         {next && (
           <ArrowLink href={actorPath(site.locale, code, next.slug)}>{t.whoHoldsNow}</ArrowLink>
         )}
-      </Container>
+      </div>
     </div>
   )
 }
@@ -605,7 +656,9 @@ export function ArchivedIntro({
   return (
     <section aria-labelledby="who-this-is">
       <Container className="pt-7 pb-8">
-        <SectionLabel id="who-this-is">{t.whoThisIs}</SectionLabel>
+        <SectionLabel id="who-this-is" rule>
+          {t.whoThisIs}
+        </SectionLabel>
         <div className="flex flex-wrap items-start gap-8">
           <span className="relative size-32 flex-none overflow-hidden rounded-full border-[3px] border-line bg-tile">
             {actor.image && <Photo image={actor.image} className="size-full grayscale" />}

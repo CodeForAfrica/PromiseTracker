@@ -232,6 +232,7 @@ describe('homepage sections', () => {
     const area = {
       slug: 'nairobi-county',
       name: 'Nairobi County',
+      type: 'county',
       representatives: [{ holders: [{ slug: 'a' }, { slug: 'b' }] }, { holders: [{ slug: 'c' }] }],
     } as unknown as Area
     const across = html(
@@ -374,6 +375,7 @@ describe('homepage sections', () => {
     const area = {
       slug: 'nairobi-county',
       name: 'Nairobi County',
+      type: 'county',
       representatives: [{ holders: [{ slug: 'a' }, { slug: 'b' }] }],
     } as unknown as Area
     const focus = (form: Figures['form']) =>
@@ -449,7 +451,9 @@ describe('country, claim and actor sections', () => {
   it("shows a country's picks and its snapshot", () => {
     const picks = html(CountryInFocus({ site: site(), code: 'ke', actors: [], claims: [summary] }))
     expect(picks).toContain('Build 5000 homes in Kibra')
-    expect(html(Snapshot({ site: site(), figures: figures('counts') }))).toContain('Snapshot')
+    expect(html(Snapshot({ site: site(), figures: figures('counts') }))).toContain(
+      'Country snapshot',
+    )
   })
 
   it('lists the latest analysis, with a byline only when there is one', () => {
@@ -1087,7 +1091,7 @@ describe('the redesign pages in each of their states', () => {
     // The API counts the changes over the whole history, past what the timeline shows.
     expect(full).toMatch(/>6</)
     // The date it went live, not the verification date.
-    expect(full).toContain('October 14, 2022')
+    expect(full).toContain('14 October 2022')
     const sparse = html(
       ClaimFacts({
         site: site(),
@@ -1137,7 +1141,11 @@ describe('the redesign pages in each of their states', () => {
     ).not.toContain('<img')
     expect(html(AnalysisFeature({ site: site(), articles: [] }))).toBe('')
     const band = html(UpdateBand({ site: site(), claim: fullClaim() }))
-    expect(band).toContain('/en/ke/p/kibra-housing/update?kind=correction')
+    // A plain form that opens the full update form with the kind and the text carried over.
+    expect(band).toContain('action="/en/ke/p/kibra-housing/update"')
+    expect(band).toContain('method="get"')
+    expect(band).toContain('value="correction"')
+    expect(band).toContain('name="text"')
   })
 
   it('shows the key claim and the record, in both forms', () => {

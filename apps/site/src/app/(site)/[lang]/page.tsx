@@ -13,7 +13,6 @@ import {
   listRule,
   localePath,
   onFirstScale,
-  Partners,
   SisterTools,
   SiteFooter,
   SiteHeader,
@@ -209,15 +208,17 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
               tallies={counts}
             />
           )}
-          {shows('home.partners', forced, listRule(site.partners.length)) && (
-            <Partners site={site} partners={site.partners} />
-          )}
           {shows('home.sister-tools', forced, listRule(site.sisterTools.length)) && (
             <SisterTools site={site} tools={site.sisterTools} />
           )}
         </main>
       </div>
-      <SiteFooter site={site} logo={LOGO} />
+      {/* Who we work with sits in the footer, as on every page, unless an editor turned it off. */}
+      <SiteFooter
+        site={site}
+        logo={LOGO}
+        partners={shows('home.partners', forced, listRule(site.partners.length))}
+      />
     </>
   )
 }

@@ -11,6 +11,7 @@ import {
   finalStatus,
   KeyClaimFeature,
   LatestAnalysis,
+  labelPair,
   listRule,
   localePath,
   NotAvailableNotice,
@@ -121,8 +122,16 @@ export default async function ActorPage({ params, searchParams }: Props) {
   const claimList = claims && (
     <OfficialBand
       id="claims"
-      title={archived ? `${t.claims} · ${t.finalRatings}` : t.claims}
-      aside={<CountBadge n={claims.total} />}
+      title={archived ? labelPair(t.claims, t.finalRatings) : t.claims}
+      aside={
+        archived ? (
+          // The closed record states its total plainly, at the end of the row.
+          <span className="text-[20px] leading-[1.2] font-medium">{claims.total}</span>
+        ) : (
+          <CountBadge n={claims.total} />
+        )
+      }
+      asideEnd={archived}
     >
       {!archived && (
         <ClaimFilters
@@ -158,6 +167,7 @@ export default async function ActorPage({ params, searchParams }: Props) {
           site={site}
           claims={claims.items}
           status={archived ? finalStatus(site, actor) : undefined}
+          thumbs={!archived}
         />
       )}
       {next && (

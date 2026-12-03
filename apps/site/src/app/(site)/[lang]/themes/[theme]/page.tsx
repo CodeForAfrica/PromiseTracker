@@ -6,7 +6,19 @@ import { notFound } from 'next/navigation'
 import { findSite, followRedirect, getTheme, LOGO, loadShell, orNull } from '@/data'
 import { alternates } from '@/seo'
 
-type Props = { params: Promise<{ lang: string; theme: string }> }
+type Props = {
+  params: Promise<{ lang: string; theme: string }>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}
+
+/** The list's filters from the address, ignoring any repeated or unknown ones. */
+const filters = (query: Record<string, string | string[] | undefined>) =>
+  Object.fromEntries(
+    (['country', 'rating'] as const).flatMap((key) => {
+      const value = query[key]
+      return typeof value === 'string' && value ? [[key, value]] : []
+    }),
+  )
 
 /** Rendered on the first visit and cached, like every page (section 17). */
 export function generateStaticParams(): never[] {
@@ -28,8 +40,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** A theme's page (section 10.2): its claims across countries, with figures by country. */
-export default async function ThemePage({ params }: Props) {
+export default async function ThemePage({ params, searchParams }: Props) {
   const { lang, theme: slug } = await params
+  const query = (await searchParams) ?? {}
   const shell = await loadShell(lang)
   const theme = await orNull(getTheme(lang, slug))
   if (!theme) {
@@ -46,7 +59,7 @@ export default async function ThemePage({ params }: Props) {
   }
   return (
     <PageShell {...shell} logo={LOGO}>
-      <ThemeView site={shell.site} theme={theme} />
+      <ThemeView site={shell.site} theme={theme} selected={filters(query)} />
     </PageShell>
   )
 }

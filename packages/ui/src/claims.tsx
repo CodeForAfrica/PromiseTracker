@@ -2,8 +2,10 @@ import type {
   Claim,
   ClaimSummary,
   Figures,
+  Image,
   RatingScale,
   SiteInfo,
+  Topic,
   TopicSummary,
 } from '@promisetracker/contract'
 import Link from 'next/link'
@@ -11,11 +13,15 @@ import type { ReactNode } from 'react'
 
 import { actorPath, CountrySection, seatLabel } from './actors'
 import { Container } from './Container'
-import { fill } from './fill'
+import { firstTierShare, Photo } from './editorial'
+import { Flag } from './Flag'
+import { counted, fill } from './fill'
+import { HeroKicker, HeroLede, HeroStats, HeroTitle, PhotoHero } from './hero'
 import { ClaimRecord, LastReviewed } from './history'
 import { formatPartialDate } from './partialDate'
 import { claimPath, localePath } from './paths'
 import { RatingChip, RatingLegend, TierBar } from './ratings'
+import { Dots } from './Text'
 
 /** A topic's page: `/{lang}/topics/{topic}`. */
 export const topicPath = (locale: string, slug: string): string =>
@@ -413,6 +419,133 @@ export function CountryFigures({
           <FiguresBlock site={site} figures={figures} />
         </li>
       ))}
+    </ul>
+  )
+}
+
+/** Several sets of figures added together, such as a topic's in every country. */
+export function addFigures(sets: readonly Figures[]): Figures {
+  const byRating: Record<string, number> = {}
+  for (const set of sets)
+    for (const [slug, n] of Object.entries(set.byRating)) byRating[slug] = (byRating[slug] ?? 0) + n
+  return {
+    total: sets.reduce((n, set) => n + set.total, 0),
+    // Each set already passed the threshold or not; if one did, the sum does too.
+    form: sets.some((set) => set.form === 'percentages') ? 'percentages' : 'counts',
+    byRating,
+    byTier: {},
+  }
+}
+
+/**
+ * A topic's hero: a photograph of one of its claims, its name and
+ * description, and its claims, countries and share in the first tier. Below
+ * the threshold the figures become one line of counts (section 10.4).
+ */
+export function TopicHero({
+  site,
+  topic,
+  image = null,
+}: {
+  site: SiteInfo
+  topic: Topic
+  /** A photograph for the band, such as one of its claims'. */
+  image?: Image | null
+}) {
+  const t = site.strings
+  const figures = addFigures(topic.countries.map((c) => c.figures))
+  const share = figures.total > 0 ? firstTierShare(site, figures) : null
+  const full = figures.form === 'percentages' && share !== null
+  return (
+    <PhotoHero
+      image={image?.url}
+      aside={
+        full && (
+          <HeroStats
+            stats={[
+              { value: String(figures.total), label: t.trackedClaims },
+              { value: String(topic.countries.length), label: t.countriesNav },
+              { value: share.share, label: share.tier },
+            ]}
+          />
+        )
+      }
+    >
+      <HeroKicker>{topic.parent ? topic.parent.name : t.filterTopic}</HeroKicker>
+      <HeroTitle>{topic.name}</HeroTitle>
+      {topic.description && <HeroLede>{topic.description}</HeroLede>}
+      {!full && figures.total > 0 && (
+        <p className="mt-4 text-[10.5px] leading-[1.6] font-medium tracking-[.1em] text-line-2 uppercase">
+          <Dots
+            parts={[
+              counted(figures.total, t.claimCountOne, t.claimCount),
+              share ? `${share.share} ${share.tier}` : null,
+            ]}
+          />
+        </p>
+      )}
+    </PhotoHero>
+  )
+}
+
+/**
+ * A topic's figures in each country as the redesign's cards: a photograph,
+ * the flag and name, the tier bar and the share in the first tier. Each
+ * leads to the topic's claims in that country.
+ */
+export function CountryCards({
+  site,
+  topic,
+  countries,
+}: {
+  site: SiteInfo
+  topic: string
+  countries: readonly {
+    country: { code: string; name: string }
+    figures: Figures
+    /** A photograph for the card, such as one of the country's claims on the topic. */
+    image?: Image | null | undefined
+  }[]
+}) {
+  const t = site.strings
+  return (
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,210px),1fr))] gap-4">
+      {countries.map(({ country, figures, image }) => {
+        const share = figures.total > 0 ? firstTierShare(site, figures) : null
+        return (
+          <li key={country.code} className="flex">
+            <Link
+              href={`${topicPath(site.locale, topic)}?country=${country.code}`}
+              className="flex w-full flex-col overflow-hidden rounded-[10px] border border-line-2 bg-white text-ink hover:text-ink hover:opacity-85"
+            >
+              <span className="block aspect-[3/2] bg-tile">
+                {image && <Photo image={image} className="size-full" />}
+              </span>
+              <span className="grid gap-2 px-[18px] pt-4 pb-[18px]">
+                <span className="flex items-center gap-2 text-[18px] leading-[1.25] font-semibold">
+                  <Flag code={country.code} size={18} />
+                  {country.name}
+                </span>
+                {share && figures.form === 'percentages' && (
+                  <TierBar
+                    scale={share.scale}
+                    counts={share.figures.byRating}
+                    className="mt-1 h-2 gap-[3px] rounded-[4px]"
+                  />
+                )}
+                <span className="flex justify-between gap-2 text-[12.5px] leading-[1.4] text-ink-2">
+                  <span>{counted(figures.total, t.claimCountOne, t.claimCount)}</span>
+                  {share && (
+                    <span className="font-semibold text-ink">
+                      {share.share} {share.tier.toLocaleLowerCase(site.locale)}
+                    </span>
+                  )}
+                </span>
+              </span>
+            </Link>
+          </li>
+        )
+      })}
     </ul>
   )
 }

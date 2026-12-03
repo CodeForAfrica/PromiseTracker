@@ -191,7 +191,11 @@ export function NavLinks({
           heading={site.strings.otherCountries}
           countries={rest}
           trigger={
-            <button type="button" className={cn(navItem(false, compact), 'cursor-pointer')}>
+            <button
+              type="button"
+              // Buttons do not inherit the nav's capitals.
+              className={cn(navItem(false, compact), 'cursor-pointer uppercase')}
+            >
               {site.strings.moreCountries}
               {chevron}
             </button>
@@ -300,7 +304,9 @@ export function SiteHeader({
         {hasNav && (
           <nav
             aria-label={t.countriesNav}
-            className="hidden min-w-0 flex-1 items-stretch gap-x-[26px] text-[11.5px] leading-none tracking-[.13em] uppercase nav:flex"
+            // Never narrower than its links, so the search box shrinks instead of
+            // sliding under them.
+            className="hidden flex-1 items-stretch gap-x-[26px] text-[11.5px] leading-none tracking-[.13em] uppercase nav:flex"
           >
             <NavLinks site={site} countries={data.countries} active={data.active} />
           </nav>
@@ -311,7 +317,13 @@ export function SiteHeader({
             // search is the menu's first link.
             <SearchPill site={site} className={hasNav ? 'max-sm:hidden' : ''} />
           )}
-          <LangToggle locale={site.locale} languages={site.languages} label={t.language} />
+          {/* On the narrowest phones a third language no longer fits beside the logo, and
+              the menu repeats the switch at its foot. */}
+          <span
+            className={cn('contents', hasNav && site.languages.length > 2 && 'max-[420px]:hidden')}
+          >
+            <LangToggle locale={site.locale} languages={site.languages} label={t.language} />
+          </span>
           {hasNav && <SiteMenu {...data} />}
         </div>
       </Container>

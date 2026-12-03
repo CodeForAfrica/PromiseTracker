@@ -426,7 +426,7 @@ test('the home page shows every section an editor filled in (section 10.2)', asy
   await expect(page.getByRole('region', { name: 'What we have tracked' })).toHaveCount(0)
   await expect(
     page
-      .getByRole('region', { name: 'Who we work with' })
+      .getByRole('region', { name: 'In partnership with' })
       .getByRole('link', { name: 'Code for Africa' }),
   ).toBeVisible()
   await expect(

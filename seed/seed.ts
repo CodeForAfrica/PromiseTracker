@@ -228,6 +228,7 @@ type Localized = { en: string; fr?: string }
 type Block =
   | { p: string }
   | { h2: string }
+  | { h3: string }
   | { ol: readonly string[] }
   | { link: { text: string; url: string } }
 type EditorialSeed = {
@@ -261,6 +262,8 @@ type EditorialSeed = {
   countryPicks: { country: string; actors: string[]; claims: string[] }[]
   /** How many claims a figure needs before it shows as a percentage. */
   figuresThreshold: number
+  /** The claim shown first on an actor's page, with why it matters. */
+  keyClaims: { country: string; actor: string; claim: string; note: Localized }[]
   footer: { about: Localized }
   /** The header's links after the countries. A path opens in the reader's language. */
   navigation: { label: Localized; url: string }[]
@@ -279,7 +282,7 @@ const text = (value: string) => ({
   version: 1,
 })
 
-/** Rich text, as the admin's editor saves it, from paragraphs, headings, numbered lists and links. */
+/** Rich text, as the admin's editor saves it, from paragraphs, two levels of heading, numbered lists and links. */
 export function richText(blocks: readonly Block[]) {
   const node = { format: '', indent: 0, version: 1, direction: 'ltr' as const }
   return {
@@ -289,6 +292,8 @@ export function richText(blocks: readonly Block[]) {
       children: blocks.map((block) => {
         if ('h2' in block)
           return { ...node, type: 'heading', tag: 'h2', children: [text(block.h2)] }
+        if ('h3' in block)
+          return { ...node, type: 'heading', tag: 'h3', children: [text(block.h3)] }
         if ('ol' in block) {
           return {
             ...node,
@@ -533,6 +538,35 @@ export async function seedEditorial(payload: Payload): Promise<ImportResult['cou
           }
         : null,
     )
+  }
+
+  for (const entry of seed.keyClaims) {
+    const countryId = await country(entry.country)
+    const actorId = await idBySlug(payload, 'actors', entry.actor, countryId)
+    if (!actorId) throw new Error(`The editorial seed names an unknown actor: ${entry.actor}`)
+    const actor = await payload.findByID({ collection: 'actors', id: actorId, ...system })
+    // A key claim an editor chose stays.
+    if (actor.keyClaim) {
+      counts.skip += 1
+      continue
+    }
+    await payload.update({
+      collection: 'actors',
+      id: actorId,
+      locale: 'en',
+      data: { keyClaim: await claim(entry.country, entry.claim), keyClaimNote: entry.note.en },
+      ...system,
+    })
+    if (entry.note.fr) {
+      await payload.update({
+        collection: 'actors',
+        id: actorId,
+        locale: 'fr',
+        data: { keyClaimNote: entry.note.fr },
+        ...system,
+      })
+    }
+    counts.update += 1
   }
 
   counts[(await seedFooter(payload, seed.footer)) ? 'update' : 'skip'] += 1

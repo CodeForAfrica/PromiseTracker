@@ -6,6 +6,7 @@ import type {
   ArticleSummary,
   Claim,
   ClaimSummary,
+  Evidence,
   Figures,
   Image,
   Overview,
@@ -20,8 +21,20 @@ import type { ReactNode } from 'react'
 
 import { ActorGrid, actorPath, CountrySection } from './actors'
 import { Container } from './Container'
-import { ClaimList, CountryFigures, FiguresBlock, figureFormat, scalesOf } from './claims'
+import {
+  ClaimFilters,
+  ClaimList,
+  FiguresBlock,
+  figureFormat,
+  ratingChoices,
+  scalesOf,
+} from './claims'
+import { cn } from './cn'
+import { Flag } from './Flag'
 import { counted, fill } from './fill'
+import { HeroKicker, HeroLede, HeroStats, HeroTitle, PhotoHero } from './hero'
+import { CountBadge, deadlineStatus } from './official'
+import { dateLocale, formatPartialDate } from './partialDate'
 import { claimPath, localePath } from './paths'
 import { orderedRatings, RatingChip, TierBar, tierCount } from './ratings'
 import { Dots, Kicker, SectionLabel, Tag } from './Text'
@@ -45,8 +58,11 @@ export const articlePath = (locale: string, code: string, slug: string): string 
 export const pageHref = (locale: string, page: Pick<PageSummary, 'path' | 'link'>): string =>
   page.link ?? localePath(locale, `/${page.path}`)
 
+// Day first in English ("4 September 2026"), as the redesign writes dates.
+export { dateLocale }
+
 export const longDate = (locale: string, day: string): string =>
-  new Intl.DateTimeFormat(locale, {
+  new Intl.DateTimeFormat(dateLocale(locale), {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -78,6 +94,13 @@ export function RichText({ html, className }: { html: string; className?: string
 }
 
 // Homepage
+
+/**
+ * Portraits are shown in grey and turn to colour when their card is pointed
+ * at, as the redesign has them. The card carries the `group` class.
+ */
+export const PORTRAIT =
+  'grayscale transition-[filter] duration-500 ease-out group-hover:grayscale-0 group-focus-visible:grayscale-0'
 
 /** A photograph from the media store, cropped to the card. */
 export function Photo({ image, className }: { image: Image; className?: string }) {
@@ -116,6 +139,24 @@ export function ArrowLink({
       </span>
     </Link>
   )
+}
+
+const EVIDENCE_KIND = {
+  document: 'evidenceDocument',
+  dataset: 'evidenceDataset',
+  'social-post': 'evidenceSocialPost',
+  article: 'evidenceArticle',
+} as const satisfies Record<Evidence['kind'], keyof SiteInfo['strings']>
+
+/**
+ * Where a piece of evidence comes from, as the redesign writes it: the
+ * publisher, or for a post the day it went up, then the kind unless it is a
+ * plain document.
+ */
+function evidenceLine(site: SiteInfo, e: Evidence): (string | null)[] {
+  const posted =
+    e.kind === 'social-post' && e.date ? formatPartialDate(dateLocale(site.locale), e.date) : null
+  return [posted ?? e.publisher, e.kind === 'document' ? null : site.strings[EVIDENCE_KIND[e.kind]]]
 }
 
 /** "A real claim": the editor's pick, with its photograph, rating and where its evidence comes from. */
@@ -185,11 +226,9 @@ export function FeaturedClaim({
                 {evidence.map((e) => (
                   <li key={e.id}>
                     <p className="text-[13px] leading-[1.45] font-medium">{e.title}</p>
-                    {e.publisher && (
-                      <p className="mt-0.5 text-[10.5px] leading-normal tracking-[.04em] text-muted uppercase">
-                        {e.publisher}
-                      </p>
-                    )}
+                    <p className="mt-0.5 text-[10.5px] leading-normal tracking-[.04em] text-muted uppercase">
+                      <Dots parts={evidenceLine(site, e)} />
+                    </p>
                   </li>
                 ))}
               </ul>
@@ -213,9 +252,15 @@ export type FocusClaim = {
 function ClaimCard({ site, item }: { site: SiteInfo; item: FocusClaim }) {
   const { claim } = item
   return (
-    <article>
+    <article className="min-w-0">
       {item.image && <Photo image={item.image} className="mb-3.5 aspect-[3/2] rounded-lg" />}
-      {claim.rating && <RatingChip rating={claim.rating} />}
+      {/* Two cards share a phone's width, so a long rating wraps instead of pushing past it. */}
+      {claim.rating && (
+        <RatingChip
+          rating={claim.rating}
+          className="max-w-full leading-[1.2]! whitespace-normal!"
+        />
+      )}
       <h4 className="mt-[11px] mb-1.5 text-[17px] leading-[1.3] font-semibold tracking-[-.01em]">
         <Link
           href={claimPath(site.locale, claim.country, claim.slug)}
@@ -276,17 +321,25 @@ function PersonCard({ site, code, actor }: { site: SiteInfo; code: string; actor
   return (
     <Link
       href={actorPath(site.locale, code, actor.slug)}
-      className="flex flex-col justify-between gap-3.5 rounded-lg border border-line-2 bg-white p-[18px] text-ink hover:text-ink hover:opacity-85"
+      className="group flex flex-col justify-between gap-3.5 rounded-lg border border-line-2 bg-white p-[18px] text-ink hover:text-ink hover:opacity-85"
     >
       <span className="flex items-center gap-3">
+        {/* The ring in the colour of their commonest rating, with a white gap inside it. */}
         <span
-          className="relative size-[52px] flex-none overflow-hidden rounded-full border-2 border-line bg-tile"
+          className="relative size-[52px] flex-none rounded-full border-2 border-line bg-white p-[2px]"
           style={ring ? { borderColor: ring } : undefined}
         >
-          {actor.image && (
-            // biome-ignore lint/performance/noImgElement: portraits come from the media store at many sizes
-            <img src={actor.image.url} alt="" className="size-full object-cover" loading="lazy" />
-          )}
+          <span className="block size-full overflow-hidden rounded-full bg-tile">
+            {actor.image && (
+              // biome-ignore lint/performance/noImgElement: portraits come from the media store at many sizes
+              <img
+                src={actor.image.url}
+                alt=""
+                className={cn('size-full object-cover', PORTRAIT)}
+                loading="lazy"
+              />
+            )}
+          </span>
         </span>
         <span className="min-w-0">
           <span className="block text-[16px] leading-[1.25] font-semibold">{actor.name}</span>
@@ -330,6 +383,9 @@ function combined(people: readonly Actor[]): Figures {
 const answering = (area: Area): number =>
   new Set(area.representatives.flatMap((seat) => seat.holders.map((h) => h.slug))).size
 
+/** An area's kind, such as "county" or "sub-county", as words for the place card's tag. */
+const areaType = (type: string): string => type.replace(/[-_]+/g, ' ')
+
 /** The featured place, with the share of its claims in the first tier and who answers for it. */
 function PlaceCard({ site, place }: { site: SiteInfo; place: NonNullable<FocusPlace> }) {
   const t = site.strings
@@ -341,7 +397,9 @@ function PlaceCard({ site, place }: { site: SiteInfo; place: NonNullable<FocusPl
       href={localePath(site.locale, `/${place.country}/${place.area.slug}`)}
       className="flex flex-col rounded-lg border border-line-2 bg-white p-[18px] text-ink hover:text-ink hover:opacity-85"
     >
-      {place.countryName && <Tag>{place.countryName}</Tag>}
+      <Tag>
+        <Dots parts={[areaType(place.area.type), place.countryName]} />
+      </Tag>
       <span className="mt-1.5 mb-4 block text-[20px] leading-[1.2] font-semibold">
         {place.area.name}
       </span>
@@ -508,7 +566,8 @@ export function HowRatingsWork({
             )}
           </div>
           {figures && (
-            <div className="flex-none">
+            // Its own width, but never wider than the band, so the counts wrap on a phone.
+            <div className="max-w-full flex-none">
               <p className="flex items-baseline gap-3.5">
                 <span className="text-[64px] leading-[.9] font-semibold tracking-[-.035em] sm:text-[88px]">
                   {number(site.locale, overview.figures.total)}
@@ -848,42 +907,223 @@ export function ArticleView({ site, article }: { site: SiteInfo; article: Articl
 
 // Themes
 
-/** A theme's page: its introduction, figures by country, and its claims. */
-export function ThemeView({ site, theme }: { site: SiteInfo; theme: Theme }) {
+/** Figures for several sets of claims, added together. */
+function sumFigures(parts: readonly Figures[]): Figures {
+  const byRating: Record<string, number> = {}
+  for (const part of parts)
+    for (const [slug, n] of Object.entries(part.byRating))
+      byRating[slug] = (byRating[slug] ?? 0) + n
+  return {
+    total: parts.reduce((n, p) => n + p.total, 0),
+    // Each set passed the threshold or not; if one did, the sum does too.
+    form: parts.some((p) => p.form === 'percentages') ? 'percentages' : 'counts',
+    byRating,
+    byTier: {},
+  }
+}
+
+/** A country's card in By country: a photograph, its tier bar, the count and the share. */
+function ThemeCountryCard({
+  site,
+  country,
+  figures,
+  image,
+}: {
+  site: SiteInfo
+  country: { code: string; name: string }
+  figures: Figures
+  image: Image | null
+}) {
   const t = site.strings
+  const share = figures.total > 0 ? firstTierShare(site, figures) : null
+  return (
+    <Link
+      href={localePath(site.locale, `/${country.code}`)}
+      className="flex flex-col overflow-hidden rounded-[10px] border border-line-2 bg-white text-ink hover:text-ink hover:opacity-85"
+    >
+      {image && <Photo image={image} className="aspect-[3/2]" />}
+      <span className="grid gap-2 px-[18px] pt-4 pb-[18px]">
+        <span className="flex items-center gap-2 text-[18px] leading-[1.25] font-semibold">
+          <Flag code={country.code} size={18} />
+          {country.name}
+        </span>
+        {share && figures.form === 'percentages' && (
+          <TierBar
+            scale={share.scale}
+            counts={share.figures.byRating}
+            className="mt-1 h-2 gap-[3px] rounded-[4px]"
+          />
+        )}
+        <span className="flex justify-between gap-3 text-[12.5px] leading-[1.4] text-ink-2">
+          <span>{counted(figures.total, t.claimCountOne, t.claimCount)}</span>
+          {share && (
+            <span className="font-semibold text-ink">
+              {share.share} {share.tier.toLocaleLowerCase(site.locale)}
+            </span>
+          )}
+        </span>
+      </span>
+    </Link>
+  )
+}
+
+/**
+ * Claims as the redesign's table rows: thumbnail, rating, title, the
+ * country, and where each stands against its deadline.
+ */
+function ThemeClaimRows({
+  site,
+  claims,
+  countryName,
+}: {
+  site: SiteInfo
+  claims: readonly ClaimSummary[]
+  countryName: (code: string) => string | undefined
+}) {
+  const thumbs = claims.some((c) => c.image)
+  return (
+    <ul className="grid gap-px overflow-hidden rounded-lg bg-tile">
+      {claims.map((claim) => {
+        const due = deadlineStatus(site, claim)
+        return (
+          <li
+            key={`${claim.country}-${claim.slug}`}
+            className={cn(
+              'grid items-center gap-x-5 gap-y-2 bg-white py-3 ps-3 pe-[18px]',
+              thumbs
+                ? 'grid-cols-[72px_minmax(0,1fr)] md:grid-cols-[72px_150px_minmax(0,1fr)_200px_140px]'
+                : 'grid-cols-1 md:grid-cols-[150px_minmax(0,1fr)_200px_140px]',
+            )}
+          >
+            {thumbs && (
+              <span className="row-span-3 block h-[54px] w-[72px] overflow-hidden rounded-md bg-tile md:row-span-1">
+                {claim.image && <Photo image={claim.image} className="size-full" />}
+              </span>
+            )}
+            <span className="justify-self-start">
+              {claim.rating && <RatingChip rating={claim.rating} />}
+            </span>
+            <Link
+              href={claimPath(site.locale, claim.country, claim.slug)}
+              className="text-[14.5px] leading-[1.4] font-medium text-ink hover:text-ink hover:opacity-70"
+            >
+              {claim.title}
+            </Link>
+            <span className="text-[10px] leading-[1.3] font-medium tracking-[.1em] text-muted uppercase max-md:hidden">
+              {countryName(claim.country)}
+            </span>
+            <span
+              className={cn(
+                'text-[11px] leading-normal tracking-[.04em] uppercase',
+                due?.alert ? 'text-alert' : 'text-muted',
+              )}
+            >
+              {due?.text ?? claim.deadlineText}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/**
+ * A theme's page, in the redesign's topic layout: the photograph hero with
+ * the theme's figures, a card for each country, then its claims as table
+ * rows, which a reader can narrow by country and rating.
+ */
+export function ThemeView({
+  site,
+  theme,
+  selected = {},
+}: {
+  site: SiteInfo
+  theme: Theme
+  /** The filters in the address: `country` and `rating`. */
+  selected?: Readonly<Record<string, string>>
+}) {
+  const t = site.strings
+  const all = sumFigures(theme.figures.map((f) => f.figures))
+  const share = all.total > 0 ? firstTierShare(site, all) : null
+  const imageOf = (code?: string) =>
+    theme.claims.find((c) => c.image && (!code || c.country === code))?.image ?? null
+  const hero = theme.image ?? imageOf()
+  const names = new Map(
+    [...theme.countries, ...theme.figures.map((f) => f.country)].map((c) => [c.code, c.name]),
+  )
+  const shown = theme.claims.filter(
+    (c) =>
+      (!selected.country || c.country === selected.country) &&
+      (!selected.rating || c.rating?.slug === selected.rating),
+  )
+  const stats = [
+    { value: number(site.locale, theme.claims.length), label: t.trackedClaims },
+    { value: number(site.locale, names.size), label: t.trackedCountries },
+    ...(share && all.form === 'percentages' ? [{ value: share.share, label: share.tier }] : []),
+  ]
   return (
     <>
-      <section className="border-b border-line-soft">
-        <Container className="pt-12 pb-10">
-          <p className="mb-3 text-[11px] font-semibold tracking-[.12em] text-muted uppercase">
-            {t.themeLabel}
-          </p>
-          <h1 className="text-[36px] leading-[1.1] font-semibold tracking-[-.02em] sm:text-[48px]">
-            {theme.title}
-          </h1>
-          {theme.introduction && (
-            <p className="mt-3 max-w-[60ch] text-[16px] leading-[1.6] text-ink-2">
-              {theme.introduction}
-            </p>
+      <PhotoHero image={hero?.url} aside={<HeroStats stats={stats} />}>
+        <HeroKicker>{t.themeLabel}</HeroKicker>
+        <HeroTitle>{theme.title}</HeroTitle>
+        {theme.introduction && <HeroLede>{theme.introduction}</HeroLede>}
+      </PhotoHero>
+      {theme.figures.length > 0 && (
+        <section aria-labelledby="by-country">
+          <Container className="pt-11 pb-8">
+            <SectionLabel id="by-country">{t.figuresByCountry}</SectionLabel>
+            <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-4">
+              {theme.figures.map(({ country, figures }) => (
+                <li key={country.code} className="grid">
+                  <ThemeCountryCard
+                    site={site}
+                    country={country}
+                    figures={figures}
+                    image={imageOf(country.code)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </section>
+      )}
+      <section aria-labelledby="claims">
+        <Container className="pt-7 pb-8">
+          <div className="mb-[18px] flex flex-wrap items-center gap-2.5 border-t border-line pt-4">
+            <SectionLabel id="claims" className="mb-0!">
+              {t.themeClaims}
+            </SectionLabel>
+            <CountBadge n={theme.claims.length} />
+          </div>
+          {theme.claims.length > 1 && (
+            <ClaimFilters
+              site={site}
+              compact
+              selected={selected}
+              fields={[
+                {
+                  name: 'country',
+                  label: t.filterCountry,
+                  choices:
+                    names.size > 1 ? [...names].map(([value, label]) => ({ value, label })) : [],
+                },
+                {
+                  name: 'rating',
+                  label: t.filterRating,
+                  choices: ratingChoices(site).filter((r) =>
+                    theme.claims.some((c) => c.rating?.slug === r.value),
+                  ),
+                },
+              ]}
+            />
+          )}
+          {shown.length === 0 ? (
+            <p className="rounded-lg bg-surface p-6 text-[14px] text-ink-2">{t.noClaims}</p>
+          ) : (
+            <ThemeClaimRows site={site} claims={shown} countryName={(code) => names.get(code)} />
           )}
         </Container>
       </section>
-      {theme.figures.length > 0 && (
-        <CountrySection id="by-country" title={t.figuresByCountry}>
-          <CountryFigures
-            site={site}
-            countries={theme.figures}
-            href={(code) => localePath(site.locale, `/${code}`)}
-          />
-        </CountrySection>
-      )}
-      <CountrySection id="claims" title={t.themeClaims}>
-        {theme.claims.length === 0 ? (
-          <p className="text-[15px] text-ink-2">{t.noClaims}</p>
-        ) : (
-          <ClaimList site={site} claims={theme.claims} />
-        )}
-      </CountrySection>
     </>
   )
 }
