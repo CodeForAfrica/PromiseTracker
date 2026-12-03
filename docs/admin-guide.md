@@ -696,6 +696,9 @@ Public site > Site settings. Editors and super-admins can change these.
 These are per language: switch language at the top right to edit another. Interface text in a
 language with no translation shows in English.
 
+The header names the first three countries. The rest are listed under a menu whose label is
+"More countries" in Interface text, "More" by default.
+
 **Links.** Write a link to a page on this site as a path, such as `/methodology`. It opens in
 the reader's language, so one link serves every language. A full address, such as
 `https://pesacheck.org`, a file such as `/feed.xml`, and paths under `/api` or `/admin` are left
