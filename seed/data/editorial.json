@@ -15,7 +15,7 @@
       "countries": ["ke"]
     },
     { "name": "DW Akademie", "url": "https://akademie.dw.com", "logo": "dw-akademie.png" },
-    { "name": "Meedan", "url": "https://meedan.com", "logo": "meedan.png" },
+    { "name": "Meedan", "url": "https://meedan.org", "logo": "meedan.png" },
     { "name": "AWS", "url": "https://aws.amazon.com", "logo": "aws.png" }
   ],
   "sisterTools": [
@@ -193,7 +193,7 @@
   "footer": {
     "about": {
       "en": "PromiseTracker is a project of Code for Africa, the continent's largest network of civic technology and data journalism labs. Every rating is backed by dated, public evidence and verified with PesaCheck. All content is released under a Creative Commons Attribution Licence. Reuse it to hold leaders in your own community to account.",
-      "fr": "PromiseTracker est un projet de Code for Africa, le plus grand réseau de laboratoires de technologie civique et de journalisme de données du continent."
+      "fr": "PromiseTracker est un projet de Code for Africa, le plus grand réseau de laboratoires de technologie civique et de journalisme de données du continent. Chaque évaluation s’appuie sur des preuves publiques et datées, et est vérifiée avec PesaCheck. Tout le contenu est publié sous licence Creative Commons Attribution. Réutilisez-le pour demander des comptes aux dirigeants de votre communauté."
     }
   }
 }
