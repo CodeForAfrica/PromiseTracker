@@ -210,8 +210,9 @@ test('the officials list filters by office, and keeps the filter in the address'
   await page.getByLabel('Office', { exact: true }).selectOption('governor')
   await page.getByRole('button', { name: 'Show' }).click()
   await expect(page).toHaveURL(/office=governor/)
+  // Each row links the person and the place they answer for, so count rows, not links.
   const list = page.getByRole('main').getByRole('list').last()
-  await expect(list.getByRole('link')).toHaveCount(2)
+  await expect(list.getByRole('listitem')).toHaveCount(2)
   await expect(list).toContainText('Achieng Wekesa')
   await expect(list).toContainText('Zawadi Mutua')
 })
@@ -450,7 +451,8 @@ test('a theme page lists its claims, with figures by country', async ({ page }) 
 test('a claim page shows its latest analysis, which opens the article', async ({ page }) => {
   const { code } = seed().full
   await page.goto(`/en/${code}/p/kibra-housing`)
-  const analysis = page.getByRole('region', { name: 'Latest analysis' })
+  // The claim page names the section "Analysis", as the design does.
+  const analysis = page.getByRole('region', { name: 'Analysis', exact: true })
   await analysis.getByRole('link', { name: 'Why the Kibra homes are late' }).click()
   await expect(page).toHaveURL(`/en/${code}/a/why-the-kibra-homes-are-late`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Why the Kibra homes are late')

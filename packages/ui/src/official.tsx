@@ -579,6 +579,9 @@ export function ChangeCards({
                   {claim.title}
                 </Link>
               </h3>
+              {/* The design shows the rating it moved from here, which the API doesn't give
+                  yet, so the update's own title says what changed. */}
+              <p className="mb-2 text-[13px] leading-normal text-ink-2">{update.title}</p>
               <Tag>
                 {fill(t.changedOn, {
                   date:

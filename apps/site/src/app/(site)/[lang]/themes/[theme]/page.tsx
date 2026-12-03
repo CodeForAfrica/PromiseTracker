@@ -8,7 +8,7 @@ import { alternates } from '@/seo'
 
 type Props = {
   params: Promise<{ lang: string; theme: string }>
-  searchParams?: Promise<Record<string, string | string[] | undefined>>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 /** The list's filters from the address, ignoring any repeated or unknown ones. */
@@ -20,10 +20,12 @@ const filters = (query: Record<string, string | string[] | undefined>) =>
     }),
   )
 
-/** Rendered on the first visit and cached, like every page (section 17). */
-export function generateStaticParams(): never[] {
-  return []
-}
+/**
+ * Rendered for each request, since the list's filters are in the query. A
+ * static page can't read the query, so the production build fails it with
+ * DYNAMIC_SERVER_USAGE, as it does the search page.
+ */
+export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, theme } = await params
@@ -42,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** A theme's page (section 10.2): its claims across countries, with figures by country. */
 export default async function ThemePage({ params, searchParams }: Props) {
   const { lang, theme: slug } = await params
-  const query = (await searchParams) ?? {}
+  const query = await searchParams
   const shell = await loadShell(lang)
   const theme = await orNull(getTheme(lang, slug))
   if (!theme) {
