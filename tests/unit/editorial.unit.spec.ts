@@ -232,7 +232,7 @@ describe('homepage sections', () => {
     const area = {
       slug: 'nairobi-county',
       name: 'Nairobi County',
-      seats: [{ holders: [{}, {}] }, { holders: [{}] }],
+      representatives: [{ holders: [{ slug: 'a' }, { slug: 'b' }] }, { holders: [{ slug: 'c' }] }],
     } as unknown as Area
     const across = html(
       InFocus({
@@ -374,7 +374,7 @@ describe('homepage sections', () => {
     const area = {
       slug: 'nairobi-county',
       name: 'Nairobi County',
-      seats: [{ holders: [{}, {}] }],
+      representatives: [{ holders: [{ slug: 'a' }, { slug: 'b' }] }],
     } as unknown as Area
     const focus = (form: Figures['form']) =>
       html(

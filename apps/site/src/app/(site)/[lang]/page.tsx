@@ -1,4 +1,4 @@
-import type { Actor } from '@promisetracker/contract'
+import type { Actor, Area } from '@promisetracker/contract'
 import { isNotAvailable } from '@promisetracker/sdk'
 import type { CountryTally } from '@promisetracker/ui'
 import {
@@ -54,6 +54,13 @@ export async function generateMetadata({
 const available = async <T,>(read: Promise<T>): Promise<Exclude<T, { error: string }> | null> => {
   const found = await orNull(read)
   return found && !isNotAvailable(found) ? (found as Exclude<T, { error: string }>) : null
+}
+
+/** The people who answer for a place, its own and inner seats before the national ones. */
+const answeringFor = (area: Area): string[] => {
+  const local = area.representatives.filter((seat) => seat.area)
+  const national = area.representatives.filter((seat) => !seat.area)
+  return [...new Set([...local, ...national].flatMap((seat) => seat.holders.map((h) => h.slug)))]
 }
 
 /** How much each country holds, for Choose a country. A country that fails to load gets no line. */
@@ -133,9 +140,11 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       : [],
     focus && area && featuredArea
       ? Promise.all(
-          // Read in full for their records, which the place card adds up. Capped, so a
-          // place with many seats, such as a council, cannot flood one render.
-          [...new Set(area.seats.flatMap((seat) => seat.holders.map((h) => h.slug)))]
+          // Everyone who answers for the place, as search lists them (section 7.11): the
+          // place's own seats and those inside it first, then the national ones. Read in
+          // full for their records, which the place card adds up. Capped, so a place with
+          // many seats, such as a council, cannot flood one render.
+          answeringFor(area)
             .slice(0, 12)
             .map((slug) => available(getActor(lang, featuredArea.country, slug))),
         ).then((all) => all.filter((a): a is Actor => a !== null))
@@ -194,7 +203,8 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           {countryView && (
             <CountryPicker
               site={site}
-              countries={countries}
+              // The countries with the most claims first, as the header offers them.
+              countries={[...countries].sort((a, b) => b.claims - a.claims)}
               asList={countryView === 'list'}
               tallies={counts}
             />

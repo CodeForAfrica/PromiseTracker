@@ -1732,12 +1732,14 @@ const handlers: Record<string, Handler> = {
       overrideAccess: false,
     })
     const hasPage = doc.page === 'always' || (doc.page === 'automatic' && seats.length >= 2)
+    const place = await placeOf(payload, locale, doc.id, new Date())
     const area: Area = AreaSchema.parse({
       slug: doc.slug,
       name,
       type: doc.type,
       ancestors,
       seats,
+      representatives: place?.representatives ?? [],
       hasPage,
       children,
     })

@@ -21,12 +21,12 @@ will with real data. Real data replaces it once editors start entering their own
 
 ## What is in it
 
-| Country               | Places                                                                                     | Office holders                                                                                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kenya, `ke`           | The country, its 47 counties with French and Swahili names, and Nairobi's 17 constituencies | President Daniel Ochieng; Nairobi's governor Achieng' Wekesa, her predecessor Mutiso Kilonzo, senator Boniface Kimathi and Kibra's MP Njeri Mwathi; three other governors |
-| Sénégal, `sn`         | The country, its 14 regions and Dakar                                                       | Aïssata Diallo, mayor of Dakar                                                                                                                                |
-| Nigeria, `ng`         | The country, Kano State and Kano Central                                                    | Abdullahi Musa, governor of Kano State, and Hauwa Bello, senator for Kano Central                                                                            |
-| Côte d'Ivoire, `ci`   | The country and Abidjan                                                                     | Yao Konan, mayor of Abidjan                                                                                                                                   |
+| Country             | Places                                                                                      | Office holders                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kenya, `ke`         | The country, its 47 counties with French and Swahili names, and Nairobi's 17 constituencies | President Daniel Ochieng; Nairobi's governor Achieng' Wekesa, her predecessor Mutiso Kilonzo, senator Boniface Kimathi and Kibra's MP Njeri Mwathi; three other governors |
+| Sénégal, `sn`       | The country, its 14 regions and Dakar                                                       | Aïssata Diallo, mayor of Dakar                                                                                                                                            |
+| Nigeria, `ng`       | The country, Kano State and Kano Central                                                    | Abdullahi Musa, governor of Kano State, and Hauwa Bello, senator for Kano Central                                                                                         |
+| Côte d'Ivoire, `ci` | The country and Abidjan                                                                     | Yao Konan, mayor of Abidjan                                                                                                                                               |
 
 There are the design's 15 promises: 10 in Kenya, 3 in Sénégal and one each in Nigeria and Côte
 d'Ivoire, on 10 shared topics in `seed/data/topics.csv`. Each has its rating history as **claim

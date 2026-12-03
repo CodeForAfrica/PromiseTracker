@@ -245,12 +245,8 @@ describe('seed data', () => {
 
     const kenya = await sdk.getCountry('en', 'ke')
     if (isNotAvailable(kenya)) throw new Error('Kenya is not public.')
-    expect(kenya.picks.actors.map((a) => a.slug)).toEqual([
-      'achieng-wekesa',
-      'daniel-ochieng',
-      'boniface-kimathi',
-      'njeri-mwathi',
-    ])
+    // As in the design, In focus holds the editor's claims; the people are under Who is delivering.
+    expect(kenya.picks.actors).toEqual([])
     expect(kenya.picks.claims.map((c) => c.slug)).toEqual([
       'kibra-housing',
       'tvet-centres',
@@ -433,6 +429,25 @@ describe('seed data', () => {
       area: 'kibra',
       holders: ['njeri-mwathi'],
     })
+  })
+
+  it('lists everyone who answers for Nairobi County on its page, as search does', async () => {
+    const area = await sdk.getArea('en', 'ke', 'nairobi-county')
+    if (isNotAvailable(area)) throw new Error('Nairobi County is not published in English')
+    const holders = area.representatives.flatMap((seat) => seat.holders.map((h) => h.slug))
+    expect(holders).toEqual(
+      expect.arrayContaining([
+        'daniel-ochieng',
+        'achieng-wekesa',
+        'boniface-kimathi',
+        'njeri-mwathi',
+      ]),
+    )
+    // The president's seat is national; the MP's is inside the county.
+    expect(area.representatives[0]).toMatchObject({ office: { slug: 'president' }, area: null })
+    expect(area.representatives).toContainEqual(
+      expect.objectContaining({ area: expect.objectContaining({ slug: 'kibra' }) }),
+    )
   })
 
   it('finds a misspelt county, and a French place without its accents', async () => {

@@ -884,6 +884,11 @@ export const Area = AreaSummary.extend({
   /** The areas above it, the country first. */
   ancestors: z.array(AreaSummary),
   seats: z.array(Seat),
+  /**
+   * Every seat that answers for it today, with its holders, from the president down to the
+   * seats inside it, as search lists them (section 7.11).
+   */
+  representatives: z.array(Representative),
   /** Whether it has a page of its own, from its page setting and its seats (section 7.2). */
   hasPage: z.boolean(),
   /** How many areas sit directly in it. */

@@ -144,7 +144,8 @@ export function FeaturedClaim({
         <div className={`grid items-start gap-10 ${columns}`}>
           {claim.image && <Photo image={claim.image} className="aspect-[3/2] rounded-lg" />}
           <div>
-            <div className="mb-3.5 flex flex-wrap items-center gap-[9px]">
+            {/* The rating first, with the topic and place under it. */}
+            <div className="mb-3.5 flex flex-col items-start gap-[9px]">
               {claim.rating && <RatingChip rating={claim.rating} />}
               <Tag>
                 <Dots parts={[claim.topic?.name, place || claim.actor.name]} />
@@ -325,10 +326,14 @@ function combined(people: readonly Actor[]): Figures {
   }
 }
 
+/** How many people answer for a place, the president and the seats inside it included. */
+const answering = (area: Area): number =>
+  new Set(area.representatives.flatMap((seat) => seat.holders.map((h) => h.slug))).size
+
 /** The featured place, with the share of its claims in the first tier and who answers for it. */
 function PlaceCard({ site, place }: { site: SiteInfo; place: NonNullable<FocusPlace> }) {
   const t = site.strings
-  const holders = place.area.seats.reduce((n, seat) => n + seat.holders.length, 0)
+  const holders = answering(place.area)
   const figures = combined(place.people)
   const share = figures.total > 0 ? firstTierShare(site, figures) : null
   return (
@@ -407,7 +412,7 @@ export function InFocus({
     theme.countries.length === 1 && only
       ? fill(t.withinCountry, { theme: theme.title, country: only.name })
       : fill(t.acrossCountries, { theme: theme.title, n: String(theme.countries.length) })
-  const holders = place ? place.area.seats.reduce((n, seat) => n + seat.holders.length, 0) : 0
+  const holders = place ? answering(place.area) : 0
   return (
     <section aria-labelledby="in-focus">
       <Container className="pt-9 pb-10">

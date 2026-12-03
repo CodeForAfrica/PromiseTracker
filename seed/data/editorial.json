@@ -256,22 +256,22 @@
   "countryPicks": [
     {
       "country": "ke",
-      "actors": ["achieng-wekesa", "daniel-ochieng", "boniface-kimathi", "njeri-mwathi"],
+      "actors": [],
       "claims": ["kibra-housing", "tvet-centres", "health-financing-bill", "kibra-roads"]
     },
     {
       "country": "sn",
-      "actors": ["aissata-diallo"],
+      "actors": [],
       "claims": ["assainissement-dakar"]
     },
     {
       "country": "ng",
-      "actors": ["abdullahi-musa", "hauwa-bello"],
+      "actors": [],
       "claims": ["kano-boreholes"]
     },
     {
       "country": "ci",
-      "actors": ["yao-konan"],
+      "actors": [],
       "claims": ["eau-potable-rurale"]
     }
   ],
