@@ -1,11 +1,9 @@
 import type { CountryListItem, SiteInfo } from '@promisetracker/contract'
 import { resolveStrings } from '@promisetracker/plugin-site'
-import { NavLinks, navCountries } from '@promisetracker/ui'
+import { NavLinks, navCountries, StickyBar } from '@promisetracker/ui'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-
-import { StickyBar } from '../../packages/ui/src/StickyBar'
 
 /**
  * The top bar offers only countries with published claims, the most first. It
