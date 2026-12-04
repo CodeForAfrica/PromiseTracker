@@ -191,7 +191,11 @@ export function NavLinks({
           heading={site.strings.otherCountries}
           countries={rest}
           trigger={
-            <button type="button" className={cn(navItem(false, compact), 'cursor-pointer')}>
+            <button
+              type="button"
+              // Buttons do not inherit the nav's capitals.
+              className={cn(navItem(false, compact), 'cursor-pointer uppercase')}
+            >
               {site.strings.moreCountries}
               {chevron}
             </button>
@@ -289,7 +293,9 @@ export function SiteHeader({
         overlay ? 'absolute inset-x-0 top-0 h-[74px] border-ink/10' : 'relative border-line',
       )}
     >
-      <Container className={cn('flex items-center gap-x-7', overlay && 'h-full')}>
+      {/* The gap is a minimum, so a narrower one on phones changes nothing until space runs
+          short, and lets three languages fit beside the logo from 390px. */}
+      <Container className={cn('flex items-center gap-x-4 sm:gap-x-7', overlay && 'h-full')}>
         <div className="grid flex-none gap-[7px] py-4">
           <Logo site={site} logo={data.logo} />
           <span className="inline-flex items-center gap-1.5 text-[9.5px] leading-none font-medium tracking-[.1em] text-muted uppercase">
@@ -300,7 +306,9 @@ export function SiteHeader({
         {hasNav && (
           <nav
             aria-label={t.countriesNav}
-            className="hidden min-w-0 flex-1 items-stretch gap-x-[26px] text-[11.5px] leading-none tracking-[.13em] uppercase nav:flex"
+            // Never narrower than its links, so the search box shrinks instead of
+            // sliding under them.
+            className="hidden flex-1 items-stretch gap-x-[26px] text-[11.5px] leading-none tracking-[.13em] uppercase nav:flex"
           >
             <NavLinks site={site} countries={data.countries} active={data.active} />
           </nav>
@@ -311,7 +319,13 @@ export function SiteHeader({
             // search is the menu's first link.
             <SearchPill site={site} className={hasNav ? 'max-sm:hidden' : ''} />
           )}
-          <LangToggle locale={site.locale} languages={site.languages} label={t.language} />
+          {/* Below 390px a third language no longer fits beside the logo, and the menu
+              repeats the switch at its foot. */}
+          <span
+            className={cn('contents', hasNav && site.languages.length > 2 && 'max-[389px]:hidden')}
+          >
+            <LangToggle locale={site.locale} languages={site.languages} label={t.language} />
+          </span>
           {hasNav && <SiteMenu {...data} />}
         </div>
       </Container>

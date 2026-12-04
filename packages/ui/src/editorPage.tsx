@@ -5,6 +5,7 @@ import { Container } from './Container'
 import { cn } from './cn'
 import { pageHref, RichText } from './editorial'
 import { counted, fill } from './fill'
+import { HeroKicker, HeroLede, HeroTitle, PhotoHero } from './hero'
 import { orderedRatings, RatingChip } from './ratings'
 import { Kicker, SectionLabel } from './Text'
 
@@ -17,6 +18,8 @@ import { Kicker, SectionLabel } from './Text'
  * - the paragraphs before the first heading are the opening, set large;
  * - the first section that is only a numbered list is the "in short" box
  *   beside it; a later one is an ordinary section;
+ * - a section made only of short h3 sub-sections is a labelled group, its
+ *   sub-sections side by side ("What we will and will not do");
  * - when every other section is short, they sit side by side; otherwise the
  *   text reads straight down.
  */
@@ -59,21 +62,21 @@ export function plain(html: string): string {
   return out
 }
 
-/** Whether an h2 tag opens at this index: `<h2` then a space or `>`. */
-const opensH2 = (html: string, i: number): boolean =>
-  html.startsWith('<h2', i) && (html[i + 3] === '>' || html[i + 3] === ' ')
+/** Whether a heading tag opens at this index: `<h2` then a space or `>`. */
+const opensHeading = (html: string, i: number, tag: 'h2' | 'h3'): boolean =>
+  html.startsWith(`<${tag}`, i) && (html[i + 3] === '>' || html[i + 3] === ' ')
 
-/** The body split at its h2 headings: what comes before them, and each section. */
-export function sectionsOf(body: string): { opening: string; sections: Section[] } {
+/** HTML split at its headings of one level: what comes before them, and each section. */
+function splitAt(body: string, tag: 'h2' | 'h3'): { opening: string; sections: Section[] } {
   const starts: number[] = []
-  for (let i = body.indexOf('<h2'); i !== -1; i = body.indexOf('<h2', i + 3)) {
-    if (opensH2(body, i)) starts.push(i)
+  for (let i = body.indexOf(`<${tag}`); i !== -1; i = body.indexOf(`<${tag}`, i + 3)) {
+    if (opensHeading(body, i, tag)) starts.push(i)
   }
   const opening = body.slice(0, starts[0] ?? body.length).trim()
   const sections = starts.map((start, n) => {
     const chunk = body.slice(start, starts[n + 1] ?? body.length)
     const open = chunk.indexOf('>')
-    const close = chunk.indexOf('</h2>')
+    const close = chunk.indexOf(`</${tag}>`)
     return open !== -1 && close > open
       ? {
           heading: plain(chunk.slice(open + 1, close)),
@@ -85,6 +88,10 @@ export function sectionsOf(body: string): { opening: string; sections: Section[]
   })
   return { opening, sections }
 }
+
+/** The body split at its h2 headings: what comes before them, and each section. */
+export const sectionsOf = (body: string): { opening: string; sections: Section[] } =>
+  splitAt(body, 'h2')
 
 /** A fragment of the API's HTML, styled by the caller rather than as body text. */
 function Html({ html, className }: { html: string; className: string }) {
@@ -182,6 +189,44 @@ export function RatingsByTier({ site, scale }: { site: SiteInfo; scale: RatingSc
   )
 }
 
+/** Short sections side by side, each with its own heading, as the redesign sets them. */
+function SideBySide({ sections, as: Heading }: { sections: Section[]; as: 'h2' | 'h3' }) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-8">
+      {sections.map((section, i) => (
+        // Headings can repeat, or be missing, so they cannot be the key.
+        // biome-ignore lint/suspicious/noArrayIndexKey: the sections are fixed for the page
+        <section key={i}>
+          <Heading
+            className="mb-2 text-[15.5px] leading-[1.35] font-medium"
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: the API makes it from structured content
+            dangerouslySetInnerHTML={{ __html: section.head }}
+          />
+          <Html
+            html={section.html}
+            className="text-[13px] leading-[1.6] text-ink-2 [&_a]:underline [&_li]:mb-1 [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:mb-2 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:ps-5"
+          />
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * A section that is only short sub-sections under h3 headings, such as
+ * "What we will and will not do": its heading becomes the label over them,
+ * side by side. Null for any other section.
+ */
+export function groupOf(section: Pick<Section, 'html'>): Section[] | null {
+  const { opening, sections } = splitAt(section.html, 'h3')
+  if (opening || sections.length < 2) return null
+  return sections.every((s) => s.heading && plain(s.html).length <= SHORT) ? sections : null
+}
+
+/** The navigation's name for this page, such as "Methodology", for the line over its title. */
+const navLabel = (site: SiteInfo, page: Page): string | undefined =>
+  site.navigation.find((link) => link.url === `/${page.path}` || link.url === page.path)?.label
+
 /** An editor page: its hero, its text laid out by its structure, and the pages under it. */
 export function EditorPageView({
   site,
@@ -198,83 +243,66 @@ export function EditorPageView({
   const listIndex = sections.findIndex(isList)
   const list = listIndex >= 0 ? sections[listIndex] : undefined
   const rest = sections.filter((_, i) => i !== listIndex)
-  const sideBySide = rest.length >= 2 && rest.every((s) => plain(s.html).length <= SHORT)
+  const grouped = rest.length > 0 && rest.every((s) => groupOf(s) !== null)
+  const sideBySide =
+    !grouped && rest.length >= 2 && rest.every((s) => plain(s.html).length <= SHORT)
   const [parent] = page.parents.slice(-1)
-  return (
-    <article>
-      <section
+  const kicker = page.parents.length === 0 ? navLabel(site, page) : undefined
+  const breadcrumb = page.parents.length > 0 && (
+    <nav aria-label={t.breadcrumb} className="mb-3">
+      <ol
         className={cn(
-          'relative isolate flex items-end overflow-hidden',
-          page.image ? 'min-h-[480px] bg-ink text-white' : 'border-b border-line-soft',
+          'flex flex-wrap gap-2 text-[11px] leading-[1.6] font-medium tracking-[.12em] uppercase',
+          page.image ? 'text-white' : 'text-muted',
         )}
       >
-        {page.image && (
-          <>
-            {/* biome-ignore lint/performance/noImgElement: editors' images come from the media store at many sizes */}
-            <img
-              src={page.image.url}
-              alt=""
-              fetchPriority="high"
-              className="absolute inset-0 -z-20 size-full object-cover"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(12,14,18,.2)_0%,rgba(12,14,18,.38)_42%,rgba(12,14,18,.9)_100%)]"
-            />
-          </>
-        )}
-        <Container className={page.image ? 'pt-16 pb-10' : 'pt-12 pb-10'}>
-          {page.parents.length > 0 && (
-            <nav aria-label={t.breadcrumb} className="mb-3">
-              <ol
-                className={cn(
-                  'flex flex-wrap gap-2 text-[11px] leading-[1.6] font-medium tracking-[.12em] uppercase',
-                  page.image ? 'text-white' : 'text-muted',
-                )}
-              >
-                {page.parents.map((p) => (
-                  <li
-                    key={p.path}
-                    className="after:ms-2 after:content-['›'] last:after:content-['']"
-                  >
-                    <Link
-                      href={pageHref(site.locale, p)}
-                      className={
-                        page.image ? 'text-white hover:text-white' : 'text-muted hover:text-ink'
-                      }
-                    >
-                      {p.title}
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          )}
-          <h1
-            className={cn(
-              'max-w-[24ch] leading-[1.02] font-semibold tracking-[-.028em] text-balance',
-              page.image ? 'text-[44px] text-white sm:text-[64px]' : 'text-[36px] sm:text-[48px]',
-            )}
-          >
-            {page.title}
-          </h1>
-          {page.summary && (
-            <p
-              className={cn(
-                'mt-3.5 max-w-[54ch] text-[16px] leading-[1.6]',
-                page.image ? 'text-line-2' : 'text-ink-2 sm:text-[18px]',
-              )}
+        {page.parents.map((p) => (
+          <li key={p.path} className="after:ms-2 after:content-['›'] last:after:content-['']">
+            <Link
+              href={pageHref(site.locale, p)}
+              className={page.image ? 'text-white hover:text-white' : 'text-muted hover:text-ink'}
             >
-              {page.summary}
-            </p>
-          )}
-          {page.image?.credit && (
+              {p.title}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+  return (
+    <article>
+      {page.image ? (
+        <PhotoHero image={page.image.url} className="min-h-[480px]">
+          {breadcrumb}
+          {kicker && <HeroKicker>{kicker}</HeroKicker>}
+          <HeroTitle>{page.title}</HeroTitle>
+          {page.summary && <HeroLede>{page.summary}</HeroLede>}
+          {page.image.credit && (
             <p className="mt-3 text-[11px] text-line-2/80">
               {fill(t.photoCredit, { credit: page.image.credit })}
             </p>
           )}
-        </Container>
-      </section>
+        </PhotoHero>
+      ) : (
+        <section className="border-b border-line-soft">
+          <Container className="pt-12 pb-10">
+            {breadcrumb}
+            {kicker && (
+              <p className="mb-3 text-[11px] leading-[1.6] font-medium tracking-[.12em] text-muted uppercase">
+                {kicker}
+              </p>
+            )}
+            <h1 className="max-w-[24ch] text-[36px] leading-[1.02] font-semibold tracking-[-.028em] text-balance sm:text-[48px]">
+              {page.title}
+            </h1>
+            {page.summary && (
+              <p className="mt-3.5 max-w-[54ch] text-[16px] leading-[1.6] text-ink-2 sm:text-[18px]">
+                {page.summary}
+              </p>
+            )}
+          </Container>
+        </section>
+      )}
 
       {(opening || list) && (
         <Container className="pt-9 pb-8">
@@ -298,7 +326,7 @@ export function EditorPageView({
                 </Kicker>
                 <Html
                   html={list.html}
-                  className="[counter-reset:step] [&_li]:mb-3.5 [&_li]:flex [&_li]:gap-3 [&_li]:text-[13.5px] [&_li]:leading-[1.6] [&_li]:text-ink-2 [&_li]:[counter-increment:step] [&_li]:before:flex-none [&_li]:before:text-[12px] [&_li]:before:font-medium [&_li]:before:text-faint [&_li]:before:content-[counter(step,decimal-leading-zero)] [&_li:last-child]:mb-0"
+                  className="grid gap-3.5 [counter-reset:step] [&_li]:flex [&_li]:gap-3 [&_li]:text-[13.5px] [&_li]:leading-[1.6] [&_li]:text-ink-2 [&_li]:[counter-increment:step] [&_li]:before:flex-none [&_li]:before:text-[12px] [&_li]:before:leading-normal [&_li]:before:font-medium [&_li]:before:text-faint [&_li]:before:content-[counter(step,decimal-leading-zero)] [&_ol]:grid [&_ol]:gap-3.5"
                 />
               </div>
             )}
@@ -308,25 +336,27 @@ export function EditorPageView({
 
       {scale && <RatingsByTier site={site} scale={scale} />}
 
+      {grouped &&
+        rest.map((section, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the sections are fixed for the page
+          <Container key={i} className="pt-7 pb-8">
+            <section>
+              <h2
+                className="mb-6 border-t border-line pt-4 text-[12px] leading-none font-semibold tracking-[.18em] text-ink uppercase"
+                // biome-ignore lint/security/noDangerouslySetInnerHtml: the API makes it from structured content
+                dangerouslySetInnerHTML={{ __html: section.head }}
+              />
+              <SideBySide sections={groupOf(section) ?? []} as="h3" />
+            </section>
+          </Container>
+        ))}
+
       {rest.length > 0 &&
+        !grouped &&
         (sideBySide ? (
           <Container className="pt-7 pb-8">
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-8 border-t border-line pt-6">
-              {rest.map((section, i) => (
-                // Headings can repeat, or be missing, so they cannot be the key.
-                // biome-ignore lint/suspicious/noArrayIndexKey: the sections are fixed for the page
-                <section key={i}>
-                  <h2
-                    className="mb-2 text-[15.5px] leading-[1.35] font-medium"
-                    // biome-ignore lint/security/noDangerouslySetInnerHtml: the API makes it from structured content
-                    dangerouslySetInnerHTML={{ __html: section.head }}
-                  />
-                  <Html
-                    html={section.html}
-                    className="text-[13px] leading-[1.6] text-ink-2 [&_a]:underline [&_li]:mb-1 [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:ps-5"
-                  />
-                </section>
-              ))}
+            <div className="border-t border-line pt-6">
+              <SideBySide sections={rest} as="h2" />
             </div>
           </Container>
         ) : (

@@ -35,11 +35,11 @@ export function CopyCitation({
     }
   }
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-3">
       <button
         type="button"
         onClick={copy}
-        className="rounded-full border border-line px-3 py-1.5 text-[12px] font-medium text-ink hover:bg-surface"
+        className="cursor-pointer text-[12px] leading-normal font-medium text-verified hover:opacity-70"
       >
         {label}
       </button>

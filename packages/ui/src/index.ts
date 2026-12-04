@@ -8,6 +8,7 @@ export {
   HolderCard,
   OfficeLinks,
   OfficialsFilters,
+  OfficialsTable,
   SeatPage,
   seatLabel,
   TermList,
@@ -15,11 +16,18 @@ export {
   toChoices,
   WhoThisIs,
 } from './actors'
-export { AreaHero, AreaSeatsOnly, SeatList } from './area'
+export {
+  AreaHero,
+  AreaSeatsOnly,
+  combinedRecord,
+  Representatives,
+  SeatList,
+} from './area'
 export { Container } from './Container'
 export { CopyCitation } from './CopyCitation'
 export {
   AnalysisFeature,
+  ClaimContextBar,
   ClaimFacts,
   ClaimHero,
   EvidenceTable,
@@ -29,9 +37,11 @@ export {
   UpdateBand,
 } from './claim'
 export {
+  addFigures,
   ClaimFilters,
   ClaimList,
   ClaimView,
+  CountryCards,
   CountryFigures,
   claimPath,
   FiguresBlock,
@@ -40,6 +50,7 @@ export {
   KeyClaim,
   ratingChoices,
   scalesOf,
+  TopicHero,
   topicChoices,
   topicPath,
   updatePath,
@@ -106,6 +117,7 @@ export {
   deadlineStatus,
   finalStatus,
   KeyClaimFeature,
+  labelPair,
   lastPastTerm,
   OfficialBand,
   OfficialHero,

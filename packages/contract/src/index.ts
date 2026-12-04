@@ -105,6 +105,9 @@ export const STRING_KEYS = [
   'searchPeople',
   'searchClaims',
   'searchTopics',
+  'placeItself',
+  'searchPlaces',
+  'claimsMentioning',
   'realClaim',
   'seeRecord',
   'sourcesReviewed',
@@ -160,6 +163,21 @@ export const STRING_KEYS = [
   'pastBadge',
   'finalLabel',
   'finalRatings',
+  'termSpan',
+  'noDeadline',
+  'officialsTracking',
+  'filterLabel',
+  'clearAll',
+  'removeFilter',
+  'officialsTracked',
+  'colOfficial',
+  'colAnswersFor',
+  'colRecord',
+  'colKept',
+  'keptOf',
+  'areaFigureNote',
+  'claimsForPlace',
+  'areaSnapshot',
   'whySummary',
   'whySummaryBody',
   'sortRecent',
@@ -189,6 +207,13 @@ export const STRING_KEYS = [
   'sourceCitedOne',
   'citeThis',
   'readArticle',
+  'openDocument',
+  'openDataset',
+  'openSocialPost',
+  'analysisTitle',
+  'updateBandLede',
+  'addFileOrLink',
+  'theClaim',
   'submitUpdate',
   'historyHeading',
   'historyLede',
@@ -884,6 +909,11 @@ export const Area = AreaSummary.extend({
   /** The areas above it, the country first. */
   ancestors: z.array(AreaSummary),
   seats: z.array(Seat),
+  /**
+   * Every seat that answers for it today, with its holders, from the president down to the
+   * seats inside it, as search lists them (section 7.11).
+   */
+  representatives: z.array(Representative),
   /** Whether it has a page of its own, from its page setting and its seats (section 7.2). */
   hasPage: z.boolean(),
   /** How many areas sit directly in it. */

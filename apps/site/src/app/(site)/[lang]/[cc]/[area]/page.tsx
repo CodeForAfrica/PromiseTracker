@@ -1,11 +1,15 @@
+import type { Actor, ClaimSummary } from '@promisetracker/contract'
 import { isNotAvailable } from '@promisetracker/sdk'
 import {
   AreaHero,
   AreaSeatsOnly,
   actorPath,
+  ClaimTable,
+  fill,
   NotAvailableNotice,
+  OfficialBand,
   PageShell,
-  SeatList,
+  Representatives,
   SeatPage,
   seatLabel,
 } from '@promisetracker/ui'
@@ -15,7 +19,9 @@ import { notFound, redirect } from 'next/navigation'
 import {
   findSite,
   followRedirect,
+  getActor,
   getArea,
+  getClaims,
   getCountry,
   getSeat,
   LOGO,
@@ -99,21 +105,64 @@ export default async function AreaPage({ params }: Props) {
 
   const country = await orNotFound(getCountry(lang, cc))
   if (isNotAvailable(country)) notFound()
+  if (!area.hasPage) {
+    return (
+      <PageShell {...shell} logo={LOGO} active={country.code}>
+        <AreaSeatsOnly site={shell.site} code={country.code} area={area} />
+      </PageShell>
+    )
+  }
+  const people = await answering(lang, cc, area.representatives)
+  const claims = await soonestDue(lang, cc, people)
+  const t = shell.site.strings
   return (
     <PageShell {...shell} logo={LOGO} active={country.code}>
-      {area.hasPage ? (
-        <>
-          <AreaHero site={shell.site} country={country} area={area} />
-          <SeatList
-            site={shell.site}
-            code={country.code}
-            area={area}
-            title={shell.site.strings.answersFor}
-          />
-        </>
-      ) : (
-        <AreaSeatsOnly site={shell.site} code={country.code} area={area} />
+      <AreaHero site={shell.site} country={country} area={area} people={people} />
+      <Representatives
+        site={shell.site}
+        code={country.code}
+        country={country.name}
+        area={area}
+        people={people}
+      />
+      {claims.length > 0 && (
+        <OfficialBand id="claims" title={fill(t.claimsForPlace, { place: area.name })}>
+          <ClaimTable site={shell.site} code={country.code} claims={claims} column="actor" />
+        </OfficialBand>
       )}
     </PageShell>
   )
+}
+
+/** Everyone who holds a seat answering for the place, each once, read in full for their records. */
+async function answering(
+  lang: string,
+  cc: string,
+  seats: readonly { holders: readonly { slug: string }[] }[],
+): Promise<Actor[]> {
+  const slugs = [...new Set(seats.flatMap((seat) => seat.holders.map((h) => h.slug)))]
+  const found = await Promise.all(slugs.map((slug) => orNull(getActor(lang, cc, slug))))
+  return found.filter((a): a is Actor => a !== null && !isNotAvailable(a))
+}
+
+const SHOWN = 10
+
+/**
+ * The claims of everyone who answers for the place, soonest due first. The
+ * API lists claims by one actor at a time, so each person's soonest are read
+ * and merged, and only the first few are shown.
+ */
+async function soonestDue(lang: string, cc: string, people: readonly Actor[]) {
+  const lists = await Promise.all(
+    people
+      .filter((person) => person.record.total > 0)
+      .map((person) =>
+        orNull(getClaims(lang, cc, { actor: person.slug, sort: 'deadline', limit: SHOWN })),
+      ),
+  )
+  const due = (claim: ClaimSummary) => claim.deadline?.value ?? '9999'
+  return lists
+    .flatMap((list) => (list ? list.items : []))
+    .sort((a, b) => due(a).localeCompare(due(b)))
+    .slice(0, SHOWN)
 }

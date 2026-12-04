@@ -47,7 +47,8 @@ export async function EditorPage({ lang, path }: { lang: string; path: string })
   // A page marked as a link leads to the sister site (section 7.7).
   if (page.link) redirect(page.link)
   return (
-    <PageShell {...shell} logo={LOGO}>
+    // The design leaves the header's search box off the methodology page, where it crowded the links.
+    <PageShell {...shell} logo={LOGO} search={page.path !== METHODOLOGY}>
       <EditorPageView
         site={shell.site}
         page={page}

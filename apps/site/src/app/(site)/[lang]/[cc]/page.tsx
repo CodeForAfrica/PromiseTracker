@@ -6,6 +6,7 @@ import {
   CountryHero,
   CountrySection,
   CountrySnapshot,
+  Dots,
   fill,
   listRule,
   localePath,
@@ -249,7 +250,8 @@ export default async function CountryPage({ params }: Props) {
       {showFocus && focusActors.length + focusClaims.length > 0 && (
         <CountryBand
           id="country-in-focus"
-          title={`${site.strings.inFocus} · ${site.strings.chosenByEditor}`}
+          title={<Dots parts={[site.strings.inFocus, site.strings.chosenByEditor]} />}
+          tight
         >
           <RowGrid>
             {focusActors.map((actor) => (

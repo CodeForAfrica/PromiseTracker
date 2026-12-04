@@ -4,6 +4,7 @@ import type {
   ClaimHistory,
   ClaimUpdate,
   Evidence,
+  PartialDate,
   SiteInfo,
 } from '@promisetracker/contract'
 import Link from 'next/link'
@@ -15,14 +16,14 @@ import { CopyCitation } from './CopyCitation'
 import { Verification } from './claims'
 import { cn } from './cn'
 import { dateOf, monthYear, shortDate, timing } from './country'
-import { ArrowLink, articlePath, longDate, Photo } from './editorial'
+import { ArrowLink, articlePath, dateLocale, longDate, Photo } from './editorial'
 import { counted, fill } from './fill'
 import { historyPath } from './history'
-import { OfficialBand, WhatIsAClaim } from './official'
+import { WhatIsAClaim } from './official'
 import { formatPartialDate } from './partialDate'
 import { claimPath, localePath } from './paths'
 import { RatingChip } from './ratings'
-import { Dots, Kicker, Tag } from './Text'
+import { Dots, Kicker, SectionLabel, Tag } from './Text'
 
 /**
  * A claim's page and its rating history in the redesign's layout (section
@@ -59,25 +60,33 @@ export function ClaimHero({
   const t = site.strings
   const place = placeOf(claim)
   const tier = tierLabel(site, claim)
+  const where = claim.topic || place ? <Dots parts={[claim.topic?.name, place?.name]} /> : null
   return (
-    <section className="relative isolate flex min-h-[520px] items-end overflow-hidden bg-ink text-white">
+    // On a phone the redesign drops the photograph: the hero is text on white, under a label.
+    <section className="relative isolate flex items-end overflow-hidden md:min-h-[520px] md:bg-ink md:text-white">
       {claim.image && (
         // biome-ignore lint/performance/noImgElement: editors' images come from the media store at many sizes
         <img
           src={claim.image.url}
           alt=""
           fetchPriority="high"
-          className="absolute inset-0 -z-20 size-full object-cover"
+          className="absolute inset-0 -z-20 size-full object-cover max-md:hidden"
         />
       )}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(12,14,18,.2)_0%,rgba(12,14,18,.38)_42%,rgba(12,14,18,.9)_100%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(12,14,18,.2)_0%,rgba(12,14,18,.38)_42%,rgba(12,14,18,.9)_100%)] max-md:hidden"
       />
-      <Container className="pt-16 pb-10">
+      <Container className="pt-[18px] md:pt-16 md:pb-10">
+        <p
+          aria-hidden="true"
+          className="mb-[22px] border-t border-line pt-4 text-[12px] leading-none font-semibold tracking-[.18em] text-ink uppercase md:hidden"
+        >
+          {t.theClaim}
+        </p>
         <nav
           aria-label={t.breadcrumb}
-          className="mb-3 text-[11px] leading-[1.6] font-medium tracking-[.12em] uppercase"
+          className="mb-3 text-[11px] leading-[1.6] font-medium tracking-[.12em] uppercase max-md:hidden"
         >
           <Link href={localePath(site.locale, `/${claim.country}`)} className={crumb}>
             {countryName ?? claim.country.toUpperCase()}
@@ -102,7 +111,7 @@ export function ClaimHero({
             </>
           )}
         </nav>
-        <div className="mb-4 flex flex-wrap items-center gap-[9px]">
+        <div className="mb-3.5 flex flex-wrap items-center gap-[9px] md:mb-4">
           {claim.rating && (
             <>
               <span className="sr-only">{t.claimRating}:</span>
@@ -114,12 +123,18 @@ export function ClaimHero({
               {tier}
             </span>
           )}
+          {where && (
+            <span className="max-md:hidden">
+              <Tag className="text-line-2!">{where}</Tag>
+            </span>
+          )}
         </div>
-        <h1 className="max-w-[24ch] text-[34px] leading-[1.06] font-semibold tracking-[-.025em] text-balance text-white sm:text-[52px]">
+        <h1 className="max-w-[24ch] text-[30px] leading-[1.1] font-semibold tracking-[-.025em] text-balance text-ink md:text-[52px] md:leading-[1.06] md:text-white">
           {claim.title}
         </h1>
+        {where && <Tag className="mt-2.5 md:hidden">{where}</Tag>}
         {claim.image?.credit && (
-          <p className="mt-3 text-[11px] text-line-2/80">
+          <p className="mt-3 text-[11px] text-line-2/80 max-md:hidden">
             {fill(t.photoCredit, { credit: claim.image.credit })}
           </p>
         )}
@@ -128,6 +143,7 @@ export function ClaimHero({
   )
 }
 
+/** A fact beside its label on a phone, under it on wider screens. */
 function Fact({
   label,
   value,
@@ -138,12 +154,14 @@ function Fact({
   note?: string | null | undefined
 }) {
   return (
-    <div>
-      <dt>
-        <Kicker>{label}</Kicker>
+    <div className="flex justify-between gap-4 md:block">
+      <dt className="text-[13.5px] leading-[1.4] text-ink-2 md:mb-2.5 md:text-[10px] md:leading-none md:font-semibold md:tracking-[.14em] md:text-muted md:uppercase">
+        {label}
       </dt>
-      <dd>
-        <span className="block text-[14.5px] leading-[1.4] font-medium">{value}</span>
+      <dd className="text-end md:text-start">
+        <span className="block text-[13.5px] leading-[1.4] font-medium md:text-[14.5px]">
+          {value}
+        </span>
         {note && <Tag className="mt-[3px]">{note}</Tag>}
       </dd>
     </div>
@@ -171,10 +189,10 @@ export function ClaimFacts({
   const when = timing(site, claim)
   const first = claim.firstPublishedAt
   return (
-    <Container className="pt-9 pb-8">
+    <Container className="pt-6 pb-8 md:pt-9">
       <div className="grid items-start gap-[52px] lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div>
-          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,160px),1fr))] gap-[22px] border-y border-line-soft py-5">
+          <dl className="grid gap-[18px] border-y border-line-soft py-5 md:grid-cols-[repeat(auto-fit,minmax(min(100%,160px),1fr))] md:gap-[22px]">
             <Fact
               label={t.madeBy}
               value={
@@ -203,10 +221,13 @@ export function ClaimFacts({
             <Fact
               label={t.whereSaid}
               value={
-                claim.saidAt ?? (claim.saidOn ? formatPartialDate(site.locale, claim.saidOn) : '—')
+                claim.saidAt ??
+                (claim.saidOn ? formatPartialDate(dateLocale(site.locale), claim.saidOn) : '—')
               }
               note={
-                claim.saidAt && claim.saidOn ? formatPartialDate(site.locale, claim.saidOn) : null
+                claim.saidAt && claim.saidOn
+                  ? formatPartialDate(dateLocale(site.locale), claim.saidOn)
+                  : null
               }
             />
             {(claim.deadline || claim.deadlineText) && (
@@ -214,7 +235,7 @@ export function ClaimFacts({
                 label={t.claimByWhen}
                 value={
                   claim.deadline
-                    ? formatPartialDate(site.locale, claim.deadline)
+                    ? formatPartialDate(dateLocale(site.locale), claim.deadline)
                     : (claim.deadlineText ?? '')
                 }
                 note={claim.deadline ? (claim.deadlineText ?? when?.text) : when?.text}
@@ -232,7 +253,7 @@ export function ClaimFacts({
             </figure>
           )}
           {claim.summary && (
-            <p className="mt-5 max-w-[62ch] text-[16px] leading-[1.65] whitespace-pre-line text-ink-2">
+            <p className="mt-5 max-w-[62ch] text-[15px] leading-[1.65] whitespace-pre-line text-ink-2 md:text-[16px]">
               {claim.summary}
             </p>
           )}
@@ -294,6 +315,44 @@ export function ClaimFacts({
   )
 }
 
+/**
+ * One section of the claim page: a rule, its label with anything beside it,
+ * then the content. `gap` is the space under the label, which differs by
+ * section in the redesign.
+ */
+function Band({
+  id,
+  title,
+  aside,
+  gap = 'mb-6',
+  children,
+}: {
+  id: string
+  title: string
+  aside?: ReactNode
+  gap?: string
+  children: ReactNode
+}) {
+  return (
+    <section aria-labelledby={id}>
+      <Container className="pt-7 pb-8">
+        <div
+          className={cn(
+            'flex flex-wrap items-baseline justify-between gap-4 border-t border-line pt-4',
+            gap,
+          )}
+        >
+          <SectionLabel id={id} className="mb-0">
+            {title}
+          </SectionLabel>
+          {aside}
+        </div>
+        {children}
+      </Container>
+    </section>
+  )
+}
+
 type Step =
   | { kind: 'made'; date: Date; note: string | null }
   | { kind: 'rating'; update: ClaimUpdate; current: boolean }
@@ -341,7 +400,9 @@ export function RatingPath({ site, claim }: { site: SiteInfo; claim: Claim }) {
           {
             kind: 'deadline' as const,
             date: dateOf(claim.deadline, true),
-            note: claim.deadlineText ?? timing(site, claim)?.text ?? null,
+            // "End of term. 11 months left": the deadline's own words, then the time left.
+            note:
+              [claim.deadlineText, timing(site, claim)?.text].filter(Boolean).join('. ') || null,
           },
         ]
       : []),
@@ -351,12 +412,13 @@ export function RatingPath({ site, claim }: { site: SiteInfo; claim: Claim }) {
   // start of the current step's column.
   const progress = (current / steps.length) * 100
   return (
-    <OfficialBand
+    <Band
       id="timeline"
       title={t.timelineTitle}
+      gap="mb-0"
       aside={
         more ? (
-          <span className="ms-auto">
+          <span className="max-md:hidden">
             <ArrowLink href={historyPath(site.locale, claim.country, claim.slug)}>
               {t.fullHistory}
             </ArrowLink>
@@ -364,17 +426,17 @@ export function RatingPath({ site, claim }: { site: SiteInfo; claim: Claim }) {
         ) : undefined
       }
     >
-      <div className="relative pt-2 pb-2.5">
+      <div className="relative pt-6 pb-2.5 md:pt-[30px]">
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-[48px] hidden h-0.5 bg-line-soft md:block"
+          className="absolute inset-x-0 top-[69px] hidden h-0.5 bg-line-soft md:block"
         />
         <div
           aria-hidden="true"
-          className="absolute start-0 top-[48px] hidden h-0.5 bg-ink md:block"
+          className="absolute start-0 top-[69px] hidden h-0.5 bg-ink md:block"
           style={{ width: `${progress}%` }}
         />
-        <ol className="relative grid gap-6 border-s-2 border-line-soft ps-5 md:flex md:justify-between md:gap-3 md:border-s-0 md:ps-0">
+        <ol className="relative grid gap-[18px] md:flex md:justify-between md:gap-3">
           {steps.map((step, i) => {
             const isCurrent = step.kind === 'rating' && step.current
             const date =
@@ -382,43 +444,70 @@ export function RatingPath({ site, claim }: { site: SiteInfo; claim: Claim }) {
                 ? monthYear(site.locale, dateOf(step.update.date))
                 : monthYear(site.locale, step.date)
             const note = step.kind === 'rating' ? step.update.title : step.note
+            const label =
+              step.kind === 'rating' ? null : step.kind === 'made' ? t.claimMade : t.deadlineStep
+            const dot = (
+              <i
+                aria-hidden="true"
+                className={cn(
+                  'block rounded-full',
+                  step.kind === 'made' && 'size-3 bg-ink',
+                  step.kind === 'deadline' && 'size-3 border-2 border-ink bg-white',
+                  step.kind === 'rating' &&
+                    (isCurrent ? 'size-4 border-[3px] border-ink' : 'size-3 border-2 border-ink'),
+                )}
+                style={
+                  step.kind === 'rating' && step.update.rating
+                    ? { backgroundColor: step.update.rating.colour }
+                    : undefined
+                }
+              />
+            )
             return (
               <li
                 // biome-ignore lint/suspicious/noArrayIndexKey: the steps are in a fixed order
                 key={i}
-                className="md:min-w-0 md:flex-1"
+                className="relative ps-[30px] md:min-w-0 md:flex-1 md:ps-0"
                 aria-current={isCurrent ? 'step' : undefined}
               >
-                <div className="mb-2.5 flex h-[22px] items-end">
+                {/* On a phone the path runs down the page: a dot per step, joined by a line. */}
+                {i < steps.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute start-[5px] top-[9px] -bottom-[27px] w-0.5 bg-line-soft md:hidden"
+                  />
+                )}
+                <span
+                  className={cn(
+                    'absolute flex size-4 items-center justify-center md:hidden',
+                    step.kind === 'rating' ? 'top-[3px] -start-0.5' : 'top-px -start-0.5',
+                  )}
+                >
+                  {dot}
+                </span>
+                <div
+                  className={cn(
+                    'mb-2 flex items-end md:mb-2.5 md:h-[22px]',
+                    label && 'max-md:hidden',
+                  )}
+                >
                   {step.kind === 'rating' && step.update.rating ? (
                     <RatingChip rating={step.update.rating} />
                   ) : (
                     <span className="text-[10.5px] leading-normal tracking-[.06em] text-ink uppercase">
-                      {step.kind === 'made' ? t.claimMade : t.deadlineStep}
+                      {label}
                     </span>
                   )}
                 </div>
-                <div className="mb-3 flex h-4 items-center max-md:hidden">
-                  <i
-                    aria-hidden="true"
-                    className={cn(
-                      'block rounded-full',
-                      step.kind === 'made' && 'size-3 bg-ink',
-                      step.kind === 'deadline' && 'size-3 border-2 border-ink bg-white',
-                      step.kind === 'rating' &&
-                        (isCurrent
-                          ? 'size-4 border-[3px] border-ink'
-                          : 'size-3 border-2 border-ink'),
-                    )}
-                    style={
-                      step.kind === 'rating' && step.update.rating
-                        ? { backgroundColor: step.update.rating.colour }
-                        : undefined
-                    }
-                  />
-                </div>
+                <div className="mb-3 flex h-4 items-center max-md:hidden">{dot}</div>
                 <p className="text-[12.5px] leading-[1.4] font-medium">
                   {isCurrent ? fill(t.toNow, { date }) : date}
+                  {label && (
+                    <span className="tracking-[.04em] uppercase md:hidden">
+                      <span aria-hidden="true">{'  ·  '}</span>
+                      {label}
+                    </span>
+                  )}
                 </p>
                 {note && (
                   <p className="mt-[3px] pe-3 text-[11.5px] leading-[1.55] text-ink-2">{note}</p>
@@ -427,8 +516,16 @@ export function RatingPath({ site, claim }: { site: SiteInfo; claim: Claim }) {
             )
           })}
         </ol>
+        {/* On a phone the link to the full history follows the path. */}
+        {more && (
+          <p className="mt-6 md:hidden">
+            <ArrowLink href={historyPath(site.locale, claim.country, claim.slug)}>
+              {t.fullHistory}
+            </ArrowLink>
+          </p>
+        )}
       </div>
-    </OfficialBand>
+    </Band>
   )
 }
 
@@ -438,6 +535,39 @@ const KIND_LABEL = {
   'social-post': 'evidenceSocialPost',
   article: 'evidenceArticle',
 } as const satisfies Record<Evidence['kind'], keyof SiteInfo['strings']>
+
+/** What following the link does, by the kind of evidence: "Download the data". */
+const OPEN_LABEL = {
+  document: 'openDocument',
+  dataset: 'openDataset',
+  'social-post': 'openSocialPost',
+  article: 'readArticle',
+} as const satisfies Record<Evidence['kind'], keyof SiteInfo['strings']>
+
+/** "12 Jul 2026", or a month or year when the date is only that precise. */
+const shortPartial = (locale: string, date: PartialDate): string =>
+  date.precision === 'day'
+    ? shortDate(locale, date.value)
+    : formatPartialDate(dateLocale(locale), date)
+
+/**
+ * The citation as the redesign sets it, with the rating in bold. The rating
+ * is looked for after the title, so a title that names a rating is left alone.
+ */
+function CitationText({ claim }: { claim: Claim }) {
+  const { text } = claim.citation
+  const label = claim.rating?.label
+  const from = text.indexOf(claim.title)
+  const at = label ? text.indexOf(label, from < 0 ? 0 : from + claim.title.length) : -1
+  if (!label || at < 0) return <>{text}</>
+  return (
+    <>
+      {text.slice(0, at)}
+      <strong className="font-semibold">{label}</strong>
+      {text.slice(at + label.length)}
+    </>
+  )
+}
 
 /**
  * The evidence as table rows: thumbnail, kind, title with its publisher and
@@ -449,12 +579,13 @@ export function EvidenceTable({ site, claim }: { site: SiteInfo; claim: Claim })
   // The thumbnail column shows only when some evidence has a thumbnail.
   const thumbs = claim.evidence.some((e) => e.thumbnail)
   return (
-    <OfficialBand
+    <Band
       id="evidence"
       title={t.evidenceTitle}
+      gap="mb-5"
       aside={
         n > 0 ? (
-          <span className="ms-auto text-[11px] leading-normal tracking-[.05em] text-muted uppercase">
+          <span className="text-[11px] leading-normal tracking-[.05em] text-muted uppercase">
             {counted(n, t.sourceCitedOne, t.sourcesCited)}
           </span>
         ) : undefined
@@ -477,12 +608,12 @@ export function EvidenceTable({ site, claim }: { site: SiteInfo; claim: Claim })
                   </span>
                   <span className="text-[11.5px] leading-normal tracking-[.04em] text-muted uppercase">
                     <Dots
-                      parts={[e.publisher, e.date ? formatPartialDate(site.locale, e.date) : null]}
+                      parts={[e.publisher, e.date ? shortPartial(site.locale, e.date) : null]}
                     />
                   </span>
                   {e.url && (
-                    <span className="block text-[12.5px] leading-normal font-medium tracking-[.03em] text-link">
-                      {t.openSource}{' '}
+                    <span className="block text-[12.5px] leading-normal font-medium tracking-[.03em] text-link max-sm:hidden">
+                      {t[OPEN_LABEL[e.kind]]}{' '}
                       <span aria-hidden="true" className="inline-block rtl:-scale-x-100">
                         →
                       </span>
@@ -490,7 +621,7 @@ export function EvidenceTable({ site, claim }: { site: SiteInfo; claim: Claim })
                   )}
                 </span>
                 {e.finding && (
-                  <span className="text-[11px] leading-normal tracking-[.04em] text-muted uppercase">
+                  <span className="text-[11px] leading-normal tracking-[.04em] text-muted uppercase max-sm:hidden">
                     {e.finding}
                   </span>
                 )}
@@ -525,7 +656,7 @@ export function EvidenceTable({ site, claim }: { site: SiteInfo; claim: Claim })
       >
         <Kicker className="text-verified-ink">{t.citeThis}</Kicker>
         <p className="mb-2.5 max-w-[86ch] text-[13px] leading-[1.75] text-ink">
-          {claim.citation.text}
+          <CitationText claim={claim} />
         </p>
         <CopyCitation
           url={claim.citation.url}
@@ -534,7 +665,7 @@ export function EvidenceTable({ site, claim }: { site: SiteInfo; claim: Claim })
           done={t.citationCopied}
         />
       </div>
-    </OfficialBand>
+    </Band>
   )
 }
 
@@ -550,7 +681,7 @@ export function AnalysisFeature({
   if (!first) return null
   const href = articlePath(site.locale, first.country, first.slug)
   return (
-    <OfficialBand id="analysis" title={site.strings.latestAnalysis}>
+    <Band id="analysis" title={site.strings.analysisTitle}>
       <div
         className={cn(
           'grid items-center gap-12',
@@ -582,11 +713,20 @@ export function AnalysisFeature({
           </div>
         </div>
       </div>
-    </OfficialBand>
+    </Band>
   )
 }
 
-/** The way to send an update: the three kinds, the first one marked, and the form's link. */
+const field =
+  'w-full rounded-lg border border-line bg-white px-[15px] py-[13px] text-[13.5px] leading-normal text-ink outline-none placeholder:text-subtle focus:border-ink'
+
+/**
+ * The way to send an update, as the redesign draws it: the three kinds, the
+ * first one chosen, a place to attach something and a box for what was seen.
+ * It is a plain form that opens the full update form with the kind and the
+ * text carried over, so the page still ships no JavaScript of its own. Files,
+ * the captcha and the rest are on the full form.
+ */
 export function UpdateBand({ site, claim }: { site: SiteInfo; claim: Claim }) {
   const t = site.strings
   const base = localePath(site.locale, `/${claim.country}/p/${claim.slug}/update`)
@@ -596,26 +736,29 @@ export function UpdateBand({ site, claim }: { site: SiteInfo; claim: Claim }) {
     ['changed', t.kindChanged],
   ] as const
   return (
-    <OfficialBand id="send-update" title={t.submitUpdate}>
-      <div className="grid items-start gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <Band id="send-update" title={t.submitUpdate}>
+      <form
+        action={base}
+        method="get"
+        className="grid items-start gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
+      >
         <div>
-          <h3 className="mb-2.5 text-[24px] leading-[1.25] font-semibold tracking-[-.02em]">
+          <h3 className="mb-2.5 max-w-[360px] text-[20px] leading-[1.25] font-semibold tracking-[-.02em] md:text-[24px]">
             {t.seen}
           </h3>
-          <p className="mb-5 max-w-[52ch] text-[14.5px] leading-[1.65] text-ink-2">
-            {t.updateLede}
+          <p className="mb-5 max-w-[52ch] text-[14px] leading-[1.65] text-ink-2 md:text-[14.5px]">
+            {t.updateBandLede}
           </p>
-        </div>
-        <div>
-          <ul className="mb-5 flex flex-wrap gap-2">
+          {/* On a phone each kind is a link to the full form, as the redesign draws it. */}
+          <ul className="grid gap-2 md:hidden">
             {kinds.map(([kind, label], i) => (
               <li key={kind}>
                 <Link
                   href={`${base}?kind=${kind}`}
                   className={cn(
-                    'inline-block rounded-lg border px-[15px] py-[13px] text-[11.5px] leading-none font-medium',
+                    'block rounded-lg border px-4 py-[13px] text-center text-[12.5px] leading-[1.4] font-medium',
                     i === 0
-                      ? 'border-verified bg-white text-verified hover:text-verified'
+                      ? 'border-verified text-verified hover:text-verified'
                       : 'border-line text-ink-2 hover:border-ink hover:text-ink',
                   )}
                 >
@@ -624,28 +767,94 @@ export function UpdateBand({ site, claim }: { site: SiteInfo; claim: Claim }) {
               </li>
             ))}
           </ul>
+          <p className="mt-[18px] text-[11px] leading-[1.6] tracking-[.05em] text-muted uppercase md:hidden">
+            {t.noAccount}
+          </p>
+          <fieldset className="max-md:hidden">
+            <legend className="sr-only">{t.whatSending}</legend>
+            <div className="flex flex-wrap gap-2">
+              {kinds.map(([kind, label]) => (
+                <label
+                  key={kind}
+                  className="cursor-pointer rounded-lg border border-line bg-white px-[15px] py-[13px] text-[11.5px] leading-none font-medium text-ink-2 hover:border-ink hover:text-ink has-[:checked]:border-verified has-[:checked]:text-verified has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-verified/40"
+                >
+                  <input
+                    type="radio"
+                    name="kind"
+                    value={kind}
+                    defaultChecked={kind === 'evidence'}
+                    className="sr-only"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+        <div className="max-md:hidden">
+          <Link
+            href={base}
+            className="mb-3.5 block rounded-lg border border-dashed border-verified bg-verified-bg px-[18px] py-[22px] text-center hover:opacity-85"
+          >
+            <span className="block text-[14px] leading-normal font-medium text-verified-ink">
+              {t.addFileOrLink}
+            </span>
+            <span className="mt-[3px] block text-[11px] leading-[1.6] tracking-[.02em] text-ink-2 uppercase">
+              {t.upTo}
+            </span>
+          </Link>
+          <label htmlFor="send-update-text" className="sr-only">
+            {t.whatSaw}
+          </label>
+          <textarea
+            id="send-update-text"
+            name="text"
+            rows={3}
+            maxLength={5000}
+            placeholder={t.whatSawPlaceholder}
+            className={cn(field, 'mb-3.5 block resize-y')}
+          />
           <div className="flex flex-wrap items-center gap-3.5">
-            <Link
-              href={base}
-              className="rounded-lg bg-verified px-[22px] py-[15px] text-[12px] leading-none font-medium tracking-[.06em] text-white uppercase hover:text-white hover:opacity-85"
+            <button
+              type="submit"
+              className="cursor-pointer rounded-lg bg-verified px-[22px] py-[15px] text-[12px] leading-none font-medium tracking-[.06em] text-white uppercase hover:opacity-85"
             >
-              {t.submitUpdate}
-            </Link>
+              {t.send}
+            </button>
             <span className="text-[11px] leading-[1.6] tracking-[.05em] text-muted uppercase">
               {t.noAccount}
             </span>
           </div>
         </div>
-      </div>
-    </OfficialBand>
+      </form>
+    </Band>
   )
 }
 
-/** "4 Sep 2026", or a month or year when the update's date is only that precise. */
-const updateDate = (locale: string, update: ClaimUpdate): string =>
-  update.date.precision === 'day'
-    ? shortDate(locale, update.date.value)
-    : formatPartialDate(locale, update.date)
+/**
+ * A slim bar above the update form: the claim's rating and title, and who
+ * made it where. It runs the full width, as the redesign draws it.
+ */
+export function ClaimContextBar({ site, claim }: { site: SiteInfo; claim: Claim }) {
+  const place = placeOf(claim)
+  return (
+    <div className="border-b border-line-soft bg-surface">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-5 py-4 sm:px-7">
+        {claim.rating && <RatingChip rating={claim.rating} />}
+        <Link
+          href={claimPath(site.locale, claim.country, claim.slug)}
+          className="text-[14px] leading-[1.4] font-medium text-ink hover:text-ink hover:opacity-70"
+        >
+          {claim.title}
+        </Link>
+        <span className="flex-1" />
+        <Tag>
+          <Dots parts={[claim.actor.name, place?.name]} />
+        </Tag>
+      </div>
+    </div>
+  )
+}
 
 /**
  * The rating history page: a breadcrumb back through the country, actor and
@@ -721,7 +930,7 @@ export function RatingHistoryView({
               </th>
             </tr>
           </thead>
-          <tbody className="grid gap-px pt-px md:pt-0">
+          <tbody className="grid gap-px">
             {updates.map((update, i) => {
               // The rating it moved from is the one the next older update set.
               const previous = updates.slice(i + 1).find((u) => u.rating)?.rating ?? null
@@ -747,7 +956,9 @@ export function RatingHistoryView({
                   )}
                 >
                   <td className="text-[12.5px] leading-normal font-medium max-md:col-span-3">
-                    <time dateTime={update.date.value}>{updateDate(site.locale, update)}</time>
+                    <time dateTime={update.date.value}>
+                      {shortPartial(site.locale, update.date)}
+                    </time>
                   </td>
                   <td className="justify-self-start">{from}</td>
                   <td className="justify-self-start">

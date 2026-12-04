@@ -3,6 +3,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 
 import { Container } from './Container'
+import { cn } from './cn'
+import { Partners } from './editorial'
 import { SubscribeForm } from './forms'
 import { linkHref, localePath } from './paths'
 
@@ -10,15 +12,26 @@ import { linkHref, localePath } from './paths'
 export const privacyPath = (locale: string) => localePath(locale, '/privacy')
 
 /**
- * The footer: the newsletter sign-up, what the site is, the editor's links
- * and the copyright line. Partners and sister tools join it with the issues
- * that add them.
+ * The footer, as the redesign has it on every page: who we work with, the
+ * newsletter sign-up, what the site is, the editor's links and the copyright
+ * line.
  */
-export function SiteFooter({ site, logo }: { site: SiteInfo; logo: string }) {
+export function SiteFooter({
+  site,
+  logo,
+  partners = true,
+}: {
+  site: SiteInfo
+  logo: string
+  /** Whether to show who we work with. The homepage passes its editor's setting. */
+  partners?: boolean
+}) {
   const t = site.strings
+  const withPartners = partners && site.partners.length > 0
   return (
-    <footer className="mt-auto border-t border-line">
-      <div className="border-b border-line">
+    <footer className={cn('mt-auto', !withPartners && 'border-t border-line')}>
+      {withPartners && <Partners site={site} partners={site.partners} />}
+      <div className={cn('border-b border-line', withPartners && 'border-t')}>
         <Container className="flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-10">
           <div>
             <h2 className="text-[32px] leading-[1.1] font-bold tracking-[-.025em] text-ink">
@@ -70,7 +83,7 @@ export function SiteFooter({ site, logo }: { site: SiteInfo; logo: string }) {
           </nav>
         )}
 
-        <div className="mt-[22px] flex flex-wrap items-center justify-between gap-x-7 gap-y-3.5 text-[13.5px] leading-[1.4] text-muted">
+        <div className="mt-[22px] flex flex-wrap items-center justify-end gap-x-7 gap-y-2 text-[13.5px] leading-[1.4] text-muted">
           <span>{t.copyright}</span>
           <Link href={privacyPath(site.locale)} className="text-muted hover:text-ink">
             {t.privacy}

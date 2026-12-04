@@ -53,7 +53,8 @@ export function Dots({ parts }: { parts: readonly (string | null | undefined)[] 
       {shown.map((p, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the parts are in a fixed order and may repeat
         <span key={i}>
-          {i > 0 && <span aria-hidden="true">{'  ·  '}</span>}
+          {/* The dot stays with the part before it; the line may break after it. */}
+          {i > 0 && <span aria-hidden="true">{'\u00a0\u00a0· '}</span>}
           {p}
         </span>
       ))}

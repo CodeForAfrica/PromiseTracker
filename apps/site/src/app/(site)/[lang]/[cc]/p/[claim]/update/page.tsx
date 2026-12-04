@@ -1,6 +1,7 @@
 import { isNotAvailable } from '@promisetracker/sdk'
 import {
   actorPath,
+  ClaimContextBar,
   Container,
   claimPath,
   kindOf,
@@ -36,11 +37,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * The update form (sections 7.9 and 12.1): new evidence, a correction or a
  * note that something has changed, about one claim. `?kind=` chooses the kind.
- * It posts to `POST /api/v1/submissions`.
+ * It posts to `POST /api/v1/submissions`. `?text=` carries over what was
+ * begun in the claim page's update band.
  */
 export default async function UpdatePage({ params, searchParams }: Props) {
   const { lang, cc, claim: slug } = await params
-  const { kind } = await searchParams
+  const { kind, text } = await searchParams
   const shell = await loadShell(lang)
   const claim = await orNull(getClaim(lang, cc, slug))
   if (!claim) notFound()
@@ -56,9 +58,11 @@ export default async function UpdatePage({ params, searchParams }: Props) {
     )
   }
   const where = claim.area?.name ?? (claim.seat ? seatLabel(claim.seat) : '')
+  const countryName = shell.countries.find((c) => c.code === cc)?.name
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
-      <Container className="pt-10 pb-12">
+      <ClaimContextBar site={shell.site} claim={claim} />
+      <Container className="pt-7 pb-10">
         <UpdateForm
           strings={shell.site.strings}
           locale={lang}
@@ -66,10 +70,11 @@ export default async function UpdatePage({ params, searchParams }: Props) {
           claim={claim.slug}
           initialKind={kindOf(typeof kind === 'string' ? kind : null)}
           initialWhere={where}
+          initialText={typeof text === 'string' ? text.slice(0, 5000) : ''}
           context={{
             claim: claim.title,
             actor: claim.actor.name,
-            where,
+            where: [where, countryName].filter(Boolean).join(', '),
             rating: claim.rating?.label ?? '',
           }}
           claimHref={claimPath(lang, cc, claim.slug)}

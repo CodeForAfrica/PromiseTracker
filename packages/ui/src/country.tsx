@@ -12,7 +12,15 @@ import type { ReactNode } from 'react'
 import { actorPath, termDates } from './actors'
 import { Container } from './Container'
 import { cn } from './cn'
-import { ArrowLink, firstTierShare, longDate, mainScale, Photo } from './editorial'
+import {
+  ArrowLink,
+  dateLocale,
+  firstTierShare,
+  longDate,
+  mainScale,
+  Photo,
+  PORTRAIT,
+} from './editorial'
 import { Flag } from './Flag'
 import { counted, fill } from './fill'
 import { claimPath } from './paths'
@@ -27,16 +35,33 @@ import { Dots, Kicker, SectionLabel, Tag } from './Text'
  * in place of the figures, and no bars.
  */
 
+/**
+ * A date with a short month, in the order `dateLocale` gives. British English
+ * writes September as "Sept", so English takes its three-letter months from
+ * American English, as the redesign has them ("4 Sep 2026").
+ */
+function shortMonth(
+  locale: string,
+  date: Date,
+  options: Pick<Intl.DateTimeFormatOptions, 'day' | 'year'>,
+): string {
+  const parts = new Intl.DateTimeFormat(dateLocale(locale), {
+    ...options,
+    month: 'short',
+    timeZone: 'UTC',
+  }).formatToParts(date)
+  const month =
+    locale === 'en'
+      ? new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(date)
+      : null
+  return parts.map((p) => (p.type === 'month' && month ? month : p.value)).join('')
+}
+
 export const monthYear = (locale: string, date: Date): string =>
-  new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date)
+  shortMonth(locale, date, { year: 'numeric' })
 
 export const shortDate = (locale: string, day: string): string =>
-  new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(`${day}T00:00:00Z`))
+  shortMonth(locale, new Date(`${day}T00:00:00Z`), { day: 'numeric', year: 'numeric' })
 
 /** The first day of a partial date, or the last when `end`: "2027-08" ends on 31 August. */
 export function dateOf(partial: PartialDate, end = false): Date {
@@ -310,7 +335,13 @@ function RecordLine({ site, record }: { site: SiteInfo; record: Figures }) {
 
 /** A portrait, or the initials when there is none. */
 function Portrait({ actor, className = '' }: { actor: Actor; className?: string }) {
-  if (actor.image) return <Photo image={actor.image} className={className} />
+  if (actor.image) {
+    return (
+      <span className={cn('block overflow-hidden bg-tile', className)}>
+        <Photo image={actor.image} className={cn('size-full', PORTRAIT)} />
+      </span>
+    )
+  }
   const initials = actor.name
     .split(/\s+/)
     .slice(0, 2)
@@ -421,7 +452,8 @@ export function PastRow({ site, code, actor }: { site: SiteInfo; code: string; a
         )}
       </Tile>
       <div className="grid min-w-0 content-center gap-2">
-        <Tag>
+        {/* The dots are joined by non-breaking spaces, so on a phone the line may break anywhere. */}
+        <Tag className="[overflow-wrap:anywhere]">
           <Dots parts={[t.pastAdministration, term?.office.name, term?.area?.name]} />
         </Tag>
         <Link
@@ -454,20 +486,29 @@ export function CountryBand({
   id,
   title,
   more,
+  tight = false,
   className,
   children,
 }: {
   id: string
-  title: string
+  title: ReactNode
   more?: { href: string; label: string } | undefined
+  /** In focus sits closer to its label than the other bands, as in the redesign. */
+  tight?: boolean
   className?: string
   children: ReactNode
 }) {
   return (
     <section aria-labelledby={id} className={className}>
-      <Container className="pt-9 pb-10">
-        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
-          <SectionLabel id={id} className="mb-0">
+      <Container className={tight ? 'pt-9 pb-[60px]' : 'pt-9 pb-10'}>
+        <div
+          className={cn(
+            'flex flex-wrap items-baseline justify-between gap-4',
+            tight ? 'mb-4' : 'mb-6',
+          )}
+        >
+          {/* The label's own margin gives way to the row's, which also holds the link. */}
+          <SectionLabel id={id} className="mb-0!">
             {title}
           </SectionLabel>
           {more && <ArrowLink href={more.href}>{more.label}</ArrowLink>}
@@ -500,7 +541,7 @@ export function OfficialFeature({
   const share = actor.record.total > 0 ? firstTierShare(site, actor.record) : null
   return (
     <div className="grid items-start gap-x-14 gap-y-8 md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)]">
-      <Link href={href} aria-label={actor.name} className="block">
+      <Link href={href} aria-label={actor.name} className="group block">
         <Portrait actor={actor} className="aspect-[4/5] rounded-[10px]" />
       </Link>
       <div className="min-w-0">

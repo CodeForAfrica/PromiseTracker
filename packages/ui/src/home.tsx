@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 import { Container } from './Container'
 import { Flag } from './Flag'
 import { counted } from './fill'
-import { LangToggle } from './LangToggle'
 import { localePath } from './paths'
 import { RibbonGradient } from './RibbonGradient'
 import { orderedRatings } from './ratings'
@@ -76,8 +75,9 @@ export function HomeHero({
       <div aria-hidden="true" className="h-[74px]" />
       {explainer}
 
-      <StickyBar watchId={HERO_SEARCH}>
-        <Container className="flex h-full items-center gap-4 sm:gap-7">
+      <StickyBar watchId={HERO_SEARCH} accent={ribbon}>
+        {/* Wider than the page column, as the redesign's bar runs edge to edge. */}
+        <div className="flex h-full items-center gap-4 px-5 sm:gap-7 sm:px-10">
           <div className="flex-none">
             <Logo site={site} logo={shell.logo} height={24} />
           </div>
@@ -85,16 +85,42 @@ export function HomeHero({
             aria-label={t.countriesNav}
             // Not clipped, so the More menu can open below the bar, and never
             // squeezed: the search box shrinks instead.
-            className="hidden flex-none items-stretch gap-5 self-stretch text-[11px] leading-none tracking-[.13em] whitespace-nowrap uppercase nav:flex"
+            className="hidden flex-none items-stretch gap-5 self-stretch text-[11.5px] leading-none tracking-[.13em] whitespace-nowrap uppercase nav:flex"
           >
             <NavLinks site={site} countries={shell.countries} compact />
           </nav>
           <div className="ms-auto flex min-w-0 items-center gap-2 sm:gap-3">
-            <SearchPill site={site} />
-            <LangToggle locale={site.locale} languages={site.languages} label={t.language} />
+            <search className="hidden w-[384px] min-w-0 shrink nav:block">
+              <form
+                action={searchPath(site.locale)}
+                className="flex h-10 items-center gap-2.5 rounded-full border border-line-2 bg-surface ps-4 pe-1 focus-within:border-ink"
+              >
+                <SearchIcon size={15} className="flex-none text-ink" />
+                <label className="min-w-0 flex-1">
+                  <span className="sr-only">{t.searchLabel}</span>
+                  <input
+                    name="q"
+                    type="search"
+                    placeholder={t.searchPlaceholder}
+                    minLength={2}
+                    maxLength={100}
+                    required
+                    className="w-full min-w-0 bg-transparent text-[14px] leading-none text-ink outline-none placeholder:text-muted"
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="flex h-8 flex-none cursor-pointer items-center rounded-full bg-ink px-4 text-[11px] leading-none font-medium tracking-[.06em] text-white uppercase hover:opacity-85"
+                >
+                  {t.search}
+                </button>
+              </form>
+            </search>
+            {/* Below the nav breakpoint: the search page and the menu, which holds the language switch. */}
+            <SearchPill site={site} className="nav:hidden" />
             {(shell.countries.length > 0 || site.navigation.length > 0) && <SiteMenu {...shell} />}
           </div>
-        </Container>
+        </div>
       </StickyBar>
 
       <section aria-labelledby="home-title" className="relative">

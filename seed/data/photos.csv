@@ -1,17 +1,17 @@
 Country,Kind,Name,File,Credit,Source
-KE,actor,Achieng' Wekesa,ke-actor-achieng-wekesa.jpg,Photo by Christina @ wocintechchat.com on Unsplash,https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
-KE,actor,Daniel Ochieng,ke-actor-daniel-ochieng.jpg,Photo by Ian Dooley on Unsplash,https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
-KE,actor,Boniface Kimathi,ke-actor-boniface-kimathi.jpg,Photo by Ali Morshedlou on Unsplash,https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
-KE,actor,Njeri Mwathi,ke-actor-njeri-mwathi.jpg,Photo by Aiony Haust on Unsplash,https://images.unsplash.com/photo-1580489944761-15a19d654956?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
-KE,actor,Mutiso Kilonzo,ke-actor-mutiso-kilonzo.jpg,Photo by Ben Parker on Unsplash,https://images.unsplash.com/photo-1560250097-0b93528c311a?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
-KE,actor,Halima Abdalla,ke-actor-halima-abdalla.jpg,Photo by Jurica Koletić on Unsplash,https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
-KE,actor,Peter Barasa,ke-actor-peter-barasa.jpg,Photo by Tyler Nix on Unsplash,https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
-KE,actor,Grace Njoki,ke-actor-grace-njoki.jpg,Photo by Christopher Campbell on Unsplash,https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
+KE,actor,Achieng' Wekesa,ke-actor-achieng-wekesa.jpg,Christina @ wocintechchat.com on Unsplash,https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
+KE,actor,Daniel Ochieng,ke-actor-daniel-ochieng.jpg,Ian Dooley on Unsplash,https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
+KE,actor,Boniface Kimathi,ke-actor-boniface-kimathi.jpg,Ali Morshedlou on Unsplash,https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
+KE,actor,Njeri Mwathi,ke-actor-njeri-mwathi.jpg,Aiony Haust on Unsplash,https://images.unsplash.com/photo-1580489944761-15a19d654956?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
+KE,actor,Mutiso Kilonzo,ke-actor-mutiso-kilonzo.jpg,Ben Parker on Unsplash,https://images.unsplash.com/photo-1560250097-0b93528c311a?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
+KE,actor,Halima Abdalla,ke-actor-halima-abdalla.jpg,Jurica Koletić on Unsplash,https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
+KE,actor,Peter Barasa,ke-actor-peter-barasa.jpg,Tyler Nix on Unsplash,https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
+KE,actor,Grace Njoki,ke-actor-grace-njoki.jpg,Christopher Campbell on Unsplash,https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
 SN,actor,Aïssata Diallo,sn-actor-aissata-diallo.jpg,"Sample photograph, Unsplash",https://images.unsplash.com/photo-1598550874175-4d0ef436c909?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
 NG,actor,Abdullahi Musa,ng-actor-abdullahi-musa.jpg,"Sample photograph, Unsplash",https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
 NG,actor,Hauwa Bello,ng-actor-hauwa-bello.jpg,"Sample photograph, Unsplash",https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
 CI,actor,Yao Konan,ci-actor-yao-konan.jpg,"Sample photograph, Unsplash",https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg&crop=faces
-KE,country,Kenya,ke-country.jpg,Photo by Kenny Murgor on Unsplash,https://images.unsplash.com/photo-1693902997450-7e912c0d3554?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg
+KE,country,Kenya,ke-country.jpg,Kenny Murgor on Unsplash,https://images.unsplash.com/photo-1693902997450-7e912c0d3554?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg
 SN,country,Senegal,sn-country.jpg,"Sample photograph, Unsplash",https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg
 NG,country,Nigeria,ng-country.jpg,"Sample photograph, Unsplash",https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg
 CI,country,Côte d'Ivoire,ci-country.jpg,"Sample photograph, Unsplash",https://images.unsplash.com/photo-1523362628745-0c100150b504?w=1600&h=1000&fit=crop&auto=format&q=75&fm=jpg
