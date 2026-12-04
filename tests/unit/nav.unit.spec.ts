@@ -5,6 +5,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import { StickyBar } from '../../packages/ui/src/StickyBar'
+
 /**
  * The top bar offers only countries with published claims, the most first. It
  * names three and puts the rest under More, so it stays on one line however
@@ -94,5 +96,14 @@ describe('the top bar’s countries', () => {
     expect(html).toContain('Uganda')
     // No other country has claims, so there is no dropdown.
     expect(html).not.toContain('<div class="group')
+  })
+})
+
+describe('the bar that stays at the top as the homepage scrolls', () => {
+  it('runs the width of the window, however wide', () => {
+    const props: Parameters<typeof StickyBar>[0] = { watchId: 'x', children: 'Bar' }
+    const out = renderToStaticMarkup(createElement(StickyBar, props))
+    expect(out).toContain('fixed inset-x-0 top-0')
+    expect(out).not.toContain('1366px')
   })
 })
