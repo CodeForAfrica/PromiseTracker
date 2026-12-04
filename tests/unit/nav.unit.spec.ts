@@ -1,6 +1,6 @@
 import type { CountryListItem, SiteInfo } from '@promisetracker/contract'
 import { resolveStrings } from '@promisetracker/plugin-site'
-import { NavLinks, navCountries } from '@promisetracker/ui'
+import { NavLinks, navCountries, StickyBar } from '@promisetracker/ui'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -94,5 +94,14 @@ describe('the top bar’s countries', () => {
     expect(html).toContain('Uganda')
     // No other country has claims, so there is no dropdown.
     expect(html).not.toContain('<div class="group')
+  })
+})
+
+describe('the bar that stays at the top as the homepage scrolls', () => {
+  it('runs the width of the window, however wide', () => {
+    const props: Parameters<typeof StickyBar>[0] = { watchId: 'x', children: 'Bar' }
+    const out = renderToStaticMarkup(createElement(StickyBar, props))
+    expect(out).toContain('fixed inset-x-0 top-0')
+    expect(out).not.toContain('1366px')
   })
 })
