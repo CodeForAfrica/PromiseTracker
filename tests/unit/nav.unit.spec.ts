@@ -1,6 +1,6 @@
 import type { CountryListItem, SiteInfo } from '@promisetracker/contract'
 import { resolveStrings } from '@promisetracker/plugin-site'
-import { NavLinks, navCountries, StickyBar } from '@promisetracker/ui'
+import { NavLinks, navCountries, SiteHeader, StickyBar } from '@promisetracker/ui'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
@@ -103,5 +103,17 @@ describe('the bar that stays at the top as the homepage scrolls', () => {
     const out = renderToStaticMarkup(createElement(StickyBar, props))
     expect(out).toContain('fixed inset-x-0 top-0')
     expect(out).not.toContain('1366px')
+  })
+})
+
+describe('the header on every other page', () => {
+  const header = (overlay: boolean) =>
+    renderToStaticMarkup(
+      createElement(SiteHeader, { site, countries, logo: '/logo.svg', overlay }),
+    ).match(/<header class="([^"]*)"/)?.[1]
+
+  it('stays at the top as the page scrolls, while the homepage’s masthead scrolls away', () => {
+    expect(header(false)).toContain('sticky top-0')
+    expect(header(true)).not.toContain('sticky')
   })
 })
