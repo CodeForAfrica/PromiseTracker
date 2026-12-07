@@ -76,8 +76,8 @@ export function HomeHero({
       {explainer}
 
       <StickyBar watchId={HERO_SEARCH} accent={ribbon}>
-        {/* Wider than the page column, as the redesign's bar runs edge to edge. */}
-        <div className="flex h-full items-center gap-4 px-5 sm:gap-7 sm:px-10">
+        {/* The bar runs edge to edge; its contents keep the redesign's wider band. */}
+        <div className="mx-auto flex h-full max-w-[1366px] items-center gap-4 px-5 sm:gap-7 sm:px-10">
           <div className="flex-none">
             <Logo site={site} logo={shell.logo} height={24} />
           </div>

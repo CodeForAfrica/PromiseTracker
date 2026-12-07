@@ -288,9 +288,13 @@ export function SiteHeader({
   return (
     <header
       className={cn(
-        'z-10 border-b',
-        // Over the homepage hero, which leaves MASTHEAD_HEIGHT free for it.
-        overlay ? 'absolute inset-x-0 top-0 h-[74px] border-ink/10' : 'relative border-line',
+        'border-b',
+        // Over the homepage hero, which leaves MASTHEAD_HEIGHT free for it. The homepage has its
+        // own bar that slides in once the hero's search scrolls away; every other page keeps
+        // this one at the top as it scrolls.
+        overlay
+          ? 'absolute inset-x-0 top-0 z-10 h-[74px] border-ink/10'
+          : 'sticky top-0 z-40 border-line bg-white/95 backdrop-blur-md backdrop-saturate-[1.3]',
       )}
     >
       {/* The gap is a minimum, so a narrower one on phones changes nothing until space runs
