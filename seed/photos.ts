@@ -7,8 +7,8 @@ import type { Payload } from 'payload'
 import { imageType } from './media'
 
 /**
- * Photos for the seeded people, countries, claims, articles, theme and
- * methodology page: the design's sample photographs from Unsplash, listed in
+ * Photos for the seeded people, countries, places, claims, articles, theme
+ * and methodology page: the design's sample photographs from Unsplash, listed in
  * `seed/data/photos.csv` with their credits. The files are in `seed/data/photos`.
  *
  * Like the rest of the seed it never overwrites: a record that has an image,
@@ -20,7 +20,7 @@ const DATA = path.resolve(import.meta.dirname, 'data')
 /** Seeding writes as the system, so every read and write below overrides access. */
 const SYSTEM = { overrideAccess: true } as const
 
-const KINDS = ['actor', 'country', 'claim', 'article', 'theme', 'page'] as const
+const KINDS = ['actor', 'country', 'area', 'claim', 'article', 'theme', 'page'] as const
 type PhotoKind = (typeof KINDS)[number]
 const isKind = (value: string): value is PhotoKind => (KINDS as readonly string[]).includes(value)
 
@@ -28,7 +28,7 @@ export type Photo = {
   /** Empty for a theme or a page, which belong to no country. */
   code: string
   kind: PhotoKind
-  /** A person's name, a claim's English title, a country's name, or a slug for the rest. */
+  /** A person's or place's name, a claim's English title, a country's name, or a slug for the rest. */
   name: string
   file: string
   credit: string
@@ -61,6 +61,7 @@ export type PhotoCounts = { create: number; skip: number; missing: string[] }
 
 const COLLECTIONS = {
   actor: 'actors',
+  area: 'areas',
   claim: 'claims',
   article: 'articles',
   theme: 'themes',
@@ -101,11 +102,11 @@ export async function seedPhotos(payload: Payload): Promise<PhotoCounts> {
       counts.create += 1
       continue
     }
-    // A person by name and a claim by its English title, within the country.
+    // A person or a place by name and a claim by its English title, within the country.
     // The rest by slug: an article within its country, a theme or a page on its own.
     const collection = COLLECTIONS[photo.kind]
     const named =
-      photo.kind === 'actor'
+      photo.kind === 'actor' || photo.kind === 'area'
         ? { name: { equals: photo.name } }
         : photo.kind === 'claim'
           ? { title: { equals: photo.name } }

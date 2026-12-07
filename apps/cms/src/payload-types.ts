@@ -902,6 +902,11 @@ export interface Area {
    * Automatic gives the area a page when two or more seats answer for it.
    */
   page: 'automatic' | 'always' | 'never';
+  /**
+   * The photograph behind the area page's heading.
+   */
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
   country: string | Country;
   externalCode?: string | null;
   formerSlugs?: string[] | null;
@@ -2575,6 +2580,8 @@ export interface AreasSelect<T extends boolean = true> {
   type?: T;
   parent?: T;
   page?: T;
+  image?: T;
+  imageCredit?: T;
   country?: T;
   externalCode?: T;
   formerSlugs?: T;

@@ -17,9 +17,12 @@ export {
   WhoThisIs,
 } from './actors'
 export {
+  type Answering,
   AreaHero,
   AreaSeatsOnly,
+  answeringFor,
   combinedRecord,
+  localPeople,
   Representatives,
   SeatList,
 } from './area'

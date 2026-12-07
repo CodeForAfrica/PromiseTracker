@@ -99,7 +99,7 @@ test('a county has its own page, with the seats that answer for it', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: 'Nairobi County' })).toBeVisible()
   const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
   await expect(breadcrumb.getByRole('link', { name: full.en })).toBeVisible()
-  const seats = page.getByRole('region', { name: 'Who answers for this place' })
+  const seats = page.getByRole('region', { name: 'Who represents you here' })
   for (const office of ['Governor', 'Senator', 'Woman Representative']) {
     await expect(seats.getByText(office, { exact: true })).toBeVisible()
   }
@@ -174,10 +174,13 @@ test('an area with one seat leads to its holder, and a national seat to its own'
 test('a county page names who holds each seat', async ({ page }) => {
   const { full } = seed()
   await page.goto(`/en/${full.code}/nairobi-county`)
-  const seats = page.getByRole('region', { name: 'Who answers for this place' })
+  const seats = page.getByRole('region', { name: 'Who represents you here' })
   for (const name of ['Achieng Wekesa', 'Halima Yusuf', 'Wanjiru Kamau']) {
     await expect(seats.getByRole('link', { name: new RegExp(name) })).toBeVisible()
   }
+  // The county's own seats come first, and the president, who answers for the country, last.
+  await expect(seats.getByRole('link').first()).not.toContainText('Amani Otieno')
+  await expect(seats.getByRole('link').last()).toContainText('Amani Otieno')
 })
 
 test('the country page shows the officials, and those who held office before', async ({ page }) => {

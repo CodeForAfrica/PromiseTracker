@@ -403,6 +403,18 @@ export const Areas: CollectionConfig = withPublishing(
           description: 'Automatic gives the area a page when two or more seats answer for it.',
         },
       },
+      {
+        type: 'row',
+        fields: [
+          {
+            name: 'image',
+            type: 'upload',
+            relationTo: 'media',
+            admin: { description: "The photograph behind the area page's heading." },
+          },
+          { name: 'imageCredit', type: 'text' },
+        ],
+      },
       countryField,
       { name: 'externalCode', type: 'text', admin: { position: 'sidebar' } },
       formerSlugsField,
