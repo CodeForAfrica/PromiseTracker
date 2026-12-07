@@ -53,10 +53,12 @@ const one = (value: string | string[] | undefined): string | undefined =>
 const sortParam = (value: string | string[] | undefined): Sort =>
   SORTS.find((sort) => sort === value) ?? 'deadline'
 
-/** Rendered on the first visit and cached, like every page (section 17). */
-export function generateStaticParams(): never[] {
-  return []
-}
+/**
+ * Rendered for each request, since the claims list reads its filters from the query. The
+ * language layout's empty `generateStaticParams` makes pages under it static by default, and a
+ * static page can't read the query, so the production build fails it with DYNAMIC_SERVER_USAGE.
+ */
+export const dynamic = 'force-dynamic'
 
 /** The segment after the country is an area or a national office (section 11.2). */
 async function load(lang: string, cc: string, slug: string) {
