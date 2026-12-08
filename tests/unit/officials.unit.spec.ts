@@ -11,6 +11,7 @@ import { resolveStrings } from '@promisetracker/plugin-site'
 import {
   ArchivedBanner,
   AreaHero,
+  answeringFor,
   ClaimTable,
   combinedRecord,
   OfficialsFilters,
@@ -158,42 +159,80 @@ describe('the officials list', () => {
 })
 
 describe('the area page', () => {
+  const kibra = { slug: 'kibra', name: 'Kibra', type: 'constituency' }
+  const mp = { slug: 'mp', name: 'Member of Parliament', shortName: null }
   const area = {
     ...nairobi,
     ancestors: [{ slug: 'kenya', name: 'Kenya', type: 'country' }],
     seats: [],
+    // As the API sends them: the president first, then down.
     representatives: [
       { office: president, area: null, holders: [summary('daniel')] },
       { office: governor, area: nairobi, holders: [summary('achieng')] },
       { office: { slug: 'senator', name: 'Senator', shortName: null }, area: nairobi, holders: [] },
+      { office: mp, area: kibra, holders: [summary('njeri')] },
     ],
     hasPage: true,
-    children: 0,
+    children: 1,
+    image: { url: '/media/nairobi.jpg', alt: '', credit: 'Unsplash' },
   } as unknown as Area
-  const people = [person('daniel', figures('counts')), person('achieng', figures('percentages'))]
+  const people = [
+    person('daniel', figures('counts')),
+    person('achieng', figures('percentages')),
+    person('njeri', figures('counts')),
+  ]
+  const answering = answeringFor(area, people)
+  const country = { code: 'ke', name: 'Kenya' }
 
-  it('adds up everyone’s figures for the snapshot', () => {
-    const sum = combinedRecord(people)
-    expect(sum.total).toBe(8)
-    expect(sum.form).toBe('percentages')
-    expect(sum.byRating).toEqual({ completed: 6, stalled: 2 })
-    const hero = html(AreaHero({ site, country: { code: 'ke', name: 'Kenya' }, area, people }))
-    expect(hero).toContain('Nairobi County')
-    expect(hero).toContain('75%')
-    expect(hero).toContain('2 officials answer for it')
-    const alone = html(
-      AreaHero({ site, country: { code: 'ke', name: 'Kenya' }, area, people: people.slice(1) }),
-    )
-    expect(alone).not.toContain('75%')
+  it('puts the place’s own seats first, then those inside it, and the country’s last', () => {
+    expect(answering.map((a) => [a.actor.slug, a.reach])).toEqual([
+      ['achieng', 'here'],
+      ['njeri', 'inside'],
+      ['daniel', 'above'],
+    ])
+    // A holder whose record could not be read is left out.
+    expect(answeringFor(area, people.slice(1)).map((a) => a.actor.slug)).toEqual([
+      'achieng',
+      'njeri',
+    ])
   })
 
-  it('shows everyone who answers for it, and leaves out vacant seats', () => {
-    const out = html(Representatives({ site, code: 'ke', country: 'Kenya', area, people }))
-    expect(out).toContain('href="/en/ke/e/daniel"')
-    expect(out).toContain('href="/en/ke/e/achieng"')
+  it('adds up the place’s own record for the snapshot, and says who answers from where', () => {
+    const sum = combinedRecord(people)
+    expect(sum.total).toBe(12)
+    expect(sum.form).toBe('percentages')
+    expect(sum.byRating).toEqual({ completed: 9, stalled: 3 })
+    const hero = html(AreaHero({ site, country, area, answering }))
+    expect(hero).toContain('Nairobi County')
+    expect(hero).toContain('src="/media/nairobi.jpg"')
+    expect(hero).toContain('Photo: Unsplash')
+    // The governor and the MP, not the president.
+    expect(hero).toContain('75%')
+    expect(hero).toContain('across 8 claims')
+    expect(hero).toContain(
+      '2 people answer for Nairobi County. One more answers for Kenya, which it sits in.',
+    )
+    const alone = html(
+      AreaHero({
+        site,
+        country,
+        area: { ...area, image: null },
+        answering: answering.filter((a) => a.actor.slug !== 'njeri'),
+      }),
+    )
+    expect(alone).not.toContain('75%')
+    expect(alone).not.toContain('<img')
+    expect(alone).toContain('One person answers for Nairobi County.')
+  })
+
+  it('shows everyone who answers for it in that order, and leaves out vacant seats', () => {
+    const out = html(Representatives({ site, code: 'ke', country: 'Kenya', answering }))
+    expect(out.indexOf('/en/ke/e/achieng')).toBeLessThan(out.indexOf('/en/ke/e/njeri'))
+    expect(out.indexOf('/en/ke/e/njeri')).toBeLessThan(out.indexOf('/en/ke/e/daniel'))
     expect(out).toContain('75% kept')
     expect(out).toContain('3 of 4 kept')
     expect(out).not.toContain('Senator')
+    expect(html(Representatives({ site, code: 'ke', country: 'Kenya', answering: [] }))).toBe('')
   })
 })
 

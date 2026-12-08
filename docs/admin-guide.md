@@ -133,14 +133,16 @@ Importing them from a spreadsheet is quickest (section 8). Only super-admins man
 
 Places > Areas > Create New.
 
-| Field   | What to enter                                                          |
-| ------- | ---------------------------------------------------------------------- |
-| Name    | Such as "Nairobi County". One value per language                       |
-| Type    | country, region, county, constituency, ward, city or other             |
-| Parent  | The area it sits in. The whole-country area has none                   |
-| Page    | Automatic, always or never. See below                                  |
-| Country | In the sidebar. The parent must be in the same country                 |
-| Slug    | In the sidebar. Leave it empty: it is made from the name when you save |
+| Field        | What to enter                                                          |
+| ------------ | ---------------------------------------------------------------------- |
+| Name         | Such as "Nairobi County". One value per language                       |
+| Type         | country, region, county, constituency, ward, city or other             |
+| Parent       | The area it sits in. The whole-country area has none                   |
+| Page         | Automatic, always or never. See below                                  |
+| Image        | Optional. The photograph behind the area page's heading                |
+| Image Credit | Who took the photograph. It shows under the heading                    |
+| Country      | In the sidebar. The parent must be in the same country                 |
+| Slug         | In the sidebar. Leave it empty: it is made from the name when you save |
 
 Each country has one area of type **country**, which stands for the whole country. Add it first.
 It never has a page of its own.
@@ -149,6 +151,12 @@ It never has a page of its own.
 plus an office: if Governor, Senator and Woman Representative all have the area type "county",
 every county has three seats and gets a page. A constituency with only an MP gets none: its address
 lists its seat instead. "Always" and "never" override this.
+
+**The area page** lists who represents the place: its own seats first, then the seats of places
+inside it, such as a county's MPs, and the country's seats, such as the president, last. Its
+snapshot and its list of claims add up the place's own seats and those inside it. The country's
+seats are left out of both, as their claims are about the whole country. Readers can filter the
+list by rating, topic and official.
 
 **Slugs** are the lower-case names in addresses, such as `nairobi-county` in
 `/en/ke/nairobi-county`. Each is unique within its country. One cannot be a word the site uses for

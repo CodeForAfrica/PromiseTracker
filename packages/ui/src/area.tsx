@@ -1,4 +1,11 @@
-import type { Actor, Area, Figures, SeatRef, SiteInfo } from '@promisetracker/contract'
+import type {
+  Actor,
+  Area,
+  Figures,
+  Representative,
+  SeatRef,
+  SiteInfo,
+} from '@promisetracker/contract'
 import Link from 'next/link'
 
 import { actorPath, HolderCard } from './actors'
@@ -43,6 +50,46 @@ function Breadcrumb({ site, country, area }: Props) {
   )
 }
 
+/** Where a seat answers from: the place itself, a place inside it, or one it sits in. */
+export type Reach = 'here' | 'inside' | 'above'
+
+/** A person who answers for the place, with their seat and where it answers from. */
+export type Answering = { seat: Representative; actor: Actor; reach: Reach }
+
+const REACH_ORDER: Readonly<Record<Reach, number>> = { here: 0, inside: 1, above: 2 }
+
+/**
+ * Everyone who answers for the place, as the redesign orders them: the seats
+ * of the place itself, then those inside it, then those of the places it sits
+ * in, the country last. Within each, the API's order, highest office first.
+ * Holders whose records could not be read are left out.
+ */
+export function answeringFor(area: Area, people: readonly Actor[]): Answering[] {
+  const bySlug = new Map(people.map((p) => [p.slug, p]))
+  const above = new Set(area.ancestors.map((a) => a.slug))
+  const reachOf = (seat: Representative): Reach =>
+    seat.area === null || above.has(seat.area.slug)
+      ? 'above'
+      : seat.area.slug === area.slug
+        ? 'here'
+        : 'inside'
+  return area.representatives
+    .flatMap((seat) =>
+      seat.holders.flatMap((holder) => {
+        const actor = bySlug.get(holder.slug)
+        return actor ? [{ seat, actor, reach: reachOf(seat) }] : []
+      }),
+    )
+    .sort((a, b) => REACH_ORDER[a.reach] - REACH_ORDER[b.reach])
+}
+
+/** The people who answer for the place itself or for places inside it, each once. */
+export function localPeople(answering: readonly Answering[]): Actor[] {
+  const out = new Map<string, Actor>()
+  for (const { actor, reach } of answering) if (reach !== 'above') out.set(actor.slug, actor)
+  return [...out.values()]
+}
+
 /** Everyone's figures added together, for the place's snapshot. */
 export function combinedRecord(people: readonly Actor[]): Figures {
   const add = (key: 'byRating' | 'byTier') => {
@@ -61,19 +108,56 @@ export function combinedRecord(people: readonly Actor[]): Figures {
 }
 
 /**
- * The area's hero, from the redesign's county page: the place, how many
- * people answer for it, and the share of all their claims in the first tier,
- * added up across them. One person, or too few claims, and the share is left
- * out: the people below carry their own records (section 10.4).
+ * How many people answer for the place, and how many more answer for the
+ * places it sits in, such as the country.
  */
-export function AreaHero({ people, ...props }: Props & { people: readonly Actor[] }) {
-  const { site, area } = props
+function lede(site: SiteInfo, area: Area, country: string, answering: readonly Answering[]) {
   const t = site.strings
+  const local = localPeople(answering).length
+  const aboveAll = answering.filter((a) => a.reach === 'above')
+  const above = new Set(aboveAll.map((a) => a.actor.slug)).size
+  const places = [...new Set(aboveAll.map((a) => a.seat.area?.name ?? country))].join(', ')
+  const here =
+    local === 0
+      ? ''
+      : local === 1
+        ? fill(t.areaLedeHereOne, { place: area.name })
+        : fill(t.areaLedeHere, { n: String(local), place: area.name })
+  const more =
+    above === 0
+      ? ''
+      : above === 1
+        ? fill(t.areaLedeAboveOne, { place: places })
+        : fill(t.areaLedeAbove, { n: String(above), place: places })
+  return [here, more].filter(Boolean).join(' ')
+}
+
+/**
+ * The area's hero, from the redesign's county page: the place over its
+ * photograph, who answers for it, and the share of their claims in the first
+ * tier, added up across the people who answer for the place itself and the
+ * places inside it. One person, or too few claims, and the share is left out:
+ * the people below carry their own records (section 10.4).
+ */
+export function AreaHero({ answering, ...props }: Props & { answering: readonly Answering[] }) {
+  const { site, area, country } = props
+  const t = site.strings
+  const people = localPeople(answering)
   const figures = combinedRecord(people)
   const share = figures.total > 0 ? firstTierShare(site, figures) : null
   const snapshot = people.length > 1 && figures.form === 'percentages' ? share : null
+  const intro = lede(site, area, country.name, answering)
   return (
     <section className="relative isolate flex min-h-[460px] items-end overflow-hidden bg-ink text-white">
+      {area.image && (
+        // biome-ignore lint/performance/noImgElement: editors' images come from the media store at many sizes
+        <img
+          src={area.image.url}
+          alt=""
+          fetchPriority="high"
+          className="absolute inset-0 -z-20 size-full object-cover"
+        />
+      )}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(12,14,18,.2)_0%,rgba(12,14,18,.38)_42%,rgba(12,14,18,.9)_100%)]"
@@ -84,11 +168,12 @@ export function AreaHero({ people, ...props }: Props & { people: readonly Actor[
           <h1 className="text-[44px] leading-[1.02] font-semibold tracking-[-.028em] text-balance text-white sm:text-[64px]">
             {area.name}
           </h1>
-          {people.length > 0 && (
-            <p className="mt-3.5 max-w-[54ch] text-[16px] leading-[1.6] text-line-2">
-              {people.length === 1
-                ? t.trackingOne
-                : `${fill(t.answeredBy, { n: String(people.length) })}.`}
+          {intro && (
+            <p className="mt-3.5 max-w-[54ch] text-[16px] leading-[1.6] text-line-2">{intro}</p>
+          )}
+          {area.image?.credit && (
+            <p className="mt-3 text-[11px] text-line-2/80">
+              {fill(t.photoCredit, { credit: area.image.credit })}
             </p>
           )}
         </div>
@@ -184,39 +269,29 @@ function RepresentativeCard({
 }
 
 /**
- * Everyone who answers for the place today, from the president down to the
- * seats inside it, each with their record (section 7.11). Vacant seats are
+ * Everyone who answers for the place today, the place's own seats first and
+ * the country's last, each with their record (section 7.11). Vacant seats are
  * left out: there is no one to show.
  */
 export function Representatives({
   site,
   code,
   country,
-  area,
-  people,
+  answering,
 }: {
   site: SiteInfo
   code: string
   country: string
-  area: Area
-  /** The holders, read in full for their records. */
-  people: readonly Actor[]
+  answering: readonly Answering[]
 }) {
-  const bySlug = new Map(people.map((p) => [p.slug, p]))
-  const cards = area.representatives.flatMap((seat) =>
-    seat.holders.flatMap((holder) => {
-      const actor = bySlug.get(holder.slug)
-      return actor ? [{ seat, actor }] : []
-    }),
-  )
-  if (cards.length === 0) return null
+  if (answering.length === 0) return null
   return (
     <section aria-labelledby="represents">
       <Container className="pt-7 pb-8">
         <SectionLabel id="represents">{site.strings.answersFor}</SectionLabel>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-4">
-          {cards.map(({ seat, actor }) => (
-            <li key={`${seat.office.slug}-${actor.slug}`} className="flex">
+          {answering.map(({ seat, actor }) => (
+            <li key={`${seat.office.slug}-${seat.area?.slug ?? ''}-${actor.slug}`} className="flex">
               <RepresentativeCard
                 site={site}
                 code={code}

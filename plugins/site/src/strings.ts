@@ -22,7 +22,7 @@ export const DEFAULT_STRINGS: { en: Strings; fr: Strings } = {
     aboutSite: 'What is PromiseTracker?',
     chooseCountry: 'Choose a country',
     notAvailableTitle: 'This page is not available in English yet',
-    answersFor: 'Who answers for this place',
+    answersFor: 'Who represents you here',
     seatsInArea: 'Seats in {area}',
     breadcrumb: 'Breadcrumb',
     notAvailableBody: 'It is published in:',
@@ -180,6 +180,11 @@ export const DEFAULT_STRINGS: { en: Strings; fr: Strings } = {
     areaFigureNote:
       'This figure adds up the claims of {n} office holders. Open any of them below for that person’s own record.',
     claimsForPlace: 'Claims for {place}',
+    areaLedeHere: '{n} people answer for {place}.',
+    areaLedeHereOne: 'One person answers for {place}.',
+    areaLedeAbove: '{n} more answer for {place}, which it sits in.',
+    areaLedeAboveOne: 'One more answers for {place}, which it sits in.',
+    allCount: 'All {n}',
     areaSnapshot: 'Snapshot',
     whySummary: 'Why a summary and not just the numbers',
     whySummaryBody:
@@ -330,7 +335,7 @@ export const DEFAULT_STRINGS: { en: Strings; fr: Strings } = {
     aboutSite: 'Qu’est-ce que PromiseTracker ?',
     chooseCountry: 'Choisir un pays',
     notAvailableTitle: 'Cette page n’est pas encore disponible en français',
-    answersFor: 'Qui répond pour ce lieu',
+    answersFor: 'Qui vous représente ici',
     seatsInArea: 'Les sièges de {area}',
     breadcrumb: 'Fil d’Ariane',
     notAvailableBody: 'Elle est publiée en :',
@@ -488,6 +493,11 @@ export const DEFAULT_STRINGS: { en: Strings; fr: Strings } = {
     areaFigureNote:
       'Ce chiffre additionne les engagements de {n} élus. Ouvrez la fiche de l’un d’eux ci-dessous pour son propre bilan.',
     claimsForPlace: 'Engagements pour {place}',
+    areaLedeHere: '{n} élus répondent pour {place}.',
+    areaLedeHereOne: 'Un élu répond pour {place}.',
+    areaLedeAbove: '{n} autres répondent pour {place}, où il se trouve.',
+    areaLedeAboveOne: 'Un autre répond pour {place}, où il se trouve.',
+    allCount: 'Tous ({n})',
     areaSnapshot: 'Aperçu',
     whySummary: 'Pourquoi un bilan et pas seulement des chiffres',
     whySummaryBody:

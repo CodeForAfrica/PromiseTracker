@@ -177,6 +177,11 @@ export const STRING_KEYS = [
   'keptOf',
   'areaFigureNote',
   'claimsForPlace',
+  'areaLedeHere',
+  'areaLedeHereOne',
+  'areaLedeAbove',
+  'areaLedeAboveOne',
+  'allCount',
   'areaSnapshot',
   'whySummary',
   'whySummaryBody',
@@ -918,6 +923,8 @@ export const Area = AreaSummary.extend({
   hasPage: z.boolean(),
   /** How many areas sit directly in it. */
   children: z.number().int().nonnegative(),
+  /** The photograph behind the area page's heading. */
+  image: Image.nullable(),
 })
 export type Area = z.infer<typeof Area>
 
