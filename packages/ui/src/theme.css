@@ -20,9 +20,15 @@
   --color-line-soft: #eaecef;
   --color-surface: #f4f5f7;
   --color-tile: #edeff2;
+  --color-rose: #fbedeb;
+  --color-on-dark: #c9cdd3;
+  --color-dark-line: #33363c;
+  /* Overdue claims, in a red that reads on white (WCAG AA). */
+  --color-alert: #b42318;
   --color-link: #1b4fd8;
   --color-link-hover: #17694e;
   --color-verified: #17694e;
+  --color-verified-bg: #eaf3ee;
   --color-verified-ink: #0f5038;
 
   --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);

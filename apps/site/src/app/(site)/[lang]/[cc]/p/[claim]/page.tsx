@@ -1,9 +1,22 @@
 import { isNotAvailable } from '@promisetracker/sdk'
-import { ClaimView, NotAvailableNotice, PageShell } from '@promisetracker/ui'
+import {
+  AnalysisFeature,
+  analysisRule,
+  ClaimFacts,
+  ClaimHero,
+  EvidenceTable,
+  LatestAnalysis,
+  localePath,
+  NotAvailableNotice,
+  PageShell,
+  RatingPath,
+  shows,
+  UpdateBand,
+} from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
-import { findSite, followRedirect, getClaim, LOGO, loadShell, orNull } from '@/data'
+import { findSite, followRedirect, getClaim, getPage, LOGO, loadShell, orNull } from '@/data'
 import { alternates, jsonLd } from '@/seo'
 import { claimReview } from '@/structured'
 
@@ -29,7 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /**
  * A claim's page (section 10.2): the claim with who, where, when and by when,
- * and its rating. A renamed slug leads here permanently. The page is rendered
+ * its rating, how the rating changed, the evidence, the analysis, and a way to
+ * send an update. A renamed slug leads here permanently. The page is rendered
  * on the server and ships no JavaScript of its own, to stay well under the
  * 150 KB budget (section 17).
  */
@@ -48,7 +62,15 @@ export default async function ClaimPage({ params }: Props) {
       </PageShell>
     )
   }
-  const review = claimReview(shell.site, claim)
+  const site = shell.site
+  const review = claimReview(site, claim)
+  const page = await orNull(getPage(lang, 'methodology'))
+  const methodology = page && !isNotAvailable(page) ? localePath(lang, `/${page.path}`) : null
+  const analysis = shows(
+    'claim.latest-analysis',
+    site.sections,
+    analysisRule(claim.analysis.length),
+  )
   return (
     <PageShell {...shell} logo={LOGO} active={cc}>
       {review && (
@@ -58,7 +80,20 @@ export default async function ClaimPage({ params }: Props) {
           dangerouslySetInnerHTML={{ __html: jsonLd(review) }}
         />
       )}
-      <ClaimView site={shell.site} claim={claim} />
+      <ClaimHero
+        site={site}
+        claim={claim}
+        countryName={shell.countries.find((c) => c.code === cc)?.name}
+      />
+      <ClaimFacts site={site} claim={claim} methodology={methodology} />
+      <RatingPath site={site} claim={claim} />
+      <EvidenceTable site={site} claim={claim} />
+      {analysis && <AnalysisFeature site={site} articles={claim.analysis} />}
+      {/* The redesign gives the newest article the width; any others follow as a list. */}
+      {analysis && claim.analysis.length > 1 && (
+        <LatestAnalysis site={site} articles={claim.analysis.slice(1)} />
+      )}
+      <UpdateBand site={site} claim={claim} />
     </PageShell>
   )
 }

@@ -90,6 +90,7 @@ export function UpdateForm({
   claim,
   initialKind,
   initialWhere,
+  initialText = '',
   context,
   claimHref,
   actorHref,
@@ -101,6 +102,8 @@ export function UpdateForm({
   claim: string
   initialKind: SubmissionKind
   initialWhere: string
+  /** What the reader began writing on the claim page, carried over. */
+  initialText?: string
   context: UpdateContext
   claimHref: string
   actorHref: string
@@ -180,7 +183,7 @@ export function UpdateForm({
             {t.thanks}
           </h1>
           <p className="mb-4 max-w-[48ch] text-[14px] leading-[1.65] text-ink-2">{t.thanksBody}</p>
-          <dl className="grid gap-[9px] border-t border-line pt-4 text-[12.5px] leading-normal">
+          <dl className="grid gap-[9px] border-t border-[#c9ddd2] pt-4 text-[12.5px] leading-normal">
             <div className="flex justify-between gap-3">
               <dt className="text-ink-2">{t.reference}</dt>
               <dd className="font-medium">{reference}</dd>
@@ -324,7 +327,7 @@ export function UpdateForm({
             {t.upTo}
           </span>
         </label>
-        {fileError && <p className="-mt-3 mb-5 text-[12.5px] text-r-stalled">{fileError}</p>}
+        {fileError && <p className="-mt-3 mb-5 text-[12.5px] text-alert">{fileError}</p>}
 
         <label htmlFor={`${id}-text`} className={label}>
           {t.whatSaw}
@@ -334,6 +337,7 @@ export function UpdateForm({
           name="text"
           rows={4}
           maxLength={5000}
+          defaultValue={initialText}
           placeholder={t.whatSawPlaceholder}
           aria-invalid={textError}
           aria-describedby={textError ? `${id}-text-err` : undefined}
@@ -341,12 +345,12 @@ export function UpdateForm({
           className={cn(
             field,
             'mb-1 resize-y text-[14px] leading-[1.6]',
-            textError ? 'border-r-stalled' : 'border-ink',
+            textError ? 'border-alert' : 'border-ink',
           )}
         />
         <p
           id={`${id}-text-err`}
-          className={cn('mb-5 min-h-4 text-[12.5px] text-r-stalled', !textError && 'invisible')}
+          className={cn('mb-5 min-h-4 text-[12.5px] text-alert', !textError && 'invisible')}
         >
           {t.whatSawRequired}
         </p>
@@ -412,7 +416,7 @@ export function UpdateForm({
         </p>
 
         {(status === 'failed' || status === 'limited') && (
-          <p role="alert" className="mb-4 text-[12.5px] text-r-stalled">
+          <p role="alert" className="mb-4 text-[12.5px] text-alert">
             {status === 'limited' ? t.tooMany : t.formFailed}
           </p>
         )}
@@ -500,7 +504,7 @@ export function SubscribeForm({
         </button>
       </div>
       {problem && (
-        <p id="subscribe-error" className="pl-5 text-[12.5px] leading-snug text-r-stalled">
+        <p id="subscribe-error" className="pl-5 text-[12.5px] leading-snug text-alert">
           {problem}
         </p>
       )}

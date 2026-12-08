@@ -1,82 +1,14 @@
-Name,Kind,Short name,Gender
-United Democratic Alliance,party,UDA,
-Orange Democratic Movement,party,ODM,
-Wiper Democratic Movement,party,Wiper,
-Jubilee Party,party,Jubilee,
-Amani National Congress,party,ANC,
-United Democratic Movement,party,UDM,
-Democratic Action Party–Kenya,party,DAP-K,
-Forum for the Restoration of Democracy–Kenya,party,FORD–Kenya,
-United Progressive Alliance,party,UPA,
-The National Alliance,party,TNA,
-United Republican Party,party,URP,
-William Ruto,person,,male
-Kithure Kindiki,person,,male
-Rigathi Gachagua,person,,male
-Uhuru Kenyatta,person,,male
-Abdulswamad Shariff Nassir,person,,male
-Fatuma Achani,person,,female
-Gideon Mung'aro,person,,male
-Dhadho Godhana,person,,male
-Issa Timamy,person,,male
-Andrew Mwadime,person,,male
-Nathif Jama Adam,person,,male
-Ahmed Abdullahi,person,,male
-Mohamed Adan Khalif,person,,male
-Mohamud Mohamed Ali,person,,male
-Abdi Guyo,person,,male
-Kawira Mwangaza,person,,female
-Muthomi Njuki,person,,male
-Cecily Mbarire,person,,female
-Julius Malombe,person,,male
-Wavinya Ndeti,person,,female
-Mutula Kilonzo Jr.,person,,male
-Kiarie Badilisha,person,,male
-Mutahi Kahiga,person,,male
-Anne Waiguru,person,,female
-Irungu Kang'ata,person,,male
-Kimani Wamatangi,person,,male
-Jeremiah Lomorukai,person,,male
-Simon Kachapin,person,,male
-Jonathan Lelelit,person,,male
-George Natembeya,person,,male
-Jonathan Bii,person,,male
-Wisley Rotich,person,,male
-Stephen Sang,person,,male
-Benjamin Cheboi,person,,male
-Joshua Irungu,person,,male
-Susan Kihika,person,,female
-Patrick Ole Ntutu,person,,male
-Joseph Ole Lenku,person,,male
-Erick Mutai,person,,male
-Hillary Barchok,person,,male
-Fernandes Barasa,person,,male
-Wilber Ottichilo,person,,male
-Kenneth Lusaka,person,,male
-Paul Otuoma,person,,male
-James Orengo,person,,male
-Peter Anyang' Nyong'o,person,,male
-Gladys Wanga,person,,female
-Ochilo Ayacko,person,,male
-Simba Arati,person,,male
-Amos Nyaribo,person,,male
-Johnson Sakaja,person,,male
-Edwin Sifuna,person,,male
-Esther Passaris,person,,female
-Tim Wanyonyi,person,,male
-Beatrice Elachi,person,,female
-John Kiarie,person,,male
-Phelix Odiwuor,person,Jalang'o,male
-Peter Orero,person,,male
-Augustine Kamande,person,,male
-Ronald Karauri,person,,male
-Tom Joseph Kajwang',person,T.J. Kajwang',male
-Julius Mawathe,person,,male
-James Gakuya,person,,male
-Benjamin Gathiru,person,,male
-Paul Ongili Owino,person,Babu Owino,male
-Mark Mwenje,person,,male
-George Aladwa,person,,male
-Yusuf Hassan,person,,male
-Amos Mwago,person,,male
-Anthony Oluoch,person,,male
+Name,Slug,Kind,Short name,Gender,Biography,Biography (fr)
+Kenya National Alliance,,party,KNA,,,
+Kibra Forward,,party,,,,
+Coast United,,party,,,,
+Western Alliance,,party,,,,
+Central Forum,,party,,,,
+Achieng' Wekesa,achieng-wekesa,person,,female,"Answers for Nairobi County. Elected in August 2022 on a nine-point plan. 142 commitments from the manifesto, the first-hundred-days plan and post-election statements are tracked here.","Répond pour le comté de Nairobi. Élue en août 2022 sur un plan en neuf points. 142 engagements tirés du manifeste, du plan des cent premiers jours et des déclarations post-électorales sont suivis ici."
+Daniel Ochieng,daniel-ochieng,person,,male,,
+Boniface Kimathi,boniface-kimathi,person,,male,,
+Njeri Mwathi,njeri-mwathi,person,,female,,
+Mutiso Kilonzo,mutiso-kilonzo,person,,male,"Answered for Nairobi County for one term. 88 commitments were tracked, from the 2017 manifesto and the county integrated development plan.","A répondu pour le comté de Nairobi pendant un mandat. 88 engagements ont été suivis, tirés du manifeste de 2017 et du plan intégré de développement du comté."
+Halima Abdalla,halima-abdalla,person,,female,,
+Peter Barasa,peter-barasa,person,,male,,
+Grace Njoki,grace-njoki,person,,female,,

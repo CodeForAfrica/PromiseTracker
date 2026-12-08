@@ -2,16 +2,21 @@ import type { ClaimSummary } from '@promisetracker/contract'
 import { isNotAvailable } from '@promisetracker/sdk'
 import {
   ClaimFilters,
-  ClaimList,
+  ClaimTable,
   Container,
-  CountryFigures,
-  CountrySection,
+  CountBadge,
+  CountryCards,
   NotAvailableNotice,
+  OfficialBand,
   PageShell,
+  ratingChoices,
+  SectionLabel,
+  TopicHero,
   topicPath,
 } from '@promisetracker/ui'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 
 import { findSite, getClaims, getTopic, LOGO, loadShell, orNotFound } from '@/data'
 import { alternates } from '@/seo'
@@ -34,13 +39,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** How many of each country's latest claims a topic page lists. */
 const PER_COUNTRY = 10
 
+const slugParam = (value: unknown): string | undefined =>
+  typeof value === 'string' && /^[a-z0-9-]+$/.test(value) ? value : undefined
+
+/** A link with the redesign's trailing arrow, such as "Next page →". */
+function MoreLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="text-[12.5px] leading-normal font-medium tracking-[.03em] text-link hover:opacity-70"
+    >
+      {children}{' '}
+      <span aria-hidden="true" className="inline-block rtl:-scale-x-100">
+        →
+      </span>
+    </Link>
+  )
+}
+
 /**
- * A topic's page (section 10.2): the claims on the subject, with figures by
- * country. `?country=ke` lists one country's claims.
+ * A topic's page (section 10.2), in the redesign's layout: the hero with the
+ * topic's figures, a card for each country, and the claims on the subject.
+ * `?country=ke` lists one country's claims, and `?rating=` one rating's.
  */
 export default async function TopicPage({ params, searchParams }: Props) {
   const { lang, topic: slug } = await params
-  const { country: asked, cursor: rawCursor } = await searchParams
+  const { country: asked, rating: rawRating, cursor: rawCursor } = await searchParams
   const shell = await loadShell(lang)
   const topic = await orNotFound(getTopic(lang, slug))
   if (isNotAvailable(topic)) {
@@ -50,8 +74,10 @@ export default async function TopicPage({ params, searchParams }: Props) {
       </PageShell>
     )
   }
-  const t = shell.site.strings
+  const site = shell.site
+  const t = site.strings
   const country = topic.countries.find((c) => c.country.code === asked)?.country.code ?? null
+  const rating = ratingChoices(site).find((r) => r.value === slugParam(rawRating))?.value
   const shown = country
     ? topic.countries.filter((c) => c.country.code === country)
     : topic.countries
@@ -59,17 +85,33 @@ export default async function TopicPage({ params, searchParams }: Props) {
   // show each one's latest, with a link to the rest.
   const cursor =
     country && typeof rawCursor === 'string' && /^\d+$/.test(rawCursor) ? rawCursor : undefined
-  const lists = await Promise.all(
-    shown.map(({ country: c }) =>
-      orNotFound(
-        getClaims(lang, c.code, { topic: slug, limit: country ? undefined : PER_COUNTRY, cursor }),
+  const [lists, latest] = await Promise.all([
+    Promise.all(
+      shown.map(({ country: c }) =>
+        orNotFound(
+          getClaims(lang, c.code, {
+            topic: slug,
+            rating,
+            limit: country ? undefined : PER_COUNTRY,
+            cursor,
+          }),
+        ),
       ),
     ),
-  )
+    // Each country's latest claims, unfiltered, for the photographs on its card and the hero.
+    Promise.all(
+      topic.countries.map(({ country: c }) =>
+        orNotFound(getClaims(lang, c.code, { topic: slug, limit: PER_COUNTRY })),
+      ),
+    ),
+  ])
   const claims: ClaimSummary[] = lists.flatMap((list) => list.items)
+  const total = lists.reduce((n, list) => n + list.total, 0)
+  const photoOf = (i: number) => latest[i]?.items.find((c) => c.image)?.image ?? null
+  const filters = { ...(country ? { country } : {}), ...(rating ? { rating } : {}) }
   const nextCursor = country ? lists[0]?.nextCursor : null
   const next = nextCursor
-    ? `${topicPath(lang, topic.slug)}?${new URLSearchParams({ country: country ?? '', cursor: nextCursor })}`
+    ? `${topicPath(lang, topic.slug)}?${new URLSearchParams({ ...filters, cursor: nextCursor })}`
     : null
   // Without a country, a country with more claims than shown links to all of them.
   const more = country
@@ -78,72 +120,64 @@ export default async function TopicPage({ params, searchParams }: Props) {
 
   return (
     <PageShell {...shell} logo={LOGO}>
-      <section className="border-b border-line-soft">
-        <Container className="pt-12 pb-10">
-          {topic.parent && (
-            <p className="mb-3 text-[11px] font-semibold tracking-[.12em] text-muted uppercase">
-              {topic.parent.name}
-            </p>
-          )}
-          <h1 className="text-[36px] leading-[1.1] font-semibold tracking-[-.02em] sm:text-[48px]">
-            {topic.name}
-          </h1>
-          {topic.description && (
-            <p className="mt-3 max-w-[60ch] text-[16px] leading-[1.6] text-ink-2">
-              {topic.description}
-            </p>
-          )}
-        </Container>
-      </section>
+      <TopicHero
+        site={site}
+        topic={topic}
+        image={topic.countries.map((_, i) => photoOf(i)).find(Boolean) ?? null}
+      />
       {topic.countries.length > 0 && (
-        <CountrySection id="by-country" title={t.figuresByCountry}>
-          <CountryFigures site={shell.site} countries={topic.countries} topic={topic.slug} />
-        </CountrySection>
+        <section aria-labelledby="by-country">
+          <Container className="pt-11 pb-8">
+            <SectionLabel id="by-country">{t.figuresByCountry}</SectionLabel>
+            <CountryCards
+              site={site}
+              topic={topic.slug}
+              countries={topic.countries.map((c, i) => ({ ...c, image: photoOf(i) }))}
+            />
+          </Container>
+        </section>
       )}
-      <CountrySection id="claims" title={t.claimsOnTopic}>
-        {topic.countries.length > 1 && (
-          <ClaimFilters
-            site={shell.site}
-            fields={[
-              {
-                name: 'country',
-                label: t.filterCountry,
-                choices: topic.countries.map((c) => ({
-                  value: c.country.code,
-                  label: c.country.name,
-                })),
-              },
-            ]}
-            selected={{ country: country ?? '' }}
-          />
-        )}
+      <OfficialBand id="claims" title={t.claimsOnTopic} aside={<CountBadge n={total} />}>
+        <ClaimFilters
+          site={site}
+          compact
+          fields={[
+            {
+              name: 'country',
+              label: t.filterCountry,
+              choices:
+                topic.countries.length > 1
+                  ? topic.countries.map((c) => ({ value: c.country.code, label: c.country.name }))
+                  : [],
+            },
+            { name: 'rating', label: t.filterRating, choices: ratingChoices(site) },
+          ]}
+          selected={{ country: country ?? '', rating: rating ?? '' }}
+        />
         {claims.length === 0 ? (
-          <p className="text-[15px] text-ink-2">{t.noClaims}</p>
+          <p className="rounded-lg bg-surface p-6 text-[14px] text-ink-2">{t.noClaims}</p>
         ) : (
-          <ClaimList site={shell.site} claims={claims} />
+          <ClaimTable site={site} claims={claims} />
         )}
         {next && (
-          <p className="mt-6">
-            <Link href={next} className="text-[14px] font-medium tracking-[.03em]">
-              {t.nextPage}
-            </Link>
+          <p className="mt-[18px]">
+            <MoreLink href={next}>{t.nextPage}</MoreLink>
           </p>
         )}
         {more.length > 0 && (
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2">
+          <ul className="mt-[18px] flex flex-wrap gap-x-5 gap-y-2">
             {more.map((c) => (
               <li key={c.code}>
-                <Link
-                  href={`${topicPath(lang, topic.slug)}?country=${c.code}`}
-                  className="text-[14px] font-medium tracking-[.03em]"
+                <MoreLink
+                  href={`${topicPath(lang, topic.slug)}?${new URLSearchParams({ ...filters, country: c.code })}`}
                 >
                   {c.name}
-                </Link>
+                </MoreLink>
               </li>
             ))}
           </ul>
         )}
-      </CountrySection>
+      </OfficialBand>
     </PageShell>
   )
 }

@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { Container } from './Container'
 import { localePath } from './paths'
+import { SearchPill } from './SiteHeader'
 
 /**
  * Shown when a page is not published in the reader's language (section 8.3,
@@ -43,6 +44,7 @@ export function NotAvailableNotice({
   )
 }
 
+/** Nothing on the record at this address: a way to search, and the way home. */
 export function NotFoundNotice({ site }: { site: SiteInfo }) {
   const t = site.strings
   return (
@@ -51,9 +53,12 @@ export function NotFoundNotice({ site }: { site: SiteInfo }) {
         {t.notFoundTitle}
       </h1>
       <p className="mb-7 max-w-[56ch] text-[15px] leading-[1.65] text-ink-2">{t.notFoundBody}</p>
-      <Link href={localePath(site.locale)} className="text-[14px] font-medium tracking-[.03em]">
-        {t.backHome}
-      </Link>
+      <div className="flex flex-wrap items-center gap-5">
+        <SearchPill site={site} />
+        <Link href={localePath(site.locale)} className="text-[12.5px] font-medium tracking-[.03em]">
+          {t.backHome}
+        </Link>
+      </div>
     </Container>
   )
 }

@@ -1,8 +1,14 @@
+import {
+  convertLexicalToHTML,
+  defaultHTMLConverters,
+  LinkHTMLConverter,
+} from '@payloadcms/richtext-lexical/html'
 import type {
   ActorRef,
   ActorSummary,
   Area,
   AreaSummary,
+  ArticleSummary,
   ClaimChange,
   ClaimSummary,
   ClaimUpdate,
@@ -16,14 +22,19 @@ import type {
   Language,
   NotAvailable,
   Office,
+  PageSummary,
   PartialDate,
+  Partner,
   PlaceResult,
   Rating,
   RatingScale,
   Representative,
   SeatRef,
+  SectionId,
+  SisterTool,
   SiteInfo,
   Term,
+  ThemeSummary,
   TopicSummary,
 } from '@promisetracker/contract'
 import {
@@ -31,17 +42,23 @@ import {
   Actor as ActorSchema,
   AreaList as AreaListSchema,
   Area as AreaSchema,
+  ArticleList as ArticleListSchema,
+  Article as ArticleSchema,
   ClaimHistory as ClaimHistorySchema,
   ClaimList as ClaimListSchema,
   Claim as ClaimSchema,
   CountryList as CountryListSchema,
   Country as CountrySchema,
   OfficeList as OfficeListSchema,
+  Overview as OverviewSchema,
   PAGE_LIMIT,
+  Page as PageSchema,
   Redirect as RedirectSchema,
+  SECTION_IDS,
   SearchResults as SearchResultsSchema,
   SeatHolders as SeatHoldersSchema,
   SiteInfo as SiteInfoSchema,
+  Theme as ThemeSchema,
   TIMELINE_LENGTH,
   TopicList as TopicListSchema,
   Topic as TopicSchema,
@@ -58,7 +75,7 @@ import {
   publishedInLocale,
   termStage,
 } from '@promisetracker/plugin-core'
-import { resolveStrings } from '@promisetracker/plugin-site'
+import { resolveStrings, sectionField } from '@promisetracker/plugin-site'
 import type { Payload, TypedLocale, Where } from 'payload'
 
 import { areaFamily } from '../areaTree'
@@ -67,15 +84,18 @@ import { registeredLocales } from '../locales'
 import type {
   Actor as ActorDoc,
   Area as AreaDoc,
+  Article as ArticleDoc,
   Claim as ClaimDoc,
   ClaimUpdate as ClaimUpdateDoc,
   Country as CountryDoc,
   Evidence as EvidenceDoc,
   Media as MediaDoc,
   Office as OfficeDoc,
+  Page as PageDoc,
   RatingScale as RatingScaleDoc,
   Site,
   Term as TermDoc,
+  Theme as ThemeDoc,
   Topic as TopicDoc,
 } from '../payload-types'
 
@@ -139,8 +159,28 @@ const toRatingScale = (doc: RatingScaleDoc): RatingScale => ({
   })),
 })
 
-const toSiteInfo = (site: Site, scales: readonly RatingScaleDoc[], locale: string): SiteInfo =>
+type SiteExtras = Pick<SiteInfo, 'picks' | 'partners' | 'sisterTools'>
+
+/** The sections an editor forced on or off. The rest follow their rule. */
+const sectionsOf = (site: Site): SiteInfo['sections'] => {
+  const saved = (site.sections ?? {}) as Record<string, unknown>
+  const forced: Partial<Record<SectionId, 'on' | 'off'>> = {}
+  for (const id of SECTION_IDS) {
+    const value = saved[sectionField(id)]
+    if (value === 'on' || value === 'off') forced[id] = value
+  }
+  return forced
+}
+
+const toSiteInfo = (
+  site: Site,
+  scales: readonly RatingScaleDoc[],
+  locale: string,
+  extras: SiteExtras,
+): SiteInfo =>
   SiteInfoSchema.parse({
+    ...extras,
+    sections: sectionsOf(site),
     name: site.name,
     locale,
     defaultLanguage: kernel.defaultLocale,
@@ -163,12 +203,21 @@ const toSummary = (doc: CountryDoc, locale: TypedLocale): CountrySummary => ({
   region: doc.region ?? null,
 })
 
-const toCountry = (doc: CountryDoc, locale: TypedLocale, counts: Country['counts']): Country =>
+const toCountry = (
+  doc: CountryDoc,
+  locale: TypedLocale,
+  counts: Country['counts'],
+  picks: Country['picks'],
+  lastReviewedAt: string | null,
+): Country =>
   CountrySchema.parse({
     ...toSummary(doc, locale),
     about: text(doc.about),
+    image: mediaImage(doc.image, nameOf(doc, locale), text(doc.imageCredit)),
+    lastReviewedAt,
     defaultLanguage: doc.defaultLanguage ?? null,
     counts,
+    picks,
   })
 
 type Context = {
@@ -457,7 +506,36 @@ async function sectionCounts(
     },
     overrideAccess: false,
   })
-  return { currentHolders: current.size, pastTerms: totalDocs }
+  const articles = await payload.count({
+    collection: 'articles',
+    where: { and: [{ country: { equals: country } }, publishedInLocale(locale)] },
+    overrideAccess: false,
+  })
+  return { currentHolders: current.size, pastTerms: totalDocs, articles: articles.totalDocs }
+}
+
+/** The latest day any published claim in a country was reviewed. */
+async function lastReviewed(
+  payload: Payload,
+  country: string,
+  locale: TypedLocale,
+): Promise<string | null> {
+  const { docs } = await payload.find({
+    collection: 'claims',
+    where: {
+      and: [
+        { country: { equals: country } },
+        publishedInLocale(locale),
+        { lastReviewedAt: { exists: true } },
+      ],
+    },
+    sort: '-lastReviewedAt',
+    select: { lastReviewedAt: true },
+    depth: 0,
+    limit: 1,
+    overrideAccess: false,
+  })
+  return day(docs[0]?.lastReviewedAt)
 }
 
 /** Finds a record by its slug in a country, or by a slug it had before (section 11.2). */
@@ -652,12 +730,45 @@ const mediaImage = (media: unknown, alt: string, credit: string | null): Image |
   return url ? { url, alt: text(own) ?? alt, credit } : null
 }
 
+const NO_IMAGES: ReadonlyMap<string, Image> = new Map()
+
+/**
+ * The photographs of a set of claims, by claim id, in one query, so a list
+ * can show them without reading each claim in full.
+ */
+async function claimImages(
+  payload: Payload,
+  claims: readonly ClaimDoc[],
+): Promise<ReadonlyMap<string, Image>> {
+  const ids = [...new Set(claims.map((c) => idOf(c.image)).filter((id): id is string => !!id))]
+  if (ids.length === 0) return NO_IMAGES
+  const { docs } = await payload.find({
+    collection: 'media',
+    where: { id: { in: ids } },
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+  })
+  const media = new Map(docs.map((doc) => [doc.id, doc]))
+  const images = new Map<string, Image>()
+  for (const claim of claims) {
+    const image = mediaImage(
+      media.get(idOf(claim.image) ?? ''),
+      text(claim.title) ?? '',
+      text(claim.imageCredit),
+    )
+    if (image) images.set(claim.id, image)
+  }
+  return images
+}
+
 function toClaimSummary(
   doc: ClaimDoc,
   code: string,
   actors: ReadonlyMap<string, ActorDoc>,
   topics: ReadonlyMap<string, TopicEntry>,
   book: RatingBook,
+  images: ReadonlyMap<string, Image> = NO_IMAGES,
 ): ClaimSummary | null {
   const title = text(doc.title)
   const actor = toActorRef(actors.get(idOf(doc.actor) ?? ''))
@@ -674,7 +785,31 @@ function toClaimSummary(
     saidOn: partial(doc.saidOn),
     deadline: partial(doc.deadline),
     deadlineText: text(doc.deadlineText),
+    image: images.get(doc.id) ?? null,
   }
+}
+
+/**
+ * When a claim first went live in this language: its oldest version that was
+ * published in it. Neither the claim's own dates nor its updates' dates say
+ * this, since backfilled records carry the dates things happened.
+ */
+async function firstPublished(
+  payload: Payload,
+  claim: string,
+  locale: TypedLocale,
+): Promise<string | null> {
+  const { docs } = await payload.findVersions({
+    collection: 'claims',
+    where: { and: [{ parent: { equals: claim } }, { 'version.publishedIn': { in: [locale] } }] },
+    sort: 'createdAt',
+    limit: 1,
+    depth: 0,
+    pagination: false,
+    // Versions are editors' history and closed to the public; only this date leaves.
+    overrideAccess: true,
+  })
+  return day(docs[0]?.createdAt)
 }
 
 /** A claim's published updates in this language, newest first (section 7.6). */
@@ -834,6 +969,596 @@ const CLAIM_SORTS = {
   title: byTitle,
 } as const satisfies Record<string, ClaimOrder>
 
+/**
+ * Actors as they appear in lists: each one's seats today, their party, and
+ * the rank of their highest office, for sorting by office.
+ */
+async function actorSummaries(
+  payload: Payload,
+  country: string,
+  locale: TypedLocale,
+  actors: ReadonlyMap<string, ActorDoc>,
+  offices: ReadonlyMap<string, OfficeEntry>,
+  now: Date,
+): Promise<{ items: ActorSummary[]; rank: Map<string, number> }> {
+  // Each actor's seats today, and their party.
+  const current = (
+    await findTerms(payload, country, locale, {
+      and: [currentTerms(now), { actor: { in: [...actors.keys()] } }],
+    })
+  ).sort(termsByOffice(offices))
+  const areas = await areaMap(
+    payload,
+    current.map((t) => idOf(t.area) ?? '').filter(Boolean),
+    locale,
+  )
+  const parties = await findActors(
+    payload,
+    publicActors(country, locale, now, idIn(current.map((t) => idOf(t.party)))),
+    locale,
+  )
+  const rank = new Map<string, number>()
+  const items: ActorSummary[] = []
+  for (const actor of actors.values()) {
+    const ref = toActorRef(actor)
+    if (!ref) continue
+    const own = current.filter((t) => idOf(t.actor) === actor.id)
+    const seats = own.flatMap((t): SeatRef[] => {
+      const entry = offices.get(idOf(t.office) ?? '')
+      if (!entry) return []
+      const area = idOf(t.area)
+      return [{ office: officeRef(entry.office), area: area ? (areas.get(area) ?? null) : null }]
+    })
+    rank.set(ref.slug, offices.get(idOf(own[0]?.office) ?? '')?.order ?? Number.MAX_SAFE_INTEGER)
+    items.push({
+      ...ref,
+      image: imageOf(actor),
+      party: toActorRef(parties.get(idOf(own[0]?.party) ?? '')),
+      stage: own.length > 0 || actor.kind !== 'person' ? 'current' : 'past',
+      seats,
+    })
+  }
+  return { items, rank }
+}
+
+// Editorial content (section 7.7)
+
+/** How many articles Latest analysis shows. */
+const ANALYSIS_LENGTH = 3
+
+/**
+ * Link addresses a reader can safely follow: the web, email, and this site's
+ * own. A site path may not start `//` or `/\\`, which browsers read as another site.
+ */
+const SAFE_HREF = /^(https?:\/\/|mailto:|\/(?![/\\])|#)/i
+
+/** A node of an editor's rich text, as Lexical saves it. */
+type RichNode = {
+  type?: unknown
+  fields?: { linkType?: unknown; doc?: { relationTo?: unknown; value?: unknown } }
+  relationTo?: unknown
+  value?: unknown
+  children?: unknown
+}
+
+/** What a body's links and images point at, read before it is turned into HTML. */
+export type RichRefs = {
+  /** A public address for each linked record, by `collection:id`. */
+  hrefs: ReadonlyMap<string, string>
+  /** Each embedded image's media record, by id. */
+  media: ReadonlyMap<string, Record<string, unknown>>
+}
+
+const NO_REFS: RichRefs = { hrefs: new Map(), media: new Map() }
+
+const nodesOf = (value: unknown): RichNode[] => {
+  if (!value || typeof value !== 'object' || !('root' in value)) return []
+  const out: RichNode[] = []
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') return
+    out.push(node as RichNode)
+    const { children } = node as RichNode
+    if (Array.isArray(children)) for (const child of children) walk(child)
+  }
+  walk(value.root)
+  return out
+}
+
+const refId = (value: unknown): string | null =>
+  typeof value === 'string' ? value : (idOf(value as never) ?? null)
+
+/** The record an internal link points at, as `collection:id`. */
+const linkKey = (node: RichNode): string | null => {
+  const doc = node.fields?.doc
+  const id = refId(doc?.value)
+  return node.type === 'link' && node.fields?.linkType === 'internal' && id
+    ? `${String(doc?.relationTo)}:${id}`
+    : null
+}
+
+/**
+ * Reads what a body's internal links and images point at, as the reader would
+ * see them: a record that is not public in this language gets no address, and
+ * its link becomes plain text.
+ */
+export async function richRefs(
+  payload: Payload,
+  locale: TypedLocale,
+  value: unknown,
+): Promise<RichRefs> {
+  const nodes = nodesOf(value)
+  const linked = new Map<string, Set<string>>()
+  for (const node of nodes) {
+    const key = linkKey(node)
+    if (!key) continue
+    const [collection = '', id = ''] = key.split(':')
+    linked.set(collection, (linked.get(collection) ?? new Set()).add(id))
+  }
+  const mediaIds = nodes.flatMap((node) => {
+    const id = node.type === 'upload' && node.relationTo === 'media' ? refId(node.value) : null
+    return id ? [id] : []
+  })
+  if (!linked.size && !mediaIds.length) return NO_REFS
+  const ids = (collection: string) => [...(linked.get(collection) ?? [])]
+  const countries = new Map(
+    (await publishedCountries(payload, locale)).map((c) => [c.id, c.code] as const),
+  )
+  const hrefs = new Map<string, string>()
+  const inCountry = async (collection: 'actors' | 'articles', letter: string): Promise<void> => {
+    const wanted = ids(collection)
+    if (!wanted.length) return
+    const { docs } = await payload.find({
+      collection,
+      where: { and: [{ id: { in: wanted } }, publishedInLocale(locale)] },
+      depth: 0,
+      limit: 0,
+      overrideAccess: false,
+    })
+    for (const doc of docs) {
+      const code = countries.get(idOf(doc.country) ?? '')
+      if (code && doc.slug)
+        hrefs.set(`${collection}:${doc.id}`, `/${locale}/${code}/${letter}/${doc.slug}`)
+    }
+  }
+  const claims = async () => {
+    const wanted = ids('claims')
+    if (!wanted.length) return
+    const { docs } = await payload.find({
+      collection: 'claims',
+      where: { id: { in: wanted } },
+      depth: 0,
+      limit: 0,
+      select: { country: true },
+      overrideAccess: false,
+    })
+    const byCountry = new Map<string, string[]>()
+    for (const doc of docs) {
+      const country = idOf(doc.country) ?? ''
+      byCountry.set(country, [...(byCountry.get(country) ?? []), doc.id])
+    }
+    for (const [country, inIt] of byCountry) {
+      const code = countries.get(country)
+      if (!code) continue
+      for (const claim of await publicClaims(payload, country, locale, { id: { in: inIt } })) {
+        if (claim.slug) hrefs.set(`claims:${claim.id}`, `/${locale}/${code}/p/${claim.slug}`)
+      }
+    }
+  }
+  const global = async (collection: 'themes' | 'pages') => {
+    const wanted = ids(collection)
+    if (!wanted.length) return
+    const { docs } = await payload.find({
+      collection,
+      where: { and: [{ id: { in: wanted } }, publishedInLocale(locale)] },
+      depth: 0,
+      limit: 0,
+      overrideAccess: false,
+    })
+    for (const doc of docs) {
+      const tail =
+        collection === 'themes' ? `themes/${doc.slug ?? ''}` : (Reflect.get(doc, 'path') as unknown)
+      if (typeof tail === 'string' && tail && !tail.endsWith('/')) {
+        hrefs.set(`${collection}:${doc.id}`, `/${locale}/${tail}`)
+      }
+    }
+  }
+  for (const id of ids('countries')) {
+    const code = countries.get(id)
+    if (code) hrefs.set(`countries:${id}`, `/${locale}/${code}`)
+  }
+  const [, , , , , found] = await Promise.all([
+    inCountry('actors', 'e'),
+    inCountry('articles', 'a'),
+    claims(),
+    global('themes'),
+    global('pages'),
+    mediaIds.length
+      ? payload.find({
+          collection: 'media',
+          where: { id: { in: mediaIds } },
+          depth: 0,
+          limit: 0,
+          overrideAccess: false,
+        })
+      : null,
+  ])
+  const media = new Map(
+    (found?.docs ?? []).map((doc) => [doc.id, doc as unknown as Record<string, unknown>] as const),
+  )
+  return { hrefs, media }
+}
+
+/** A copy of the body with each image's media record in place of its id. */
+const withMedia = (value: object, media: RichRefs['media']): object => {
+  if (!media.size) return value
+  const copy = structuredClone(value)
+  for (const node of nodesOf(copy)) {
+    const id = node.type === 'upload' ? refId(node.value) : null
+    const doc = id ? media.get(id) : undefined
+    if (doc) node.value = doc
+  }
+  return copy
+}
+
+/**
+ * HTML from an editor's rich text. Payload's converter escapes the text it
+ * writes. A link to anything but the web, email or this site, such as a
+ * `javascript:` address, loses its address. Internal links and images take
+ * what `richRefs` read for them; without it they have no address and no image.
+ */
+export const htmlOf = (value: unknown, refs: RichRefs = NO_REFS): string | null => {
+  if (!value || typeof value !== 'object' || !('root' in value)) return null
+  const links = LinkHTMLConverter({
+    internalDocToHref: ({ linkNode }) => refs.hrefs.get(linkKey(linkNode as RichNode) ?? '') ?? '',
+  })
+  const html = convertLexicalToHTML({
+    data: withMedia(value, refs.media) as never,
+    disableContainer: true,
+    converters: {
+      ...defaultHTMLConverters,
+      ...links,
+      // A link to a record the reader cannot see is its text alone.
+      link: (args) =>
+        linkKey(args.node as RichNode) && !refs.hrefs.has(linkKey(args.node as RichNode) ?? '')
+          ? args.nodesToHTML({ nodes: args.node.children }).join('')
+          : (links.link as (a: typeof args) => string)(args),
+    },
+  })
+    .replace(/\shref="([^"]*)"/g, (whole, href: string) =>
+      SAFE_HREF.test(href.trim()) ? whole : ' href="#"',
+    )
+    .trim()
+  return html ? html : null
+}
+
+/** A body as the reader sees it: its links and images read, then turned into HTML. */
+const bodyHtml = async (payload: Payload, locale: TypedLocale, value: unknown) =>
+  htmlOf(value, await richRefs(payload, locale, value))
+
+type AboutKind = ArticleSummary['about']['kind']
+const KIND_OF: Record<string, AboutKind> = {
+  claims: 'claim',
+  actors: 'actor',
+  countries: 'country',
+}
+
+/**
+ * Articles as they appear in lists. An article about a claim or an actor that
+ * is not published in this language is left out: its subject is not public.
+ */
+async function toArticleSummaries(
+  payload: Payload,
+  country: CountryDoc,
+  locale: TypedLocale,
+  docs: readonly ArticleDoc[],
+): Promise<ArticleSummary[]> {
+  const ids = (kind: string) =>
+    docs.filter((d) => d.about.relationTo === kind).map((d) => idOf(d.about.value) ?? '')
+  const now = new Date()
+  const [claims, actors] = await Promise.all([
+    ids('claims').length
+      ? publicClaims(payload, country.id, locale, { id: { in: ids('claims') } })
+      : [],
+    ids('actors').length
+      ? findActors(payload, publicActors(country.id, locale, now, idIn(ids('actors'))), locale)
+      : new Map<string, ActorDoc>(),
+  ])
+  const claimById = new Map(claims.map((c) => [c.id, c]))
+  return docs.flatMap((doc): ArticleSummary[] => {
+    const title = text(doc.title)
+    const date = day(doc.date)
+    const kind = KIND_OF[doc.about.relationTo]
+    const id = idOf(doc.about.value) ?? ''
+    if (!title || !doc.slug || !date || !kind) return []
+    let about: ArticleSummary['about'] | null = null
+    if (kind === 'country') about = { kind, slug: country.code, name: nameOf(country, locale) }
+    if (kind === 'claim') {
+      const claim = claimById.get(id)
+      const name = claim ? text(claim.title) : null
+      if (claim?.slug && name) about = { kind, slug: claim.slug, name }
+    }
+    if (kind === 'actor') {
+      const ref = toActorRef(actors.get(id))
+      if (ref) about = { kind, slug: ref.slug, name: ref.name }
+    }
+    if (!about) return []
+    return [
+      {
+        slug: doc.slug,
+        country: country.code,
+        title,
+        standfirst: text(doc.standfirst),
+        date,
+        image: mediaImage(doc.image, title, null),
+        // No byline is a normal state, and an editor can hide one (section 7.7).
+        byline: doc.hideByline ? null : text(doc.byline),
+        about,
+      },
+    ]
+  })
+}
+
+/** A country's published articles, the latest first, optionally about one record. */
+async function findArticles(
+  payload: Payload,
+  country: CountryDoc,
+  locale: TypedLocale,
+  about?: Where,
+): Promise<ArticleDoc[]> {
+  const { docs } = await payload.find({
+    collection: 'articles',
+    where: {
+      and: [
+        { country: { equals: country.id } },
+        publishedInLocale(locale),
+        ...(about ? [about] : []),
+      ],
+    },
+    sort: ['-date', '-createdAt'],
+    locale,
+    // The image's address. The subject is matched by id, whatever this populates.
+    depth: 1,
+    pagination: false,
+    overrideAccess: false,
+  })
+  return docs
+}
+
+const aboutWhere = (collection: string, id: string): Where => ({
+  and: [{ 'about.relationTo': { equals: collection } }, { 'about.value': { equals: id } }],
+})
+
+/** Latest analysis: the newest articles about one record (section 10.2). */
+async function articlesAbout(
+  payload: Payload,
+  country: CountryDoc,
+  locale: TypedLocale,
+  collection: 'claims' | 'actors',
+  id: string,
+): Promise<ArticleSummary[]> {
+  const docs = await findArticles(payload, country, locale, aboutWhere(collection, id))
+  return (await toArticleSummaries(payload, country, locale, docs)).slice(0, ANALYSIS_LENGTH)
+}
+
+/** A theme as it appears in a pick or a list, with the countries it covers that are public. */
+async function toThemeSummary(
+  payload: Payload,
+  doc: ThemeDoc,
+  locale: TypedLocale,
+): Promise<{ summary: ThemeSummary; countries: CountryDoc[] } | null> {
+  const title = text(doc.title)
+  if (!title || !doc.slug) return null
+  const wanted = (doc.countries ?? []).map(idOf).filter((id): id is string => Boolean(id))
+  const countries = (await publishedCountries(payload, locale)).filter((c) => wanted.includes(c.id))
+  countries.sort((a, b) => wanted.indexOf(a.id) - wanted.indexOf(b.id))
+  return {
+    summary: {
+      slug: doc.slug,
+      title,
+      introduction: text(doc.introduction),
+      image: mediaImage(doc.image, title, null),
+      countries: countries.map((c) => toSummary(c, locale)),
+    },
+    countries,
+  }
+}
+
+/** The homepage picks, each only when published in this language (section 10.6). */
+async function homePicks(
+  payload: Payload,
+  site: Site,
+  locale: TypedLocale,
+): Promise<SiteInfo['picks']> {
+  const picks = site.picks ?? {}
+  const claimId = idOf(picks.featuredClaim)
+  const themeId = idOf(picks.inFocus)
+  const areaId = idOf(picks.featuredArea)
+  const countries = await publishedCountries(payload, locale)
+  const codeOf = (id: unknown) => countries.find((c) => c.id === idOf(id))?.code ?? null
+  const [claim, theme, area] = await Promise.all([
+    claimId
+      ? payload
+          .find({
+            collection: 'claims',
+            where: { and: [{ id: { equals: claimId } }, publishedInLocale(locale)] },
+            select: { slug: true, country: true },
+            locale,
+            depth: 0,
+            limit: 1,
+            overrideAccess: false,
+          })
+          .then((r) => r.docs[0])
+      : undefined,
+    themeId
+      ? payload
+          .find({
+            collection: 'themes',
+            where: { and: [{ id: { equals: themeId } }, publishedInLocale(locale)] },
+            select: { slug: true },
+            locale,
+            depth: 0,
+            limit: 1,
+            overrideAccess: false,
+          })
+          .then((r) => r.docs[0])
+      : undefined,
+    areaId
+      ? payload
+          .find({
+            collection: 'areas',
+            joins: false,
+            where: { and: [{ id: { equals: areaId } }, publishedInLocale(locale)] },
+            select: { slug: true, country: true },
+            locale,
+            depth: 0,
+            limit: 1,
+            overrideAccess: false,
+          })
+          .then((r) => r.docs[0])
+      : undefined,
+  ])
+  const claimCountry = claim ? codeOf(claim.country) : null
+  const areaCountry = area ? codeOf(area.country) : null
+  return {
+    featuredClaim: claim?.slug && claimCountry ? { country: claimCountry, slug: claim.slug } : null,
+    inFocus: theme?.slug ?? null,
+    featuredArea: area?.slug && areaCountry ? { country: areaCountry, slug: area.slug } : null,
+  }
+}
+
+/** Who we work with, in the editors' order. */
+async function partnersOf(payload: Payload): Promise<Partner[]> {
+  const { docs } = await payload.find({
+    collection: 'partners',
+    sort: '_order',
+    depth: 1,
+    pagination: false,
+    overrideAccess: false,
+  })
+  const codes = new Map(
+    (
+      await payload.find({
+        collection: 'countries',
+        joins: false,
+        select: { code: true },
+        depth: 0,
+        pagination: false,
+        overrideAccess: false,
+      })
+    ).docs.map((c): [string, string] => [c.id, c.code]),
+  )
+  return docs.map((doc) => {
+    const logo = mediaImage(doc.logo, doc.name, null)
+    return {
+      name: doc.name,
+      url: doc.url,
+      logo: logo ? { url: logo.url, alt: logo.alt } : null,
+      countries: (doc.countries ?? [])
+        .map((c) => codes.get(idOf(c) ?? ''))
+        .filter((code): code is string => Boolean(code)),
+    }
+  })
+}
+
+/** Other tools from PesaCheck, in the editors' order. */
+async function sisterToolsOf(payload: Payload, locale: TypedLocale): Promise<SisterTool[]> {
+  const { docs } = await payload.find({
+    collection: 'sister-tools',
+    sort: '_order',
+    locale,
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+  })
+  return docs.map((doc) => ({ name: doc.name, description: text(doc.description), url: doc.url }))
+}
+
+/** The actors and claims an editor picked for a country's In focus, published in this language. */
+async function countryPicks(
+  payload: Payload,
+  country: CountryDoc,
+  locale: TypedLocale,
+): Promise<Country['picks']> {
+  const site = await payload.findGlobal({ slug: 'site', depth: 0, overrideAccess: false })
+  const entry = (site.countryPicks ?? []).find((p) => idOf(p.country) === country.id)
+  const actorIds = (entry?.actors ?? []).map(idOf).filter((id): id is string => Boolean(id))
+  const claimIds = (entry?.claims ?? []).map(idOf).filter((id): id is string => Boolean(id))
+  if (actorIds.length === 0 && claimIds.length === 0) return { actors: [], claims: [] }
+  const now = new Date()
+  const [actors, offices, claims, book, topics] = await Promise.all([
+    actorIds.length
+      ? findActors(payload, publicActors(country.id, locale, now, idIn(actorIds)), locale)
+      : new Map<string, ActorDoc>(),
+    officeMap(payload, country.id, locale),
+    claimIds.length ? publicClaims(payload, country.id, locale, { id: { in: claimIds } }) : [],
+    ratingBook(payload, locale),
+    topicMap(payload, locale),
+  ])
+  const { items } = await actorSummaries(payload, country.id, locale, actors, offices, now)
+  const [claimActors, images] = await Promise.all([
+    findActors(payload, idIn(claims.map((c) => idOf(c.actor))), locale),
+    claimImages(payload, claims),
+  ])
+  const summaries = claims
+    .map((c) => toClaimSummary(c, country.code, claimActors, topics, book, images))
+    .filter((c): c is ClaimSummary => c !== null)
+  // In the editor's order.
+  const actorOrder = (slug: string) =>
+    actorIds.indexOf([...actors.values()].find((a) => a.slug === slug)?.id ?? '')
+  const claimOrder = (slug: string) =>
+    claimIds.indexOf(claims.find((c) => c.slug === slug)?.id ?? '')
+  return {
+    actors: items.sort((a, b) => actorOrder(a.slug) - actorOrder(b.slug)),
+    claims: summaries.sort((a, b) => claimOrder(a.slug) - claimOrder(b.slug)),
+  }
+}
+
+const toPageSummary = (doc: PageDoc): PageSummary | null => {
+  const title = text(doc.title)
+  return title && doc.path
+    ? { title, path: doc.path, summary: text(doc.summary), link: text(doc.link) }
+    : null
+}
+
+/** An editor page's photograph, read on its own since the page is read without relationships. */
+async function pageImage(payload: Payload, doc: PageDoc): Promise<Image | null> {
+  if (doc.link) return null
+  return mediaById(payload, doc.image, text(doc.title) ?? '', text(doc.imageCredit))
+}
+
+/** A record's photograph, read from the media store by its id. */
+async function mediaById(
+  payload: Payload,
+  media: unknown,
+  alt: string,
+  credit: string | null,
+): Promise<Image | null> {
+  const id = idOf(media)
+  if (!id) return null
+  const { docs } = await payload.find({
+    collection: 'media',
+    where: { id: { equals: id } },
+    depth: 0,
+    limit: 1,
+    overrideAccess: false,
+  })
+  return mediaImage(docs[0], alt, credit)
+}
+
+/** Editor pages published in this language at these addresses, keyed by address. */
+async function pagesAt(payload: Payload, locale: TypedLocale, where: Where): Promise<PageDoc[]> {
+  const { docs } = await payload.find({
+    collection: 'pages',
+    where: { and: [where, publishedInLocale(locale)] },
+    sort: '_order',
+    locale,
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+  })
+  return docs
+}
+
 /** A list longer than this is sorted in memory with a warning in the log. */
 const LARGE_LIST = 2000
 
@@ -850,7 +1575,12 @@ const handlers: Record<string, Handler> = {
         overrideAccess: false,
       }),
     ])
-    return ok(toSiteInfo(site, scales.docs, locale))
+    const [picks, partners, sisterTools] = await Promise.all([
+      homePicks(payload, site, locale),
+      partnersOf(payload),
+      sisterToolsOf(payload, locale),
+    ])
+    return ok(toSiteInfo(site, scales.docs, locale, { picks, partners, sisterTools }))
   },
 
   '/countries': async ({ payload, locale }) => {
@@ -864,8 +1594,20 @@ const handlers: Record<string, Handler> = {
       pagination: false,
       overrideAccess: false,
     })
+    // A count per country, so the header can leave out countries with nothing to show yet.
+    const claims = await Promise.all(
+      result.docs.map(async (doc) => {
+        const { totalDocs } = await payload.count({
+          collection: 'claims',
+          where: { and: [{ country: { equals: doc.id } }, publishedInLocale(locale)] },
+          locale,
+          overrideAccess: false,
+        })
+        return totalDocs
+      }),
+    )
     const list: CountryList = CountryListSchema.parse({
-      items: result.docs.map((doc) => toSummary(doc, locale)),
+      items: result.docs.map((doc, i) => ({ ...toSummary(doc, locale), claims: claims[i] ?? 0 })),
       total: result.totalDocs,
       // Countries are few, so every one comes in the first page.
       nextCursor: null,
@@ -881,14 +1623,21 @@ const handlers: Record<string, Handler> = {
       joins: false,
       where: { code: { equals: params.code } },
       locale,
-      depth: 0,
+      // The photograph is read with the country.
+      depth: 1,
       limit: 1,
       overrideAccess: false,
     })
     const [doc] = docs
     if (!doc) return notFound()
-    if ((doc.publishedIn ?? []).includes(locale))
-      return ok(toCountry(doc, locale, await sectionCounts(payload, doc.id, locale)))
+    if ((doc.publishedIn ?? []).includes(locale)) {
+      const [counts, picks, reviewed] = await Promise.all([
+        sectionCounts(payload, doc.id, locale),
+        countryPicks(payload, doc, locale),
+        lastReviewed(payload, doc.id, locale),
+      ])
+      return ok(toCountry(doc, locale, counts, picks, reviewed))
+    }
     const availableIn = languages().filter((l) => (doc.publishedIn ?? []).includes(l.code))
     if (availableIn.length === 0) return notFound()
     const body: NotAvailable = { error: 'not-available', availableIn }
@@ -994,14 +1743,17 @@ const handlers: Record<string, Handler> = {
       overrideAccess: false,
     })
     const hasPage = doc.page === 'always' || (doc.page === 'automatic' && seats.length >= 2)
+    const place = await placeOf(payload, locale, doc.id, new Date())
     const area: Area = AreaSchema.parse({
       slug: doc.slug,
       name,
       type: doc.type,
       ancestors,
       seats,
+      representatives: place?.representatives ?? [],
       hasPage,
       children,
+      image: await mediaById(payload, doc.image, name, text(doc.imageCredit)),
     })
     return ok(area)
   },
@@ -1056,43 +1808,7 @@ const handlers: Record<string, Handler> = {
       )
     }
 
-    // Each actor's seats today, and their party.
-    const current = (
-      await findTerms(payload, country.id, locale, {
-        and: [currentTerms(now), { actor: { in: [...actors.keys()] } }],
-      })
-    ).sort(termsByOffice(offices))
-    const areas = await areaMap(
-      payload,
-      current.map((t) => idOf(t.area) ?? '').filter(Boolean),
-      locale,
-    )
-    const parties = await findActors(
-      payload,
-      publicActors(country.id, locale, now, idIn(current.map((t) => idOf(t.party)))),
-      locale,
-    )
-    const rank = new Map<string, number>()
-    const items: ActorSummary[] = []
-    for (const actor of actors.values()) {
-      const ref = toActorRef(actor)
-      if (!ref) continue
-      const own = current.filter((t) => idOf(t.actor) === actor.id)
-      const seats = own.flatMap((t): SeatRef[] => {
-        const entry = offices.get(idOf(t.office) ?? '')
-        if (!entry) return []
-        const area = idOf(t.area)
-        return [{ office: officeRef(entry.office), area: area ? (areas.get(area) ?? null) : null }]
-      })
-      rank.set(ref.slug, offices.get(idOf(own[0]?.office) ?? '')?.order ?? Number.MAX_SAFE_INTEGER)
-      items.push({
-        ...ref,
-        image: imageOf(actor),
-        party: toActorRef(parties.get(idOf(own[0]?.party) ?? '')),
-        stage: own.length > 0 || actor.kind !== 'person' ? 'current' : 'past',
-        seats,
-      })
-    }
+    const { items, rank } = await actorSummaries(payload, country.id, locale, actors, offices, now)
     // Sorted and paged here, not in the database: the order by office needs
     // each actor's highest seat. That suits a country's few hundred office
     // holders. A country tracking thousands of ward seats would need the
@@ -1176,8 +1892,11 @@ const handlers: Record<string, Handler> = {
       actor: { equals: actor.id },
     })
     const own = new Map([[actor.id, actor]])
+    const images = await claimImages(payload, claims)
     const key = claims.find((claim) => claim.id === idOf(actor.keyClaim))
-    const keySummary = key ? toClaimSummary(key, params.code ?? '', own, topics, book) : null
+    const keySummary = key
+      ? toClaimSummary(key, params.code ?? '', own, topics, book, images)
+      : null
     const byId = new Map(claims.map((claim) => [claim.id, claim]))
     // Every update, to tell each claim's first rating, of which the latest are shown.
     const all = await publicUpdates(
@@ -1190,7 +1909,9 @@ const handlers: Record<string, Handler> = {
     const recentEvidence = await evidenceOf(payload, recent, locale)
     const latestChanges = recent.flatMap((doc): ClaimChange[] => {
       const claim = byId.get(idOf(doc.claim) ?? '')
-      const summary = claim ? toClaimSummary(claim, params.code ?? '', own, topics, book) : null
+      const summary = claim
+        ? toClaimSummary(claim, params.code ?? '', own, topics, book, images)
+        : null
       const update = claim ? toUpdate(doc, scaleOf(book, claim), recentEvidence, kinds) : null
       return summary && update ? [{ claim: summary, update }] : []
     })
@@ -1216,6 +1937,7 @@ const handlers: Record<string, Handler> = {
         keyClaim: keySummary ? { claim: keySummary, note: text(actor.keyClaimNote) } : null,
         record: figuresOf(claims, book, threshold),
         latestChanges,
+        analysis: await articlesAbout(payload, country, locale, 'actors', actor.id),
       }),
     )
   },
@@ -1265,9 +1987,12 @@ const handlers: Record<string, Handler> = {
     })
     claims.sort(CLAIM_SORTS[sort](locale))
     const page = claims.slice(start, start + size)
-    const actors = await findActors(payload, idIn(page.map((c) => idOf(c.actor))), locale)
+    const [actors, images] = await Promise.all([
+      findActors(payload, idIn(page.map((c) => idOf(c.actor))), locale),
+      claimImages(payload, page),
+    ])
     const items = page
-      .map((c) => toClaimSummary(c, code, actors, topics, book))
+      .map((c) => toClaimSummary(c, code, actors, topics, book, images))
       .filter((c): c is ClaimSummary => c !== null)
     const end = start + size
     return ok(
@@ -1371,9 +2096,12 @@ const handlers: Record<string, Handler> = {
           reportUrl: text(doc.verification?.reportUrl),
         },
         updateCount: timeline.length,
+        changeCount: timeline.filter((u) => u.kind === 'change').length,
+        firstPublishedAt: await firstPublished(payload, doc.id, locale),
         timeline: timeline.slice(0, TIMELINE_LENGTH),
         evidence: cited,
         citation: await citationOf(payload, locale, summary, lastReviewedAt),
+        analysis: await articlesAbout(payload, country, locale, 'claims', doc.id),
       }),
     )
   },
@@ -1495,6 +2223,185 @@ const handlers: Record<string, Handler> = {
     )
   },
 
+  '/countries/:code/articles': async ({ payload, params, locale, query }) => {
+    const code = params.code ?? ''
+    const country = await publishedCountry(payload, code, locale)
+    if (isResult(country)) return country
+    const empty = () => ok(ArticleListSchema.parse({ items: [], total: 0, nextCursor: null }))
+    // The contract has checked its form: `country`, or `claim:` or `actor:` and a slug.
+    const about = query.get('about')
+    let where: Where | undefined
+    if (about === 'country') where = aboutWhere('countries', country.id)
+    else if (about) {
+      const [kind = '', slug = ''] = about.split(':')
+      const collection = kind === 'claim' ? 'claims' : 'actors'
+      const { docs } = await payload.find({
+        collection,
+        where: { and: [{ country: { equals: country.id } }, { slug: { equals: slug } }] },
+        select: { slug: true },
+        depth: 0,
+        limit: 1,
+        overrideAccess: false,
+      })
+      const [found] = docs
+      if (!found) return empty()
+      where = aboutWhere(collection, found.id)
+    }
+    const items = await toArticleSummaries(
+      payload,
+      country,
+      locale,
+      await findArticles(payload, country, locale, where),
+    )
+    const { start, size } = pageOf(query)
+    const end = start + size
+    return ok(
+      ArticleListSchema.parse({
+        items: items.slice(start, end),
+        total: items.length,
+        nextCursor: end < items.length ? String(end) : null,
+      }),
+    )
+  },
+
+  '/countries/:code/articles/:slug': async ({ payload, params, locale }) => {
+    const code = params.code ?? ''
+    const country = await publishedCountry(payload, code, locale)
+    if (isResult(country)) return country
+    const { docs } = await payload.find({
+      collection: 'articles',
+      where: { and: [{ country: { equals: country.id } }, { slug: { equals: params.slug } }] },
+      locale,
+      depth: 1,
+      limit: 1,
+      overrideAccess: false,
+    })
+    const [doc] = docs
+    if (!doc) return notFound()
+    const published = doc.publishedIn ?? []
+    if (!published.includes(locale)) {
+      return notAvailable(published.filter((l) => (country.publishedIn ?? []).includes(l)))
+    }
+    const [summary] = await toArticleSummaries(payload, country, locale, [doc])
+    if (!summary) return notFound()
+    return ok(ArticleSchema.parse({ ...summary, body: await bodyHtml(payload, locale, doc.body) }))
+  },
+
+  '/themes/:slug': async ({ payload, params, locale }) => {
+    const { docs } = await payload.find({
+      collection: 'themes',
+      where: { slug: { equals: params.slug } },
+      locale,
+      depth: 1,
+      limit: 1,
+      overrideAccess: false,
+    })
+    const [doc] = docs
+    if (!doc) return notFound()
+    const published = doc.publishedIn ?? []
+    if (!published.includes(locale)) return notAvailable(published)
+    const theme = await toThemeSummary(payload, doc, locale)
+    if (!theme) return notFound()
+    const wanted = (doc.claims ?? []).map(idOf).filter((id): id is string => Boolean(id))
+    const [book, topics, threshold] = await Promise.all([
+      ratingBook(payload, locale),
+      topicMap(payload, locale),
+      figuresThreshold(payload),
+    ])
+    const perCountry = await Promise.all(
+      theme.countries.map((c) =>
+        wanted.length ? publicClaims(payload, c.id, locale, { id: { in: wanted } }) : [],
+      ),
+    )
+    const all = perCountry.flat()
+    const [actors, images] = await Promise.all([
+      findActors(payload, idIn(all.map((c) => idOf(c.actor))), locale),
+      claimImages(payload, all),
+    ])
+    const codeOf = new Map(theme.countries.map((c) => [c.id, c.code]))
+    const claims = all
+      .sort((a, b) => wanted.indexOf(a.id) - wanted.indexOf(b.id))
+      .map((c) =>
+        toClaimSummary(c, codeOf.get(idOf(c.country) ?? '') ?? '', actors, topics, book, images),
+      )
+      .filter((c): c is ClaimSummary => c !== null)
+    return ok(
+      ThemeSchema.parse({
+        ...theme.summary,
+        claims,
+        figures: theme.countries.flatMap((country, i) => {
+          const own = perCountry[i] ?? []
+          return own.length
+            ? [{ country: toSummary(country, locale), figures: figuresOf(own, book, threshold) }]
+            : []
+        }),
+      }),
+    )
+  },
+
+  '/pages': async ({ payload, locale, query }) => {
+    // The contract has checked its form: slugs joined by slashes.
+    const path = query.get('path') ?? ''
+    const { docs } = await payload.find({
+      collection: 'pages',
+      where: { path: { equals: path } },
+      locale,
+      depth: 0,
+      limit: 1,
+      overrideAccess: false,
+    })
+    const [doc] = docs
+    if (!doc) return notFound()
+    const published = doc.publishedIn ?? []
+    if (!published.includes(locale)) return notAvailable(published)
+    const page = toPageSummary(doc)
+    if (!page) return notFound()
+    const parts = path.split('/')
+    const above = parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join('/'))
+    const [parents, children] = await Promise.all([
+      above.length ? pagesAt(payload, locale, { path: { in: above } }) : [],
+      pagesAt(payload, locale, { parent: { equals: doc.id } }),
+    ])
+    const summaries = (list: readonly PageDoc[]) =>
+      list.map(toPageSummary).filter((p): p is PageSummary => p !== null)
+    return ok(
+      PageSchema.parse({
+        ...page,
+        body: page.link ? null : await bodyHtml(payload, locale, doc.body),
+        image: await pageImage(payload, doc),
+        parents: summaries(parents).sort((a, b) => a.path.length - b.path.length),
+        children: summaries(children),
+      }),
+    )
+  },
+
+  '/overview': async ({ payload, locale }) => {
+    const countries = await publishedCountries(payload, locale)
+    const [book, threshold] = await Promise.all([
+      ratingBook(payload, locale),
+      figuresThreshold(payload),
+    ])
+    const claims = (
+      await Promise.all(countries.map((c) => publicClaims(payload, c.id, locale)))
+    ).flat()
+    const actors = new Set(claims.map((c) => idOf(c.actor)).filter(Boolean))
+    const updates = await publicUpdates(
+      payload,
+      claims.map((c) => c.id),
+      locale,
+    )
+    const sources = new Set(updates.flatMap((u) => (u.evidence ?? []).map((e) => idOf(e))))
+    sources.delete(null)
+    return ok(
+      OverviewSchema.parse({
+        figures: figuresOf(claims, book, threshold),
+        actors: actors.size,
+        countries: countries.length,
+        sources: sources.size,
+      }),
+    )
+  },
+
   '/search': async ({ payload, locale, query }) => {
     // The contract has checked both: q is 2 to 100 characters, country a code.
     const q = (query.get('q') ?? '').trim()
@@ -1533,6 +2440,20 @@ const handlers: Record<string, Handler> = {
     const parts = (query.get('path') ?? '').split('/').filter(Boolean)
     const [code = '', ...rest] = parts
     if (!rest.every((part) => SLUG.test(part))) return notFound()
+    // A renamed theme: themes sit outside any country (section 11.2).
+    if (code === 'themes' && rest.length === 1) {
+      const { docs } = await payload.find({
+        collection: 'themes',
+        where: { formerSlugs: { in: [rest[0] ?? ''] } },
+        depth: 0,
+        limit: 1,
+        overrideAccess: false,
+      })
+      const slug = docs[0]?.slug
+      return slug
+        ? ok(RedirectSchema.parse({ to: `/themes/${slug}`, permanent: true }))
+        : notFound()
+    }
     const country = await publishedCountry(payload, code, locale)
     if (isResult(country)) return notFound()
     const permanent = (to: string) => ok(RedirectSchema.parse({ to, permanent: true }))
@@ -1563,6 +2484,19 @@ const handlers: Record<string, Handler> = {
       })
       const slug = docs[0]?.slug
       return slug ? permanent(`/${code}/p/${slug}${history ? '/history' : ''}`) : notFound()
+    }
+    if (rest[0] === 'a' && rest.length === 2) {
+      const { docs } = await payload.find({
+        collection: 'articles',
+        where: {
+          and: [{ country: { equals: country.id } }, { formerSlugs: { in: [rest[1] ?? ''] } }],
+        },
+        depth: 0,
+        limit: 1,
+        overrideAccess: false,
+      })
+      const slug = docs[0]?.slug
+      return slug ? permanent(`/${code}/a/${slug}`) : notFound()
     }
     if (rest[0] === 'e' && rest.length === 2) {
       const actor = await bySlug(payload, 'actors', country.id, rest[1] ?? '', true)

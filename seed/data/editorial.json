@@ -1,0 +1,311 @@
+{
+  "partners": [
+    {
+      "name": "PesaCheck",
+      "url": "https://pesacheck.org",
+      "logo": "pesacheck.png"
+    },
+    {
+      "name": "The Star",
+      "url": "https://www.the-star.co.ke",
+      "logo": "the-star.png",
+      "countries": ["ke"]
+    },
+    {
+      "name": "Piga Firimbi",
+      "url": "https://pigafirimbi.africauncensored.online",
+      "logo": "piga-firimbi.png",
+      "countries": ["ke"]
+    },
+    {
+      "name": "DW Akademie",
+      "url": "https://akademie.dw.com",
+      "logo": "dw-akademie.png"
+    },
+    {
+      "name": "Meedan",
+      "url": "https://meedan.org",
+      "logo": "meedan.png"
+    },
+    {
+      "name": "AWS",
+      "url": "https://aws.amazon.com",
+      "logo": "aws.png"
+    }
+  ],
+  "sisterTools": [
+    {
+      "name": "PesaCheck",
+      "url": "https://pesacheck.org",
+      "description": {
+        "en": "Fact-checks of public statements and figures across Africa.",
+        "fr": "Vérification des déclarations et des chiffres publics à travers l’Afrique."
+      }
+    }
+  ],
+  "themes": [
+    {
+      "slug": "water-and-sanitation",
+      "title": {
+        "en": "Water and sanitation",
+        "fr": "Eau et assainissement"
+      },
+      "introduction": {
+        "en": "Piped water, boreholes and sewerage, as promised by the officials we track in four countries.",
+        "fr": "Eau courante, forages et assainissement, tels que promis par les élus que nous suivons dans quatre pays."
+      },
+      "countries": ["ke", "sn", "ng", "ci"],
+      "claims": [
+        ["ke", "nairobi-piped-water"],
+        ["sn", "assainissement-dakar"],
+        ["ng", "kano-boreholes"],
+        ["ci", "eau-potable-rurale"]
+      ]
+    }
+  ],
+  "articles": [
+    {
+      "country": "ke",
+      "slug": "why-the-housing-money-stopped",
+      "about": ["claims", "kibra-housing"],
+      "date": "2026-09-02",
+      "title": {
+        "en": "Why the housing money stopped",
+        "fr": "Pourquoi l’argent du logement s’est arrêté"
+      },
+      "standfirst": {
+        "en": "The second tranche was withheld pending an audit of the first. Four years on, the audit has not been published and the county has not said when it will be. Both the contractor and the county say they are waiting for the other.",
+        "fr": "La deuxième tranche a été suspendue dans l’attente d’un audit de la première. Quatre ans plus tard, l’audit n’a pas été publié et le comté n’a pas dit quand il le sera. L’entrepreneur et le comté disent chacun attendre l’autre."
+      },
+      "body": {
+        "en": [
+          {
+            "p": "Ground was broken on the Kibra site in March 2023 and a contractor was named. The county released the first tranche of funding that year."
+          },
+          {
+            "p": "In March 2024 the second tranche was withheld pending an audit of the first. The audit has not been published, and no construction has been recorded since."
+          }
+        ],
+        "fr": [
+          {
+            "p": "Les travaux ont commencé sur le site de Kibra en mars 2023 et un entrepreneur a été désigné. Le comté a versé la première tranche cette année-là."
+          },
+          {
+            "p": "En mars 2024, la deuxième tranche a été suspendue dans l’attente d’un audit de la première. L’audit n’a pas été publié et aucune construction n’a été constatée depuis."
+          }
+        ]
+      }
+    },
+    {
+      "country": "ke",
+      "slug": "the-first-hundred-days",
+      "about": ["actors", "achieng-wekesa"],
+      "date": "2022-12-14",
+      "title": {
+        "en": "The first hundred days, measured against the plan",
+        "fr": "Les cent premiers jours, mesurés à l’aune du plan"
+      },
+      "standfirst": {
+        "en": "Four of the nine points had a date attached. Only one of those four was met.",
+        "fr": "Quatre des neuf points avaient une date. Une seule de ces quatre a été respectée."
+      },
+      "body": {
+        "en": [
+          {
+            "p": "The nine-point plan was published at the manifesto launch in August 2022. Four of its points named a date within the first hundred days."
+          },
+          {
+            "p": "By December, only the county health financing bill had been tabled on time. The other three dated points had slipped."
+          }
+        ],
+        "fr": [
+          {
+            "p": "Le plan en neuf points a été publié au lancement du manifeste en août 2022. Quatre de ses points fixaient une date dans les cent premiers jours."
+          },
+          {
+            "p": "En décembre, seul le projet de loi sur le financement de la santé du comté avait été déposé à temps. Les trois autres points datés avaient pris du retard."
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "slug": "methodology",
+      "title": {
+        "en": "How a rating is decided",
+        "fr": "Comment une évaluation est décidée"
+      },
+      "summary": {
+        "en": "A promise on this site is a political commitment made by somebody who is now in office. We source each one from a cited document, assess progress against public evidence, and publish the rating with the date it was reviewed.",
+        "fr": "Une promesse, sur ce site, est un engagement politique pris par une personne aujourd’hui en fonction. Nous sourçons chacune à partir d’un document cité, évaluons les progrès à partir de preuves publiques, et publions l’évaluation avec sa date d’examen."
+      },
+      "body": {
+        "en": [
+          {
+            "p": "Nothing is rated by the person who made the promise, and nothing is rated by a public vote."
+          },
+          {
+            "h2": "In short"
+          },
+          {
+            "ol": [
+              "A commitment is found in a cited document and recorded with its deadline.",
+              "It is published at Unstarted with at least one source.",
+              "An editor reviews it against public evidence and moves the rating when the evidence moves.",
+              "Every change is logged with its date, its cause and the source that prompted it."
+            ]
+          },
+          {
+            "h2": "What we will and will not do"
+          },
+          {
+            "h3": "Labels can change, definitions cannot"
+          },
+          {
+            "p": "Renaming Completed to Delivered changes no claim about anybody. Editing a definition changes what the site asserts about every promise already carrying that rating, so moving where the line falls is a re-rating and shows in the log."
+          },
+          {
+            "h3": "We do not rate candidates"
+          },
+          {
+            "p": "An entity appears once it has won and taken office, with its campaign promises alongside it. Before that there is nothing to hold anyone to."
+          },
+          {
+            "h3": "We do not rate ministries or agencies"
+          },
+          {
+            "p": "They are often the body doing the work, but nobody elected them. The question this site answers is the one put to voters: you asked for our votes on these terms, what happened."
+          },
+          {
+            "h3": "A promise needs one source to publish"
+          },
+          {
+            "p": "Cited, and openable by the reader. A promise we cannot source is one we do not carry, however widely it was reported."
+          },
+          {
+            "h3": "Small numbers get no percentage"
+          },
+          {
+            "p": "One kept out of three is not thirty three per cent of anything. Below the threshold we publish counts, because a misleading figure about a named politician is the kind of mistake that costs a fact-checking organisation its credibility."
+          },
+          {
+            "h3": "You send it in, an editor decides"
+          },
+          {
+            "p": "Anyone can submit evidence, a correction or a note that something has changed. Nothing a visitor sends changes a rating on its own, and every change that results is logged like any other."
+          }
+        ],
+        "fr": [
+          {
+            "p": "Rien n’est évalué par la personne qui a fait la promesse, et rien n’est évalué par un vote du public."
+          },
+          {
+            "h2": "En bref"
+          },
+          {
+            "ol": [
+              "Un engagement est repéré dans un document cité et consigné avec son échéance.",
+              "Il est publié à Non commencé avec au moins une source.",
+              "Un rédacteur l’examine à partir de preuves publiques et modifie l’évaluation quand les preuves évoluent.",
+              "Chaque changement est consigné avec sa date, sa cause et la source qui l’a motivé."
+            ]
+          },
+          {
+            "h2": "Ce que nous faisons et ne faisons pas"
+          },
+          {
+            "h3": "Les libellés peuvent changer, pas les définitions"
+          },
+          {
+            "p": "Renommer Réalisée en Livrée ne change rien à ce qui est affirmé. Modifier une définition change ce que le site affirme de chaque promesse qui porte déjà cette évaluation : déplacer la limite est une réévaluation, et elle figure au journal."
+          },
+          {
+            "h3": "Nous n’évaluons pas les candidats"
+          },
+          {
+            "p": "Une entité apparaît une fois élue et en fonction, avec ses promesses de campagne. Avant cela, il n’y a rien à quoi tenir quiconque."
+          },
+          {
+            "h3": "Nous n’évaluons ni ministères ni agences"
+          },
+          {
+            "p": "Ce sont souvent eux qui font le travail, mais personne ne les a élus. La question à laquelle répond ce site est celle posée aux électeurs : vous avez demandé nos voix à ces conditions, qu’en est-il advenu."
+          },
+          {
+            "h3": "Une promesse exige une source pour être publiée"
+          },
+          {
+            "p": "Citée, et consultable par le lecteur. Une promesse que nous ne pouvons pas sourcer n’est pas publiée, aussi largement rapportée soit-elle."
+          },
+          {
+            "h3": "Pas de pourcentage pour les petits nombres"
+          },
+          {
+            "p": "Une sur trois n’est pas trente-trois pour cent de quoi que ce soit. Sous le seuil, nous publions des nombres, car un chiffre trompeur sur un élu nommé est le genre d’erreur qui coûte sa crédibilité à un organisme de vérification."
+          },
+          {
+            "h3": "Vous envoyez, un rédacteur décide"
+          },
+          {
+            "p": "Chacun peut envoyer une preuve, une correction ou signaler un changement. Rien de ce qu’envoie un visiteur ne change une évaluation à lui seul, et chaque changement qui en résulte est consigné comme les autres."
+          }
+        ]
+      }
+    }
+  ],
+  "picks": {
+    "featuredClaim": ["ke", "kibra-housing"],
+    "inFocus": "water-and-sanitation",
+    "featuredArea": ["ke", "nairobi-county"]
+  },
+  "countryPicks": [
+    {
+      "country": "ke",
+      "actors": [],
+      "claims": ["kibra-housing", "tvet-centres", "health-financing-bill", "kibra-roads"]
+    },
+    {
+      "country": "sn",
+      "actors": [],
+      "claims": ["assainissement-dakar"]
+    },
+    {
+      "country": "ng",
+      "actors": [],
+      "claims": ["kano-boreholes"]
+    },
+    {
+      "country": "ci",
+      "actors": [],
+      "claims": ["eau-potable-rurale"]
+    }
+  ],
+  "figuresThreshold": 5,
+  "navigation": [
+    {
+      "label": {
+        "en": "Methodology",
+        "fr": "Méthodologie"
+      },
+      "url": "/methodology"
+    }
+  ],
+  "footer": {
+    "about": {
+      "en": "PromiseTracker is a project of Code for Africa, the continent's largest network of civic technology and data journalism labs. Every rating is backed by dated, public evidence and verified with PesaCheck. All content is released under a Creative Commons Attribution Licence. Reuse it to hold leaders in your own community to account.",
+      "fr": "PromiseTracker est un projet de Code for Africa, le plus grand réseau de laboratoires de technologie civique et de journalisme de données du continent. Chaque évaluation s’appuie sur des preuves publiques et datées, et est vérifiée avec PesaCheck. Tout le contenu est publié sous licence Creative Commons Attribution. Réutilisez-le pour demander des comptes aux dirigeants de votre communauté."
+    }
+  },
+  "keyClaims": [
+    {
+      "country": "ke",
+      "actor": "achieng-wekesa",
+      "claim": "kibra-housing",
+      "note": {
+        "en": "Picked deliberately as the promise that matters most to the people this office serves, not the one that moved most recently. What moved most recently is further down the page, and it is a different question.",
+        "fr": "Choisie délibérément comme la promesse qui compte le plus pour les personnes que sert ce mandat, et non comme la dernière à avoir bougé. Ce qui a bougé récemment figure plus bas : c'est une autre question."
+      }
+    }
+  ]
+}
