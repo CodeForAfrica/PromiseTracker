@@ -99,7 +99,7 @@ test('a county has its own page, with the seats that answer for it', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: 'Nairobi County' })).toBeVisible()
   const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' })
   await expect(breadcrumb.getByRole('link', { name: full.en })).toBeVisible()
-  const seats = page.getByRole('region', { name: 'Who answers for this place' })
+  const seats = page.getByRole('region', { name: 'Who represents you here' })
   for (const office of ['Governor', 'Senator', 'Woman Representative']) {
     await expect(seats.getByText(office, { exact: true })).toBeVisible()
   }
@@ -149,14 +149,15 @@ test('a seat leads to its holder today, and a former holder keeps an archived pa
   await page.goto(`/en/${full.code}/nairobi-county/governor`)
   await expect(page).toHaveURL(new RegExp(`/en/${full.code}/e/achieng-wekesa$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Achieng Wekesa' })).toBeVisible()
-  await expect(page.getByText('Governor, Nairobi County').first()).toBeVisible()
+  // The hero names the seat, linking to the area it answers for.
+  await expect(page.getByRole('link', { name: 'Nairobi County' }).first()).toBeVisible()
   await expectAccessible(page)
 
   await page.goto(`/en/${full.code}/e/baraka-njoroge`)
-  await expect(page.getByText('Former office holder')).toBeVisible()
+  await expect(page.getByText('Archived record')).toBeVisible()
   const closing = page.getByRole('region', { name: 'How the term closed' })
   await expect(closing).toContainText('Two of five housing pledges were met.')
-  await closing.getByRole('link', { name: 'Achieng Wekesa' }).click()
+  await page.getByRole('link', { name: 'Who holds this seat now' }).click()
   await expect(page).toHaveURL(/\/e\/achieng-wekesa$/)
 })
 
@@ -173,10 +174,13 @@ test('an area with one seat leads to its holder, and a national seat to its own'
 test('a county page names who holds each seat', async ({ page }) => {
   const { full } = seed()
   await page.goto(`/en/${full.code}/nairobi-county`)
-  const seats = page.getByRole('region', { name: 'Who answers for this place' })
+  const seats = page.getByRole('region', { name: 'Who represents you here' })
   for (const name of ['Achieng Wekesa', 'Halima Yusuf', 'Wanjiru Kamau']) {
     await expect(seats.getByRole('link', { name: new RegExp(name) })).toBeVisible()
   }
+  // The county's own seats come first, and the president, who answers for the country, last.
+  await expect(seats.getByRole('link').first()).not.toContainText('Amani Otieno')
+  await expect(seats.getByRole('link').last()).toContainText('Amani Otieno')
 })
 
 test('the country page shows the officials, and those who held office before', async ({ page }) => {
@@ -186,8 +190,12 @@ test('the country page shows the officials, and those who held office before', a
     'Amani Otieno',
   )
   await expect(page.getByRole('region', { name: 'Officials' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Past administrations' })).toContainText(
+  // Those who held office before sit in the same rows, as the redesign draws them.
+  await expect(page.getByRole('region', { name: 'Who is delivering' })).toContainText(
     'Baraka Njoroge',
+  )
+  await expect(page.getByRole('region', { name: 'Who is delivering' })).toContainText(
+    'Past administration',
   )
   await expectAccessible(page)
   // The English-only country has no office holders, so its page has none of these sections.
@@ -205,8 +213,9 @@ test('the officials list filters by office, and keeps the filter in the address'
   await page.getByLabel('Office', { exact: true }).selectOption('governor')
   await page.getByRole('button', { name: 'Show' }).click()
   await expect(page).toHaveURL(/office=governor/)
+  // Each row links the person and the place they answer for, so count rows, not links.
   const list = page.getByRole('main').getByRole('list').last()
-  await expect(list.getByRole('link')).toHaveCount(2)
+  await expect(list.getByRole('listitem')).toHaveCount(2)
   await expect(list).toContainText('Achieng Wekesa')
   await expect(list).toContainText('Zawadi Mutua')
 })
@@ -248,7 +257,8 @@ test('an actor page lists their claims, the key claim and their record so far', 
   await expect(page.getByRole('region', { name: 'Key claim' })).toContainText(
     'Her flagship housing pledge.',
   )
-  await expect(page.getByRole('region', { name: 'Record so far' })).toContainText('2 of 2')
+  // Too few claims for shares: the counts, and no bar (section 10.4).
+  await expect(page.getByRole('region', { name: 'Record so far' })).toContainText('n=2')
   const claims = page.getByRole('region', { name: 'Claims' })
   await expect(claims.getByRole('link')).toHaveCount(2)
   await expectAccessible(page)
@@ -265,14 +275,16 @@ test('a claim page shows how the rating changed, the evidence and a citation', a
 }) => {
   const { full } = seed()
   await page.goto(`/en/${full.code}/p/a-clinic-in-every-county`)
-  await expect(page.getByText('Rating last reviewed on')).toBeVisible()
-  // The timeline is a real ordered list, newest first (section 10.5).
+  await expect(page.getByRole('complementary', { name: 'Rating and date' })).toContainText(
+    'Last reviewed',
+  )
+  // The rating's path is a real ordered list, oldest first, with today's rating marked
+  // (section 10.5). Corrections fix the record rather than move the rating, so they are
+  // in the full history, not here.
   const timeline = page.getByRole('region', { name: 'How the rating changed' })
-  const entries = timeline.locator('ol > li')
-  await expect(entries).toHaveCount(3)
-  await expect(entries.first()).toContainText('We counted the clinics wrong')
-  await expect(entries.first()).toContainText('Correction')
-  await expect(entries.last()).toContainText('Work starts on ten clinics')
+  await expect(timeline.locator('ol > li[aria-current="step"]')).toHaveCount(1)
+  await expect(timeline).toContainText('Work starts on ten clinics')
+  await expect(timeline).not.toContainText('We counted the clinics wrong')
   const evidence = page.getByRole('region', { name: 'Evidence' })
   await expect(evidence.getByRole('link', { name: 'The recount' })).toHaveAttribute(
     'href',
@@ -295,9 +307,15 @@ test('a claim’s history page lists every update, and the actor page the latest
   const { full } = seed()
   await page.goto(`/en/${full.code}/p/a-clinic-in-every-county/history`)
   await expect(
-    page.getByRole('heading', { level: 1, name: 'A clinic in every county' }),
+    page.getByRole('heading', { level: 1, name: 'How this rating changed' }),
   ).toBeVisible()
-  await expect(page.locator('main ol > li')).toHaveCount(3)
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText(
+    'A clinic in every county',
+  )
+  // Every update is a row, a correction among them, with the rating it moved from and to.
+  const rows = page.getByRole('table').locator('tbody tr')
+  await expect(rows).toHaveCount(3)
+  await expect(rows.first()).toContainText('Correction')
   await expectAccessible(page)
   await page.getByRole('link', { name: 'Back to the claim' }).click()
   await expect(page).toHaveURL(new RegExp(`/en/${full.code}/p/a-clinic-in-every-county$`))
@@ -366,8 +384,19 @@ test('on a phone, search is the first link in the menu', async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/search$/)
 })
 
-test('the header leads to search, and the address keeps the search', async ({ page }) => {
+test('the home page searches from its hero, with names to try', async ({ page }) => {
   await page.goto('/en')
+  // The hero has the search box, so the masthead leaves its search link out.
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Search' })).toHaveCount(0)
+  await page
+    .getByRole('searchbox', { name: 'Search for a place, a person or a claim' })
+    .fill('Kibra')
+  await page.getByRole('button', { name: 'Search' }).click()
+  await expect(page).toHaveURL(/\/en\/search\?q=Kibra$/)
+})
+
+test('the header leads to search, and the address keeps the search', async ({ page }) => {
+  await page.goto('/en/ke')
   await page.getByRole('banner').getByRole('link', { name: 'Search' }).click()
   await expect(page).toHaveURL(/\/en\/search$/)
   await page
@@ -396,10 +425,12 @@ test('the home page shows every section an editor filled in (section 10.2)', asy
     'href',
     '/en/methodology',
   )
-  await expect(page.getByRole('region', { name: 'What we have tracked' })).toBeVisible()
+  // What we have tracked sits in the same dark band, as the redesign draws it.
+  await expect(how).toContainText('people and institutions')
+  await expect(page.getByRole('region', { name: 'What we have tracked' })).toHaveCount(0)
   await expect(
     page
-      .getByRole('region', { name: 'Who we work with' })
+      .getByRole('region', { name: 'In partnership with' })
       .getByRole('link', { name: 'Code for Africa' }),
   ).toBeVisible()
   await expect(
@@ -423,7 +454,8 @@ test('a theme page lists its claims, with figures by country', async ({ page }) 
 test('a claim page shows its latest analysis, which opens the article', async ({ page }) => {
   const { code } = seed().full
   await page.goto(`/en/${code}/p/kibra-housing`)
-  const analysis = page.getByRole('region', { name: 'Latest analysis' })
+  // The claim page names the section "Analysis", as the design does.
+  const analysis = page.getByRole('region', { name: 'Analysis', exact: true })
   await analysis.getByRole('link', { name: 'Why the Kibra homes are late' }).click()
   await expect(page).toHaveURL(`/en/${code}/a/why-the-kibra-homes-are-late`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Why the Kibra homes are late')
@@ -436,6 +468,9 @@ test('an editor page renders at its own address', async ({ page }) => {
   await page.goto('/en/methodology')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Methodology')
   await expect(page.getByRole('heading', { name: 'Rating a claim' })).toBeVisible()
+  // The methodology page explains the site's own rating scale, tier by tier.
+  const ratings = page.getByRole('region', { name: 'The ratings, and what each one requires' })
+  await expect(ratings).toContainText('Unstarted')
   await expectAccessible(page)
 })
 

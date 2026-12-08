@@ -43,7 +43,12 @@ export default async function LanguageLayout({ children, params }: Props) {
   const site = (await findSite(lang)) ?? (await getSite(DEFAULT_LOCALE))
   const language = site.languages.find((l) => l.code === site.locale)
   return (
-    <html lang={site.locale} dir={language?.rtl ? 'rtl' : 'ltr'} className={inter.variable}>
+    // The padding keeps a linked section's heading clear of the header that stays at the top.
+    <html
+      lang={site.locale}
+      dir={language?.rtl ? 'rtl' : 'ltr'}
+      className={`${inter.variable} scroll-pt-24`}
+    >
       <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   )

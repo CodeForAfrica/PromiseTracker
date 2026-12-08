@@ -12,6 +12,8 @@ const country = {
   name: 'Kenya',
   region: null,
   about: null,
+  image: null,
+  lastReviewedAt: null,
   defaultLanguage: 'en',
   counts: { currentHolders: 0, pastTerms: 0, articles: 0 },
   picks: { actors: [], claims: [] },

@@ -1,12 +1,12 @@
 import type { ActorQuery } from '@promisetracker/sdk'
 import { isNotAvailable } from '@promisetracker/sdk'
 import {
-  ActorGrid,
   areaChoices,
   Container,
   localePath,
   NotAvailableNotice,
   OfficialsFilters,
+  OfficialsTable,
   PageShell,
   toChoices,
 } from '@promisetracker/ui'
@@ -15,6 +15,7 @@ import Link from 'next/link'
 
 import {
   findSite,
+  getActor,
   getActors,
   getAllActors,
   getCountry,
@@ -22,6 +23,7 @@ import {
   LOGO,
   loadShell,
   orNotFound,
+  orNull,
 } from '@/data'
 import { alternates } from '@/seo'
 
@@ -76,9 +78,17 @@ export default async function OfficialsPage({ params, searchParams }: Props) {
     orNotFound(getAllActors(lang, cc, { kind: 'party' })),
     orNotFound(getAllActors(lang, cc, { stage: 'current' })),
   ])
+  // The list carries no figures, so each person on this page is read in full for their record.
+  const rows = await Promise.all(
+    list.items.map(async (actor) => {
+      const full = await orNull(getActor(lang, cc, actor.slug))
+      return { actor, record: full && !isNotAvailable(full) ? full.record : null }
+    }),
+  )
   const t = shell.site.strings
+  const path = localePath(lang, `/${cc}/officials`)
   const next = list.nextCursor
-    ? `${localePath(lang, `/${cc}/officials`)}?${new URLSearchParams(
+    ? `${path}?${new URLSearchParams(
         Object.entries({ ...filters, sort, cursor: list.nextCursor }).filter(
           (entry): entry is [string, string] => typeof entry[1] === 'string',
         ),
@@ -87,12 +97,25 @@ export default async function OfficialsPage({ params, searchParams }: Props) {
 
   return (
     <PageShell {...shell} logo={LOGO} active={country.code}>
-      <Container className="pt-12 pb-12">
-        <h1 className="mb-8 text-[36px] leading-[1.1] font-semibold tracking-[-.02em]">
-          {t.officials}
+      <Container className="pt-7 pb-8">
+        <nav
+          aria-label={t.breadcrumb}
+          className="mb-2.5 text-[11px] leading-[1.6] tracking-[.08em] text-muted uppercase"
+        >
+          <Link href={localePath(lang, `/${country.code}`)} className="text-link hover:opacity-70">
+            {country.name}
+          </Link>
+          <span aria-hidden="true">{'\u00a0\u00a0›\u00a0\u00a0'}</span>
+          <span aria-current="page">{t.officials}</span>
+        </nav>
+        <h1 className="text-[30px] leading-[1.1] font-semibold tracking-[-.016em] sm:text-[36px]">
+          {t.officialsTracking}
         </h1>
+      </Container>
+      <Container className="pt-1 pb-8">
         <OfficialsFilters
           site={shell.site}
+          path={path}
           offices={toChoices(offices.items)}
           areas={areaChoices(everyone)}
           parties={toChoices(parties)}
@@ -102,16 +125,25 @@ export default async function OfficialsPage({ params, searchParams }: Props) {
             party: filters.party ?? '',
             sort,
           }}
+          total={list.total}
         />
         {list.items.length === 0 ? (
-          <p className="text-[15px] text-ink-2">{t.noMatches}</p>
+          <p className="mt-1 rounded-lg bg-surface p-6 text-[14px] text-ink-2">{t.noMatches}</p>
         ) : (
-          <ActorGrid site={shell.site} code={country.code} actors={list.items} />
+          <OfficialsTable
+            site={shell.site}
+            code={country.code}
+            country={country.name}
+            rows={rows}
+          />
         )}
         {next && (
-          <p className="mt-6">
-            <Link href={next} className="text-[14px] font-medium tracking-[.03em]">
-              {t.nextPage}
+          <p className="mt-[18px]">
+            <Link
+              href={next}
+              className="text-[12.5px] font-medium tracking-[.03em] text-link hover:opacity-70"
+            >
+              {t.nextPage} <span aria-hidden="true">→</span>
             </Link>
           </p>
         )}

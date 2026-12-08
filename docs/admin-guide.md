@@ -102,7 +102,10 @@ Only super-admins manage countries. Places > Countries > Create New.
    country usually publishes in.
 3. **Check the languages** and the default language, and change them if needed.
 4. **About:** a short description, per language. Optional.
-5. **Record Status,** in the sidebar: leave it on **hold** while you set the country up. Set it to
+5. **Image** and **Image Credit:** the photograph behind the country page's heading, with who took
+   it. Optional; without one the heading is dark. Use a wide photograph, at least 1800 pixels
+   across, since the text sits over its lower part.
+6. **Record Status,** in the sidebar: leave it on **hold** while you set the country up. Set it to
    **ready** to make it public.
 
 Once saved, the country cannot be changed, because its code is part of every address, such as
@@ -114,6 +117,12 @@ how it is worked out, and what holding a country does to everything in it.
 **Root Area,** in the sidebar, is the area for the whole country. It is set for you when that area
 is added, by import or by hand.
 
+**What the country page shows.** With enough claims for percentages (20 by default), the heading
+shows the number of claims and officials and the share in the first tier, and the snapshot has a
+bar. With fewer, the heading has one line of counts and the snapshot explains why there is no bar.
+With one office holder, the page leads with them and their latest claims. Give claims and people
+an image for the rows and cards to look right.
+
 ## 5. Areas and offices
 
 **Areas** are a country's places, nested: the country, then its counties, then their
@@ -124,14 +133,16 @@ Importing them from a spreadsheet is quickest (section 8). Only super-admins man
 
 Places > Areas > Create New.
 
-| Field   | What to enter                                                          |
-| ------- | ---------------------------------------------------------------------- |
-| Name    | Such as "Nairobi County". One value per language                       |
-| Type    | country, region, county, constituency, ward, city or other             |
-| Parent  | The area it sits in. The whole-country area has none                   |
-| Page    | Automatic, always or never. See below                                  |
-| Country | In the sidebar. The parent must be in the same country                 |
-| Slug    | In the sidebar. Leave it empty: it is made from the name when you save |
+| Field        | What to enter                                                          |
+| ------------ | ---------------------------------------------------------------------- |
+| Name         | Such as "Nairobi County". One value per language                       |
+| Type         | country, region, county, constituency, ward, city or other             |
+| Parent       | The area it sits in. The whole-country area has none                   |
+| Page         | Automatic, always or never. See below                                  |
+| Image        | Optional. The photograph behind the area page's heading                |
+| Image Credit | Who took the photograph. It shows under the heading                    |
+| Country      | In the sidebar. The parent must be in the same country                 |
+| Slug         | In the sidebar. Leave it empty: it is made from the name when you save |
 
 Each country has one area of type **country**, which stands for the whole country. Add it first.
 It never has a page of its own.
@@ -140,6 +151,12 @@ It never has a page of its own.
 plus an office: if Governor, Senator and Woman Representative all have the area type "county",
 every county has three seats and gets a page. A constituency with only an MP gets none: its address
 lists its seat instead. "Always" and "never" override this.
+
+**The area page** lists who represents the place: its own seats first, then the seats of places
+inside it, such as a county's MPs, and the country's seats, such as the president, last. Its
+snapshot and its list of claims add up the place's own seats and those inside it. The country's
+seats are left out of both, as their claims are about the whole country. Readers can filter the
+list by rating, topic and official.
 
 **Slugs** are the lower-case names in addresses, such as `nairobi-county` in
 `/en/ke/nairobi-county`. Each is unique within its country. One cannot be a word the site uses for
@@ -429,18 +446,30 @@ Deleting a claim for good, from the trash, deletes its updates and reviews with 
 ### The key claim
 
 On an actor, the collapsed **Key claim** section picks the claim that matters most, with a note on
-why. It shows first on the actor's page.
+why. It shows first on the actor's page, after the photograph: the claim's image, rating, topic,
+place and deadline, its summary, and your note in a box headed "Why this one". Write the note about
+why this claim matters to the people the office serves; the claim's own summary says what it is.
+
+**A past office holder's page** shows the archived record: when the term ended, a link to who
+holds the seat now (the term's **Successor**), and the term's **Closing summary**. The summary's
+first sentence becomes its headline, so make it the verdict, such as "Thirty-one of eighty-eight
+promises kept over five years." Every claim is listed with its final rating.
 
 ### What appears on the site
 
-- **The claim page** shows the claim, who made it, where, when and by when, and its rating with
-  the date it was last reviewed. Below come **How the rating changed**, the five latest updates,
-  newest first, and the **Evidence** of every published update. **Copy citation** gives readers the
-  claim's permanent address and the last-reviewed date.
+- **The claim page** opens on the claim's **Image**, with its rating and tier. Below are who made
+  it, where it was said, by when, the exact words and the summary, beside a panel with the rating,
+  when it was last reviewed and first published, and how many times it changed. **How the rating
+  changed** draws the claim's path from when it was made, through each rating, to its deadline.
+  Corrections do not appear on that path; they are in the full history. The **Evidence** of every
+  published update follows as a table with each item's kind, publisher, date and **Finding**, then
+  how to cite the claim. Give evidence a **Thumbnail** and it shows beside the row.
 - **The rating history page**, `/{language}/{country}/p/{claim}/history`, lists every published
-  update. The claim page links to it when there are more than five.
-- **The actor page** shows the key claim, the record so far, their claims, which readers can
-  filter by rating and topic, and **Latest changes**: the five latest updates on their claims.
+  update as a row: the rating it moved from, the rating it moved to, why, and the first piece of
+  evidence added with it. A correction reads "Correction" in the From column.
+- **The actor page** shows the key claim, the record so far, their claims as a table that readers
+  can filter by rating and topic and sort, and **Latest changes**: the three latest updates on their
+  claims, as cards with each claim's image. A past office holder's page is their archived record.
 - **The topic page** shows the topic's figures in each country, and its claims.
 
 **Counts or percentages.** Below 20 claims, figures show as counts, such as "1 of 3", not
@@ -675,6 +704,20 @@ Public site > Site settings. Editors and super-admins can change these.
 These are per language: switch language at the top right to edit another. Interface text in a
 language with no translation shows in English.
 
+The header names the first three countries. The rest are listed under a menu whose label is
+"More countries" in Interface text, "More" by default.
+
+**Links.** Write a link to a page on this site as a path, such as `/methodology`. It opens in
+the reader's language, so one link serves every language. A full address, such as
+`https://pesacheck.org`, a file such as `/feed.xml`, and paths under `/api` or `/admin` are left
+as they are.
+
+**What the homepage shows from your picks.** The real claim shows its photograph, if it has one,
+and where it applies. In focus shows the theme's first four claims as cards with their
+photographs, then the people who hold the featured place's seats today, with their records, and
+the place with everyone's claims added up. Give claims and people an image for the cards to look
+right. The search box suggests the featured place, the real claim's actor and its topic.
+
 **Picks** show only while they are published in the reader's language. A claim on hold, or a
 theme not translated yet, is left out there until it is. Country picks must be actors and claims
 in that country.
@@ -711,6 +754,18 @@ or `officials`.
 A page with **Link to a sister site** set is a marked link: its address leads to that site, and
 lists of pages mark it as leaving PromiseTracker. The homepage's "How a rating is decided" links to
 the page with the slug `methodology`.
+
+**How a page is laid out.** Give a page an **Image** and its title and summary sit over the
+photograph. The text is laid out from how you write it:
+
+- The paragraphs before the first heading are the opening, set large. Keep it to a sentence or two.
+- A heading followed only by a numbered list becomes a box beside the opening, such as "In short".
+  Only the first such section does. Any later one reads as an ordinary section.
+- When every other section is short, a few sentences each, they sit side by side. A longer section
+  makes the whole text read straight down.
+
+The `methodology` page also shows every rating on the site's scale, tier by tier, with its
+definition and whether it needs a deadline. It comes from Rating scales, so it is never out of date.
 
 ### Links and images in an article or page
 

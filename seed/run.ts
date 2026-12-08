@@ -9,6 +9,7 @@ import '../tests/load-env'
 import { createHttpRefresher, getPayload } from '@promisetracker/cms'
 import { setTagRefresher } from '@promisetracker/plugin-core'
 
+import { seedPhotos } from './photos'
 import type { SeedCountry } from './seed'
 import { SEED_COUNTRIES, seedCountry, seedEditorial, seedTopics } from './seed'
 
@@ -93,6 +94,20 @@ if (!failed && asked.length === 0) {
     await refresh(['site', 'themes', 'pages', 'countries', ...codes.map((c) => `claims:${c}`)], {
       payload,
     })
+  }
+  // Photos of the people, countries and claims the countries' seed made.
+  try {
+    const photos = await seedPhotos(payload)
+    console.log(`photos: ${photos.create} new, ${photos.skip} unchanged`)
+    // A photo with no record means a renamed or removed record, so the run says so and fails.
+    for (const name of photos.missing) console.error(`photos: no record named ${name}`)
+    if (photos.missing.length > 0) failed = true
+  } catch (error) {
+    failed = true
+    console.error(`photos: ${error instanceof Error ? error.message : String(error)}`)
+  } finally {
+    const tags = codes.flatMap((code) => [`country:${code}`, `actors:${code}`, `claims:${code}`])
+    await refresh(['countries', ...tags], { payload })
   }
 }
 await payload.destroy()

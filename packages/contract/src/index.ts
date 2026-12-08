@@ -16,6 +16,7 @@ export const STRING_KEYS = [
   'verified',
   'countriesNav',
   'otherCountries',
+  'moreCountries',
   'menu',
   'closeMenu',
   'language',
@@ -104,6 +105,9 @@ export const STRING_KEYS = [
   'searchPeople',
   'searchClaims',
   'searchTopics',
+  'placeItself',
+  'searchPlaces',
+  'claimsMentioning',
   'realClaim',
   'seeRecord',
   'sourcesReviewed',
@@ -117,6 +121,117 @@ export const STRING_KEYS = [
   'peopleLabel',
   'featuredPlace',
   'answeredBy',
+  'searchTry',
+  'claimCount',
+  'claimCountOne',
+  'officialCount',
+  'officialCountOne',
+  'tooFewForShare',
+  'areaShare',
+  'countryReviewed',
+  'snapshotThinNote',
+  'timeLeft',
+  'overdueBy',
+  'metOnTime',
+  'deadlinePassed',
+  'dueOn',
+  'reviewedOn',
+  'sourceCount',
+  'sourceCountOne',
+  'fullRecord',
+  'fullRecordFor',
+  'allOfficials',
+  'partyLabel',
+  'ofTotal',
+  'pastTerm',
+  'pastAdministration',
+  'trackingOne',
+  'inOffice',
+  'claimsSoFar',
+  'answersForPlace',
+  'whatIsClaim',
+  'whatIsClaimBody',
+  'openClaim',
+  'whyThisOne',
+  'metOn',
+  'overdueOn',
+  'finalOn',
+  'changedOn',
+  'archivedRecord',
+  'archivedLine',
+  'whoHoldsNow',
+  'pastBadge',
+  'finalLabel',
+  'finalRatings',
+  'termSpan',
+  'noDeadline',
+  'officialsTracking',
+  'filterLabel',
+  'clearAll',
+  'removeFilter',
+  'officialsTracked',
+  'colOfficial',
+  'colAnswersFor',
+  'colRecord',
+  'colKept',
+  'keptOf',
+  'areaFigureNote',
+  'claimsForPlace',
+  'areaLedeHere',
+  'areaLedeHereOne',
+  'areaLedeAbove',
+  'areaLedeAboveOne',
+  'allCount',
+  'areaSnapshot',
+  'whySummary',
+  'whySummaryBody',
+  'sortRecent',
+  'sortDeadline',
+  'sortTitle',
+  'ratingsRequire',
+  'tierRatingCount',
+  'tierRatingCountOne',
+  'eachNeedsDeadline',
+  'deadlineRequired',
+  'startingRating',
+  'madeBy',
+  'lastReviewedShort',
+  'whereSaid',
+  'ratingAndDate',
+  'firstPublished',
+  'ratingChanges',
+  'claimMade',
+  'deadlineStep',
+  'toNow',
+  'evidenceDocument',
+  'evidenceDataset',
+  'evidenceSocialPost',
+  'evidenceArticle',
+  'openSource',
+  'sourcesCited',
+  'sourceCitedOne',
+  'citeThis',
+  'readArticle',
+  'openDocument',
+  'openDataset',
+  'openSocialPost',
+  'analysisTitle',
+  'updateBandLede',
+  'addFileOrLink',
+  'theClaim',
+  'submitUpdate',
+  'historyHeading',
+  'historyLede',
+  'colDate',
+  'colFrom',
+  'colTo',
+  'colWhy',
+  'historyNoteCorrectionTitle',
+  'historyNoteCorrection',
+  'historyNoteSourceTitle',
+  'historyNoteSource',
+  'historyNoteNamesTitle',
+  'historyNoteNames',
   'howRatingDecided',
   'howRatingTitle',
   'howRatingBody',
@@ -337,9 +452,13 @@ export const CountrySummary = z.object({
 })
 export type CountrySummary = z.infer<typeof CountrySummary>
 
+/** A country in `GET /api/v1/countries`, with how many claims it has published in this language. */
+export const CountryListItem = CountrySummary.extend({ claims: z.number().int().nonnegative() })
+export type CountryListItem = z.infer<typeof CountryListItem>
+
 /** `GET /api/v1/countries`. */
 export const CountryList = z.object({
-  items: z.array(CountrySummary),
+  items: z.array(CountryListItem),
   total: z.number().int().nonnegative(),
   /** For the next page. Null when this is the last one (section 12.2). */
   nextCursor: z.string().nullable(),
@@ -501,6 +620,8 @@ export const ClaimSummary = z.object({
   saidOn: PartialDate.nullable(),
   deadline: PartialDate.nullable(),
   deadlineText: z.string().nullable(),
+  /** The claim's photograph, for cards and list rows. */
+  image: Image.nullable(),
 })
 export type ClaimSummary = z.infer<typeof ClaimSummary>
 
@@ -516,6 +637,10 @@ export type ClaimList = z.infer<typeof ClaimList>
 /** `GET /api/v1/countries/{cc}`. */
 export const Country = CountrySummary.extend({
   about: z.string().nullable(),
+  /** The photograph behind the country page's heading. */
+  image: Image.nullable(),
+  /** The latest day any of its published claims was reviewed, YYYY-MM-DD. */
+  lastReviewedAt: z.string().nullable(),
   defaultLanguage: z.string().nullable(),
   /** What the rules for the country page's sections need (section 10.3). */
   counts: z.object({
@@ -601,7 +726,6 @@ export const Claim = ClaimSummary.extend({
   sourceLocator: z.string().nullable(),
   ratedOn: z.string().nullable(),
   lastReviewedAt: z.string().nullable(),
-  image: Image.nullable(),
   /**
    * How the claim was checked (section 7.5). A published claim is always
    * verified. Who verified it is internal and never here (section 13).
@@ -614,6 +738,10 @@ export const Claim = ClaimSummary.extend({
   }),
   /** How many published updates the claim has. */
   updateCount: z.number().int().nonnegative(),
+  /** How many of them moved the rating: changes, leaving out first ratings and corrections. */
+  changeCount: z.number().int().nonnegative(),
+  /** YYYY-MM-DD: when the claim first went live in this language, if known. */
+  firstPublishedAt: z.string().nullable(),
   /** The latest updates, newest first, up to `TIMELINE_LENGTH`. */
   timeline: z.array(ClaimUpdate),
   /** Every piece of evidence on the published updates, newest first. */
@@ -707,6 +835,8 @@ export type PageList = z.infer<typeof PageList>
 /** `GET /api/v1/pages?path=`: an editor page, the pages above it and those under it. */
 export const Page = PageSummary.extend({
   body: z.string().nullable(),
+  /** The photograph behind the page's heading. */
+  image: Image.nullable(),
   parents: z.array(PageSummary),
   children: z.array(PageSummary),
 })
@@ -792,10 +922,17 @@ export const Area = AreaSummary.extend({
   /** The areas above it, the country first. */
   ancestors: z.array(AreaSummary),
   seats: z.array(Seat),
+  /**
+   * Every seat that answers for it today, with its holders, from the president down to the
+   * seats inside it, as search lists them (section 7.11).
+   */
+  representatives: z.array(Representative),
   /** Whether it has a page of its own, from its page setting and its seats (section 7.2). */
   hasPage: z.boolean(),
   /** How many areas sit directly in it. */
   children: z.number().int().nonnegative(),
+  /** The photograph behind the area page's heading. */
+  image: Image.nullable(),
 })
 export type Area = z.infer<typeof Area>
 

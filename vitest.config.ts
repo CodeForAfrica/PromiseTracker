@@ -33,7 +33,9 @@ const integration = {
   setupFiles: ['tests/int/setup.ts'],
   // French and Arabic too, so the tests cover a second language and a right-to-left one.
   // plugin-tika too, against the Tika container from `pnpm services` or CI.
-  env: { PT_LOCALES: 'en,fr,ar', PT_PLUGINS: 'core,site,tika' },
+  // Native verification, since these plugins have no other adapter and a developer's
+  // .env.local may choose Meedan Check.
+  env: { PT_LOCALES: 'en,fr,ar', PT_PLUGINS: 'core,site,tika', PT_VERIFICATION: 'native' },
   fileParallelism: false,
   testTimeout: 60_000,
   hookTimeout: 120_000,

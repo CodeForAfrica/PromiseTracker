@@ -837,6 +837,11 @@ export interface Country {
   defaultLanguage?: ('en' | 'fr' | 'pt' | 'ar' | 'sw') | null;
   about?: string | null;
   /**
+   * The photograph behind the country page's heading.
+   */
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
+  /**
    * The area for the whole country. Set when that area is added.
    */
   rootArea?: (string | null) | Area;
@@ -897,6 +902,11 @@ export interface Area {
    * Automatic gives the area a page when two or more seats answer for it.
    */
   page: 'automatic' | 'always' | 'never';
+  /**
+   * The photograph behind the area page's heading.
+   */
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
   country: string | Country;
   externalCode?: string | null;
   formerSlugs?: string[] | null;
@@ -1653,6 +1663,11 @@ export interface Page {
    */
   summary?: string | null;
   body?: LexicalRichText<LexicalNodes_9C0B01D6> | null;
+  /**
+   * The photograph behind the page's heading. Optional.
+   */
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
   /**
    * Makes the page a marked link instead: its address leads to this site, and menus mark it as leaving PromiseTracker.
    */
@@ -2539,6 +2554,8 @@ export interface CountriesSelect<T extends boolean = true> {
   languages?: T;
   defaultLanguage?: T;
   about?: T;
+  image?: T;
+  imageCredit?: T;
   rootArea?: T;
   areas?: T;
   offices?: T;
@@ -2563,6 +2580,8 @@ export interface AreasSelect<T extends boolean = true> {
   type?: T;
   parent?: T;
   page?: T;
+  image?: T;
+  imageCredit?: T;
   country?: T;
   externalCode?: T;
   formerSlugs?: T;
@@ -2978,6 +2997,8 @@ export interface PagesSelect<T extends boolean = true> {
   title?: T;
   summary?: T;
   body?: T;
+  image?: T;
+  imageCredit?: T;
   link?: T;
   parent?: T;
   slug?: T;
