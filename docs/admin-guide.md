@@ -307,7 +307,8 @@ Reviewers, editors and super-admins verify claims. A reviewer can set the verdic
 on a claim.
 
 1. Open the **Awaiting verification** view: Claims, then the saved views menu above the list. The
-   dashboard's **Awaiting verification** card counts the claims in it and links there too.
+   dashboard's **Awaiting verification** card counts the claims in it and links there too. The
+   card is hidden when no claim is waiting.
 2. Open a claim. The **Verification** section shows the statement in its source document, with the
    words highlighted. If the statement is not in the document word for word, it says so.
 3. Set the **Verdict**:
@@ -428,7 +429,7 @@ starting rating if none is.
 **Confirm rating.** When you check a claim and find nothing new, use **Confirm rating** in the
 claim's sidebar. It records a rating review and moves **Last reviewed** to today, without a public
 update. The dashboard's **Longest since review** card lists the claims not reviewed for the longest
-time, those never reviewed first.
+time, those never reviewed first. It is hidden when there are no claims.
 
 Every update that changes a rating, and every confirmation, is kept under Claims > Rating reviews,
 with who did it and when. Reviews are internal. Nobody edits them.
