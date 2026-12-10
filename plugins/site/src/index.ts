@@ -8,40 +8,90 @@ const link = (name: string, label: string): Field => ({
   name,
   type: 'array',
   label,
+  labels: { singular: 'Link', plural: 'Links' },
   fields: [
-    { name: 'label', type: 'text', required: true, localized: true },
     {
-      name: 'url',
-      type: 'text',
-      required: true,
-      admin: { description: 'A path on this site, such as /methodology, or a full address.' },
+      type: 'row',
+      fields: [
+        {
+          name: 'label',
+          type: 'text',
+          required: true,
+          localized: true,
+          admin: { width: '40%' },
+        },
+        {
+          name: 'url',
+          label: 'Address',
+          type: 'text',
+          required: true,
+          admin: {
+            description: 'A path on this site, such as /methodology, or a full address.',
+            width: '60%',
+          },
+        },
+      ],
     },
   ],
 })
 
-/** What each section is called in the admin. */
+/** What each section is called in the admin, under the box for its page. */
 const SECTION_LABELS: Record<(typeof SECTION_IDS)[number], string> = {
-  'home.featured-claim': 'Home: a real claim',
-  'home.in-focus': 'Home: In focus',
-  'home.how-ratings-work': 'Home: how a rating is decided',
-  'home.tracked': 'Home: what we have tracked',
-  'home.choose-country': 'Home: choose a country',
-  'home.partners': 'Home: who we work with',
-  'home.sister-tools': 'Home: other tools from PesaCheck',
-  'country.in-focus': 'Country: In focus',
-  'country.snapshot': 'Country: snapshot',
-  'country.who-is-delivering': 'Country: who is delivering',
-  'country.officials': 'Country: officials',
-  'country.past-administrations': 'Country: past administrations',
-  'actor.latest-changes': 'Actor: latest changes',
-  'actor.latest-analysis': 'Actor: latest analysis',
-  'actor.closing-summary': 'Actor: closing summary',
-  'claim.latest-analysis': 'Claim: latest analysis',
+  'home.featured-claim': 'A real claim',
+  'home.in-focus': 'In focus',
+  'home.how-ratings-work': 'How a rating is decided',
+  'home.tracked': 'What we have tracked',
+  'home.choose-country': 'Choose a country',
+  'home.partners': 'Who we work with',
+  'home.sister-tools': 'Other tools from PesaCheck',
+  'country.in-focus': 'In focus',
+  'country.snapshot': 'Snapshot',
+  'country.who-is-delivering': 'Who is delivering',
+  'country.officials': 'Officials',
+  'country.past-administrations': 'Past administrations',
+  'actor.latest-changes': 'Latest changes',
+  'actor.latest-analysis': 'Latest analysis',
+  'actor.closing-summary': 'Closing summary',
+  'claim.latest-analysis': 'Latest analysis',
 }
+
+/** The page each box of sections is for, by the start of a section's id. */
+const SECTION_PAGES = [
+  { prefix: 'home.', label: 'Homepage' },
+  { prefix: 'country.', label: 'Country page' },
+  { prefix: 'actor.', label: 'Actor page' },
+  { prefix: 'claim.', label: 'Claim page' },
+] as const
 
 /** The field a section's setting is stored in: `home.in-focus` becomes `homeInFocus`. */
 export const sectionField = (id: string): string =>
   id.replace(/[.-]([a-z])/g, (_match, letter: string) => letter.toUpperCase())
+
+const sectionSelect = (id: (typeof SECTION_IDS)[number]): Field => ({
+  name: sectionField(id),
+  label: SECTION_LABELS[id],
+  type: 'select',
+  defaultValue: 'auto',
+  options: [
+    { label: 'When it has something to show', value: 'auto' },
+    { label: 'Always', value: 'on' },
+    { label: 'Never', value: 'off' },
+  ],
+  admin: { width: '33.33%' },
+})
+
+/**
+ * One box per page, three sections to a row. The boxes and rows have no name,
+ * so each section is stored where it always was, under `sections`.
+ */
+const sectionBoxes: Field[] = SECTION_PAGES.map(({ prefix, label }) => {
+  const ids = SECTION_IDS.filter((id) => id.startsWith(prefix))
+  const rows: Field[] = []
+  for (let at = 0; at < ids.length; at += 3) {
+    rows.push({ type: 'row', fields: ids.slice(at, at + 3).map(sectionSelect) })
+  }
+  return { type: 'group', label, fields: rows }
+})
 
 const idOf = (value: unknown): string | null => {
   if (typeof value === 'string' && value) return value
@@ -100,13 +150,13 @@ export const Site: GlobalConfig = {
     ],
   },
   fields: [
-    { name: 'name', type: 'text', required: true, defaultValue: 'PromiseTracker' },
     {
       type: 'tabs',
       tabs: [
         {
-          label: 'Explainer',
+          label: 'Site',
           fields: [
+            { name: 'name', type: 'text', required: true, defaultValue: 'PromiseTracker' },
             {
               name: 'description',
               type: 'text',
@@ -124,21 +174,27 @@ export const Site: GlobalConfig = {
         {
           label: 'Navigation and footer',
           fields: [
-            link('navigation', 'Navigation links'),
+            {
+              type: 'group',
+              label: 'Header',
+              fields: [link('navigation', 'Links')],
+            },
             {
               name: 'footer',
               type: 'group',
               fields: [
                 { name: 'about', type: 'textarea', localized: true },
-                link('links', 'Footer links'),
+                link('links', 'Links'),
               ],
             },
           ],
         },
         {
           label: 'Homepage picks',
-          description:
-            'What the homepage features. A pick that is not published in a language is left out there.',
+          admin: {
+            description:
+              'What the homepage features. A pick that is not published in a language is left out there.',
+          },
           fields: [
             {
               name: 'picks',
@@ -153,21 +209,30 @@ export const Site: GlobalConfig = {
                   admin: { description: 'Shown with its rating and sources.' },
                 },
                 {
-                  name: 'inFocus',
-                  label: 'In focus',
-                  type: 'relationship',
-                  relationTo: 'themes',
-                  admin: {
-                    description:
-                      'A theme. It shows when it spans two or more countries, or the site has one country.',
-                  },
-                },
-                {
-                  name: 'featuredArea',
-                  label: 'Featured place',
-                  type: 'relationship',
-                  relationTo: 'areas',
-                  admin: { description: 'Shown in In focus with who answers for it.' },
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'inFocus',
+                      label: 'In focus',
+                      type: 'relationship',
+                      relationTo: 'themes',
+                      admin: {
+                        description:
+                          'A theme. It shows when it spans two or more countries, or the site has one country.',
+                        width: '50%',
+                      },
+                    },
+                    {
+                      name: 'featuredArea',
+                      label: 'Featured place',
+                      type: 'relationship',
+                      relationTo: 'areas',
+                      admin: {
+                        description: 'Shown in In focus with who answers for it.',
+                        width: '50%',
+                      },
+                    },
+                  ],
                 },
               ],
             },
@@ -175,11 +240,12 @@ export const Site: GlobalConfig = {
         },
         {
           label: 'Country picks',
-          description: 'The actors and claims each country page shows under In focus.',
+          admin: { description: 'The actors and claims each country page shows under In focus.' },
           fields: [
             {
               name: 'countryPicks',
               label: 'Countries',
+              labels: { singular: 'Country', plural: 'Countries' },
               type: 'array',
               fields: [
                 {
@@ -192,67 +258,68 @@ export const Site: GlobalConfig = {
                   validate: (value: unknown) => (value ? true : 'Choose the country.'),
                 },
                 {
-                  name: 'actors',
-                  type: 'relationship',
-                  relationTo: 'actors',
-                  hasMany: true,
-                },
-                {
-                  name: 'claims',
-                  type: 'relationship',
-                  relationTo: 'claims',
-                  hasMany: true,
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'actors',
+                      type: 'relationship',
+                      relationTo: 'actors',
+                      hasMany: true,
+                      admin: { width: '50%' },
+                    },
+                    {
+                      name: 'claims',
+                      type: 'relationship',
+                      relationTo: 'claims',
+                      hasMany: true,
+                      admin: { width: '50%' },
+                    },
+                  ],
                 },
               ],
             },
           ],
         },
         {
-          label: 'Sections',
-          description:
-            'Each section shows only when it has something to show (section 10.3). Force one on or off here. A section forced on still never shows empty.',
+          label: 'Display',
           fields: [
+            {
+              type: 'row',
+              // A row, so the narrow width applies.
+              fields: [
+                {
+                  name: 'figuresThreshold',
+                  label: 'Show percentages from',
+                  type: 'number',
+                  required: true,
+                  defaultValue: 20,
+                  min: 1,
+                  admin: {
+                    description:
+                      'Below this many claims, figures show as counts, such as "1 of 3 completed", rather than percentages (section 10.4).',
+                    width: '50%',
+                  },
+                },
+              ],
+            },
             {
               name: 'sections',
               type: 'group',
-              label: false,
-              fields: SECTION_IDS.map(
-                (id): Field => ({
-                  name: sectionField(id),
-                  label: SECTION_LABELS[id],
-                  type: 'select',
-                  defaultValue: 'auto',
-                  options: [
-                    { label: 'When it has something to show', value: 'auto' },
-                    { label: 'Always', value: 'on' },
-                    { label: 'Never', value: 'off' },
-                  ],
-                }),
-              ),
-            },
-          ],
-        },
-        {
-          label: 'Figures',
-          fields: [
-            {
-              name: 'figuresThreshold',
-              label: 'Show percentages from',
-              type: 'number',
-              required: true,
-              defaultValue: 20,
-              min: 1,
+              label: 'Sections',
               admin: {
                 description:
-                  'Below this many claims, figures show as counts, such as "1 of 3 completed", rather than percentages (section 10.4).',
+                  'Each section shows only when it has something to show (section 10.3). Force one on or off here. A section forced on still never shows empty.',
               },
+              fields: sectionBoxes,
             },
           ],
         },
         {
           label: 'Interface text',
-          description:
-            'The words on buttons, menus and notices. Leave a box empty to use the default shown.',
+          admin: {
+            description:
+              'The words on buttons, menus and notices. Leave a box empty to use the default shown.',
+          },
           fields: [
             {
               name: 'strings',

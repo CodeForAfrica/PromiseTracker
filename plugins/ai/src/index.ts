@@ -13,6 +13,7 @@ import { llmProviders, selectedModel } from './providers'
  */
 export const aiPlugin = definePromiseTrackerPlugin({
   slug: 'ai',
+  label: 'AI',
   version: '0.1.0',
   order: 30,
   dependsOn: ['core'],

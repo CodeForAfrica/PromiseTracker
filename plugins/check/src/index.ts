@@ -58,6 +58,7 @@ const claimFields: Field[] = [
  */
 export const checkPlugin = definePromiseTrackerPlugin({
   slug: 'check',
+  label: 'Check',
   version: '0.1.0',
   order: 30,
   dependsOn: ['core'],

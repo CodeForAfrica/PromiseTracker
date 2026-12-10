@@ -353,8 +353,9 @@ fact-checkers work in the Check workspace, not here:
 
 #### Setting up Check
 
-A super-admin fills these in once, under Administration > Settings > Check. They can be filled
-in before the plugin is switched on: until then the section says it is not in use.
+A super-admin fills these in once, under Administration > Settings > Check. Each plugin has its
+own tab there. They can be filled in before the plugin is switched on: until then the tab says it
+is not in use.
 
 | Field                 | What to put                                                                              |
 | --------------------- | ---------------------------------------------------------------------------------------- |
@@ -474,7 +475,7 @@ promises kept over five years." Every claim is listed with its final rating.
 - **The topic page** shows the topic's figures in each country, and its claims.
 
 **Counts or percentages.** Below 20 claims, figures show as counts, such as "1 of 3", not
-percentages. Change the number in Public site > Site settings > Figures.
+percentages. Change the number in Public site > Site settings > Display.
 
 ## 8. Importing from a spreadsheet
 
@@ -693,14 +694,14 @@ account has run out of credit.
 
 Public site > Site settings. Editors and super-admins can change these.
 
-| Tab                   | Holds                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------- |
-| Explainer             | The one-line description, and the longer explanation shown collapsed on every page  |
-| Navigation and footer | Links in the header and the footer, and the footer's "about" text                   |
-| Interface text        | The words on buttons, menus and notices. Leave a box empty to use the default shown |
-| Homepage picks        | A real claim, the In focus theme, and the featured place                            |
-| Country picks         | The actors and claims each country page shows under In focus                        |
-| Sections              | Force any section on or off                                                         |
+| Tab                   | Holds                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| Site                  | The site's name, the one-line description, and the longer explanation shown collapsed |
+| Navigation and footer | Links in the header and the footer, and the footer's "about" text                      |
+| Homepage picks        | A real claim, the In focus theme, and the featured place                               |
+| Country picks         | The actors and claims each country page shows under In focus                           |
+| Display               | When figures switch to percentages, and which sections to force on or off             |
+| Interface text        | The words on buttons, menus and notices. Leave a box empty to use the default shown    |
 
 These are per language: switch language at the top right to edit another. Interface text in a
 language with no translation shows in English.
@@ -725,9 +726,9 @@ in that country.
 
 **Sections.** Each section of the homepage, country, actor and claim pages shows only when it has
 something to show: "Who is delivering" needs two or more office holders, Latest analysis needs an
-article, and so on. Under **Sections**, set one to **Always** to show it even when its rule would
-leave it out, or **Never** to hide it. A section with nothing in it never shows, even set to
-**Always**.
+article, and so on. Under **Display**, the sections are grouped by page. Set one to **Always** to
+show it even when its rule would leave it out, or **Never** to hide it. A section with nothing in
+it never shows, even set to **Always**.
 
 ### Themes
 

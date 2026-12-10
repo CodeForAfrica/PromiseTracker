@@ -333,11 +333,21 @@ describe('a plugin switched on and off', () => {
 
   it("keeps a disabled plugin's settings editable, marked as not in use", () => {
     const settings = (config: Config) => config.globals?.find((g) => g.slug === 'settings')
-    const onGroup = fieldNamed(settings(on)?.fields ?? [], 'full')
-    const offGroup = fieldNamed(settings(off)?.fields ?? [], 'full')
+    // Each plugin's settings sit in a tab of their own, which stores nothing.
+    const tabOf = (config: Config) => {
+      const tabs = settings(config)?.fields.find((f) => f.type === 'tabs')
+      const tab = tabs?.type === 'tabs' ? tabs.tabs[0] : undefined
+      if (!tab) throw new Error('no settings tab')
+      return tab
+    }
+    expect(tabOf(on)).not.toHaveProperty('name')
+    expect(tabOf(on).label).toBe(fullManifest.slug)
+    const onGroup = fieldNamed(tabOf(on).fields, 'full')
+    const offGroup = fieldNamed(tabOf(off).fields, 'full')
     expect(onGroup).not.toHaveProperty('admin.condition')
     expect(offGroup).not.toHaveProperty('admin.condition')
-    const description = (offGroup as { admin?: { description?: unknown } }).admin?.description
+    expect(tabOf(on)).not.toHaveProperty('admin.description')
+    const description: unknown = tabOf(off).admin?.description
     expect(typeof description === 'function' ? description({}) : description).toContain(
       'Not in use',
     )

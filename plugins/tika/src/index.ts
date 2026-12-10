@@ -6,6 +6,7 @@ import { tikaExtractor } from './extractor'
 /** plugin-tika: reads PDF, Word, Excel and other office formats through Apache Tika (section 6.2). */
 export const tikaPlugin = definePromiseTrackerPlugin({
   slug: 'tika',
+  label: 'Tika',
   version: '0.1.0',
   order: 20,
   dependsOn: ['core'],

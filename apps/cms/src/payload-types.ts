@@ -3518,6 +3518,13 @@ export interface Site {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Below this many claims, figures show as counts, such as "1 of 3 completed", rather than percentages (section 10.4).
+   */
+  figuresThreshold: number;
+  /**
+   * Each section shows only when it has something to show (section 10.3). Force one on or off here. A section forced on still never shows empty.
+   */
   sections?: {
     homeFeaturedClaim?: ('auto' | 'on' | 'off') | null;
     homeInFocus?: ('auto' | 'on' | 'off') | null;
@@ -3536,10 +3543,6 @@ export interface Site {
     actorClosingSummary?: ('auto' | 'on' | 'off') | null;
     claimLatestAnalysis?: ('auto' | 'on' | 'off') | null;
   };
-  /**
-   * Below this many claims, figures show as counts, such as "1 of 3 completed", rather than percentages (section 10.4).
-   */
-  figuresThreshold: number;
   strings?:
     | {
         [k: string]: unknown;
@@ -3677,6 +3680,7 @@ export interface SiteSelect<T extends boolean = true> {
         claims?: T;
         id?: T;
       };
+  figuresThreshold?: T;
   sections?:
     | T
     | {
@@ -3697,7 +3701,6 @@ export interface SiteSelect<T extends boolean = true> {
         actorClosingSummary?: T;
         claimLatestAnalysis?: T;
       };
-  figuresThreshold?: T;
   strings?: T;
   createdBy?: T;
   updatedBy?: T;
