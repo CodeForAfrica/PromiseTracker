@@ -9,6 +9,7 @@ const link = (name: string, label: string): Field => ({
   type: 'array',
   label,
   labels: { singular: 'Link', plural: 'Links' },
+  admin: { components: { RowLabel: '@promisetracker/plugin-site/client#LinkRowLabel' } },
   fields: [
     {
       type: 'row',

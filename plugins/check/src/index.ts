@@ -23,32 +23,43 @@ const liveField = (field: Field & { name: string }): Field =>
 
 /** The read-only `check` group on claims (section 5.2). */
 const claimFields: Field[] = [
-  liveField({ name: 'itemId', label: 'Check item', type: 'text', index: true }),
-  liveField({ name: 'itemUrl', label: 'Open in Check', type: 'text' }),
-  liveField({
-    name: 'reportState',
-    label: 'Report',
-    type: 'select',
-    options: [
-      { label: 'Published', value: 'published' },
-      { label: 'Paused', value: 'paused' },
+  // Rows only arrange the group. Each field is stored where it always was.
+  {
+    type: 'row',
+    fields: [
+      liveField({ name: 'itemId', label: 'Check item', type: 'text', index: true }),
+      liveField({ name: 'itemUrl', label: 'Open in Check', type: 'text' }),
     ],
-  }),
-  liveField({
-    name: 'syncedAt',
-    label: 'Last synced',
-    type: 'date',
-    admin: { date: { pickerAppearance: 'dayAndTime' } },
-  }),
-  liveField({
-    name: 'syncResult',
-    label: 'Last sync',
-    type: 'select',
-    options: [
-      { label: 'Verdict applied', value: 'applied' },
-      { label: 'No change', value: 'unchanged' },
+  },
+  {
+    type: 'row',
+    fields: [
+      liveField({
+        name: 'reportState',
+        label: 'Report',
+        type: 'select',
+        options: [
+          { label: 'Published', value: 'published' },
+          { label: 'Paused', value: 'paused' },
+        ],
+      }),
+      liveField({
+        name: 'syncedAt',
+        label: 'Last synced',
+        type: 'date',
+        admin: { date: { pickerAppearance: 'dayAndTime' } },
+      }),
+      liveField({
+        name: 'syncResult',
+        label: 'Last sync',
+        type: 'select',
+        options: [
+          { label: 'Verdict applied', value: 'applied' },
+          { label: 'No change', value: 'unchanged' },
+        ],
+      }),
     ],
-  }),
+  },
 ]
 
 /**

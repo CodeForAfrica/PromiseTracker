@@ -209,9 +209,14 @@ export const SearchLog: CollectionConfig = {
   authorship: false,
   fields: [
     { name: 'query', type: 'text', required: true, admin: { readOnly: true } },
-    { name: 'locale', type: 'text', required: true, index: true, admin: { readOnly: true } },
-    { name: 'country', type: 'text', index: true, admin: { readOnly: true } },
-    { name: 'results', type: 'number', required: true, index: true, admin: { readOnly: true } },
+    {
+      type: 'row',
+      fields: [
+        { name: 'locale', type: 'text', required: true, index: true, admin: { readOnly: true } },
+        { name: 'country', type: 'text', index: true, admin: { readOnly: true } },
+        { name: 'results', type: 'number', required: true, index: true, admin: { readOnly: true } },
+      ],
+    },
   ],
 }
 

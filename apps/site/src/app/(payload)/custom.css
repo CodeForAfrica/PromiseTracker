@@ -5,3 +5,16 @@
 .modular-dashboard:not(.editing) .widget:has(.widget-content:empty) {
   display: none;
 }
+
+/*
+ * The PromiseTracker wordmark is dark text on a white box. Blending drops the box on either theme,
+ * and the dark theme inverts the text, keeping its red and blue.
+ */
+.pt-admin-logo {
+  mix-blend-mode: multiply;
+}
+
+html[data-theme="dark"] .pt-admin-logo {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+}

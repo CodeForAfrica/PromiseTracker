@@ -54,6 +54,7 @@ export const Boundaries: CollectionConfig = {
   admin: {
     group: ADMIN_GROUPS.places,
     useAsTitle: 'filename',
+    defaultColumns: ['filename', 'source', 'licence', 'updatedAt'],
     description:
       'GeoJSON outlines of areas, for maps. Upload a .geojson file, then choose it on the area.',
   },
@@ -72,16 +73,23 @@ export const Boundaries: CollectionConfig = {
   hooks: { beforeValidate: [checkGeoJson] },
   fields: [
     {
-      name: 'source',
-      type: 'text',
-      required: true,
-      admin: { description: 'Where the outline comes from, such as the IEBC or OpenStreetMap.' },
-    },
-    {
-      name: 'licence',
-      type: 'text',
-      required: true,
-      admin: { description: 'Its licence, such as ODbL 1.0 or CC BY 4.0.' },
+      type: 'row',
+      fields: [
+        {
+          name: 'source',
+          type: 'text',
+          required: true,
+          admin: {
+            description: 'Where the outline comes from, such as the IEBC or OpenStreetMap.',
+          },
+        },
+        {
+          name: 'licence',
+          type: 'text',
+          required: true,
+          admin: { description: 'Its licence, such as ODbL 1.0 or CC BY 4.0.' },
+        },
+      ],
     },
   ],
 }

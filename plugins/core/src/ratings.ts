@@ -286,6 +286,7 @@ export const RatingScales: CollectionConfig = {
   admin: {
     group: ADMIN_GROUPS.claims,
     useAsTitle: 'name',
+    defaultColumns: ['name', 'bestValue', 'worstValue', 'updatedAt'],
     description:
       'The ratings claims are given, grouped in tiers. Changing a rating changes it on every claim that carries it.',
   },
@@ -511,17 +512,22 @@ export const ClaimTypes: CollectionConfig = {
     afterDelete: [cacheHooks.afterDelete],
   },
   fields: [
-    { name: 'name', type: 'text', localized: true, required: true },
     {
-      name: 'slug',
-      type: 'text',
-      required: true,
-      unique: true,
-      index: true,
-      validate: (value: unknown) =>
-        typeof value === 'string' && SLUG.test(value)
-          ? true
-          : 'Use lower-case letters, digits and hyphens.',
+      type: 'row',
+      fields: [
+        { name: 'name', type: 'text', localized: true, required: true },
+        {
+          name: 'slug',
+          type: 'text',
+          required: true,
+          unique: true,
+          index: true,
+          validate: (value: unknown) =>
+            typeof value === 'string' && SLUG.test(value)
+              ? true
+              : 'Use lower-case letters, digits and hyphens.',
+        },
+      ],
     },
     { name: 'ratingScale', type: 'relationship', relationTo: 'rating-scales', required: true },
     {

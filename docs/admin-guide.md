@@ -278,7 +278,9 @@ sidebar, is made from the name, and the topic's page is `/{lang}/topics/{slug}`,
 
 ### A claim by hand
 
-Claims > Claims > Create New.
+Claims > Claims > Create New. The form has three tabs: **Claim** holds what was promised and who
+promised it, **Source and dates** holds where and when it was said, its deadline and its source,
+and **Verification** holds the verdict.
 
 | Field                            | What to enter                                                            |
 | -------------------------------- | ------------------------------------------------------------------------ |
@@ -317,8 +319,8 @@ on a claim.
 1. Open the **Awaiting verification** view: Claims, then the saved views menu above the list. The
    dashboard's **Awaiting verification** card counts the claims in it and links there too. The
    card is hidden when no claim is waiting.
-2. Open a claim. The **Verification** section shows the statement in its source document, with the
-   words highlighted. If the statement is not in the document word for word, it says so.
+2. Open a claim, then its **Verification** tab. It shows the statement in its source document,
+   with the words highlighted. If the statement is not in the document word for word, it says so.
 3. Set the **Verdict**:
    - **verified**: the actor said it, as the statement records.
    - **false** or **misleading**: they did not, or not as recorded.
@@ -694,14 +696,14 @@ account has run out of credit.
 
 Public site > Site settings. Editors and super-admins can change these.
 
-| Tab                   | Holds                                                                                  |
-| --------------------- | -------------------------------------------------------------------------------------- |
+| Tab                   | Holds                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------- |
 | Site                  | The site's name, the one-line description, and the longer explanation shown collapsed |
-| Navigation and footer | Links in the header and the footer, and the footer's "about" text                      |
-| Homepage picks        | A real claim, the In focus theme, and the featured place                               |
-| Country picks         | The actors and claims each country page shows under In focus                           |
+| Navigation and footer | Links in the header and the footer, and the footer's "about" text                     |
+| Homepage picks        | A real claim, the In focus theme, and the featured place                              |
+| Country picks         | The actors and claims each country page shows under In focus                          |
 | Display               | When figures switch to percentages, and which sections to force on or off             |
-| Interface text        | The words on buttons, menus and notices. Leave a box empty to use the default shown    |
+| Interface text        | The words on buttons, menus and notices. Leave a box empty to use the default shown   |
 
 These are per language: switch language at the top right to edit another. Interface text in a
 language with no translation shows in English.
@@ -774,7 +776,7 @@ definition and whether it needs a deadline. It comes from Rating scales, so it i
 In the body, **Link** can point at a web address or at another record: a claim, actor, article,
 theme, page or country. A link to a record follows it when its slug changes. When the record is
 not public in the reader's language, the reader sees the link's words without the link. Images
-added with **Upload** show at their saved size, with their **Alt** text.
+added with **Upload** show at their saved size, with their **Alt text**.
 
 A renamed article or theme keeps its old address: readers who follow it are sent to the new one.
 

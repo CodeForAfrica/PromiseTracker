@@ -187,20 +187,28 @@ export const Countries: CollectionConfig = withPublishing(
         admin: { position: 'sidebar', readOnly: true, condition: (data) => Boolean(data?.id) },
       },
       {
-        name: 'languages',
-        type: 'select',
-        hasMany: true,
-        options: LANGUAGE_OPTIONS,
-      },
-      {
-        name: 'defaultLanguage',
-        type: 'select',
-        options: LANGUAGE_OPTIONS,
-        validate: (value: unknown, { siblingData }: { siblingData: { languages?: unknown } }) => {
-          if (isEmpty(value)) return true
-          const languages = Array.isArray(siblingData.languages) ? siblingData.languages : []
-          return languages.includes(value) ? true : 'Choose one of the languages above.'
-        },
+        type: 'row',
+        fields: [
+          {
+            name: 'languages',
+            type: 'select',
+            hasMany: true,
+            options: LANGUAGE_OPTIONS,
+          },
+          {
+            name: 'defaultLanguage',
+            type: 'select',
+            options: LANGUAGE_OPTIONS,
+            validate: (
+              value: unknown,
+              { siblingData }: { siblingData: { languages?: unknown } },
+            ) => {
+              if (isEmpty(value)) return true
+              const languages = Array.isArray(siblingData.languages) ? siblingData.languages : []
+              return languages.includes(value) ? true : 'Choose one of the country’s languages.'
+            },
+          },
+        ],
       },
       { name: 'about', type: 'textarea', localized: true },
       {

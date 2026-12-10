@@ -79,6 +79,8 @@ const serverURL = publicUrl()
 export default buildConfig({
   admin: {
     user: 'users',
+    meta: { titleSuffix: '– PromiseTracker' },
+    components: { graphics: { Logo: '@promisetracker/plugin-core/client#AdminLogo' } },
     dashboard: {
       // Payload's own layout, with the verification queue first (section 5.1).
       defaultLayout: [

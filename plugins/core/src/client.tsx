@@ -372,3 +372,21 @@ export function RatingPicker({ path, field, readOnly }: TextFieldClientProps) {
     </div>
   )
 }
+
+/**
+ * PromiseTracker's wordmark on the sign-in page, in place of Payload's. The
+ * public site serves the image. Its text is dark, so the admin's dark theme
+ * inverts it (custom.css).
+ */
+export function AdminLogo() {
+  return (
+    // biome-ignore lint/performance/noImgElement: plugin-core does not depend on Next.js, and this small image shows only on the sign-in page
+    <img
+      className="pt-admin-logo"
+      src="/images/promisetracker-logo.png"
+      alt="PromiseTracker"
+      width={285}
+      height={38}
+    />
+  )
+}

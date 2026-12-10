@@ -131,18 +131,23 @@ export const Themes: CollectionConfig = withPublishing(
       { name: 'introduction', type: 'textarea', localized: true },
       { name: 'image', type: 'upload', relationTo: 'media' },
       {
-        name: 'claims',
-        type: 'relationship',
-        relationTo: 'claims',
-        hasMany: true,
-        admin: { description: 'In the order they show. Only published claims appear.' },
-      },
-      {
-        name: 'countries',
-        type: 'relationship',
-        relationTo: 'countries',
-        hasMany: true,
-        admin: { description: 'The countries it covers. Its figures are shown for each.' },
+        type: 'row',
+        fields: [
+          {
+            name: 'claims',
+            type: 'relationship',
+            relationTo: 'claims',
+            hasMany: true,
+            admin: { description: 'In the order they show. Only published claims appear.' },
+          },
+          {
+            name: 'countries',
+            type: 'relationship',
+            relationTo: 'countries',
+            hasMany: true,
+            admin: { description: 'The countries it covers. Its figures are shown for each.' },
+          },
+        ],
       },
       slugSidebar('Made from the title. Used in addresses, such as /en/themes/water.'),
       formerSlugsField,
@@ -501,9 +506,8 @@ export const Partners: CollectionConfig = withTrash({
   },
   hooks: { afterChange: [siteRefresh.afterChange], afterDelete: [siteRefresh.afterDelete] },
   fields: [
-    { name: 'name', type: 'text', required: true },
+    { type: 'row', fields: [{ name: 'name', type: 'text', required: true }, linkField] },
     { name: 'logo', type: 'upload', relationTo: 'media' },
-    linkField,
     {
       name: 'countries',
       type: 'relationship',
@@ -528,8 +532,7 @@ export const SisterTools: CollectionConfig = withTrash({
   },
   hooks: { afterChange: [siteRefresh.afterChange], afterDelete: [siteRefresh.afterDelete] },
   fields: [
-    { name: 'name', type: 'text', required: true },
+    { type: 'row', fields: [{ name: 'name', type: 'text', required: true }, linkField] },
     { name: 'description', type: 'text', localized: true },
-    linkField,
   ],
 })

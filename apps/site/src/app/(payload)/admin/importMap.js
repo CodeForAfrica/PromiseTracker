@@ -45,7 +45,9 @@ import { QueryPresetsAccessCell as QueryPresetsAccessCell_3817bf644402e67bfe6577
 import { LLMInstructionsDescription as LLMInstructionsDescription_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { LLMInstructionsCell as LLMInstructionsCell_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
+import { LinkRowLabel as LinkRowLabel_4472e0caa77ca8926c56153d86d9ac0b } from '@promisetracker/plugin-site/client'
 import { InterfaceText as InterfaceText_4472e0caa77ca8926c56153d86d9ac0b } from '@promisetracker/plugin-site/client'
+import { AdminLogo as AdminLogo_4b2483109986546830d3cc5a8828e016 } from '@promisetracker/plugin-core/client'
 import { TagIcon as TagIcon_3817bf644402e67bfe6577f60ef982de } from '@payloadcms/ui'
 import { HierarchySidebarTabServer as HierarchySidebarTabServer_ab83ff7e88da8d3530831f296ec4756a } from '@payloadcms/ui/rsc'
 import { LeastRecentlyReviewed as LeastRecentlyReviewed_8c5b2177b2b16cd169c58df0d5f2d182 } from '@promisetracker/plugin-core/widgets'
@@ -110,7 +112,9 @@ export const importMap = {
   "@payloadcms/ui#LLMInstructionsDescription": LLMInstructionsDescription_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/ui/rsc#LLMInstructionsCell": LLMInstructionsCell_ab83ff7e88da8d3530831f296ec4756a,
+  "@promisetracker/plugin-site/client#LinkRowLabel": LinkRowLabel_4472e0caa77ca8926c56153d86d9ac0b,
   "@promisetracker/plugin-site/client#InterfaceText": InterfaceText_4472e0caa77ca8926c56153d86d9ac0b,
+  "@promisetracker/plugin-core/client#AdminLogo": AdminLogo_4b2483109986546830d3cc5a8828e016,
   "@payloadcms/ui#TagIcon": TagIcon_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/ui/rsc#HierarchySidebarTabServer": HierarchySidebarTabServer_ab83ff7e88da8d3530831f296ec4756a,
   "@promisetracker/plugin-core/widgets#LeastRecentlyReviewed": LeastRecentlyReviewed_8c5b2177b2b16cd169c58df0d5f2d182,

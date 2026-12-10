@@ -3,6 +3,7 @@ import type {
   CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
   CollectionConfig,
+  Field,
   Payload,
   PayloadRequest,
 } from 'payload'
@@ -201,6 +202,10 @@ const counted = (group: unknown) =>
   typeof group === 'object' &&
   typeof Reflect.get(group as object, 'failed') === 'number'
 
+/** The four counts of a preview or a run, side by side. */
+const countFields = (): Field[] =>
+  ['create', 'update', 'skip', 'failed'].map((name) => ({ name, type: 'number' as const }))
+
 /** An import of areas, offices, actors or terms from a spreadsheet (section 9.6). */
 export const Imports: CollectionConfig = {
   slug: 'imports',
@@ -292,19 +297,13 @@ export const Imports: CollectionConfig = {
       name: 'preview',
       type: 'group',
       admin: { condition: (data) => counted(data?.preview), ...readOnly },
-      fields: ['create', 'update', 'skip', 'failed'].map((name) => ({
-        name,
-        type: 'number' as const,
-      })),
+      fields: [{ type: 'row', fields: countFields() }],
     },
     {
       name: 'result',
       type: 'group',
       admin: { condition: (data) => counted(data?.result), ...readOnly },
-      fields: ['create', 'update', 'skip', 'failed'].map((name) => ({
-        name,
-        type: 'number' as const,
-      })),
+      fields: [{ type: 'row', fields: countFields() }],
     },
     {
       name: 'errors',
@@ -326,7 +325,11 @@ export const Imports: CollectionConfig = {
 export const ImportMappings: CollectionConfig = {
   slug: 'import-mappings',
   labels: { singular: 'Saved mapping', plural: 'Saved mappings' },
-  admin: { group: ADMIN_GROUPS.imports, useAsTitle: 'name' },
+  admin: {
+    group: ADMIN_GROUPS.imports,
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'recordType', 'updatedAt'],
+  },
   access: {
     read: signedIn,
     create: can.editRecords,
@@ -334,12 +337,17 @@ export const ImportMappings: CollectionConfig = {
     delete: can.deleteRecords,
   },
   fields: [
-    { name: 'name', type: 'text', required: true },
     {
-      name: 'recordType',
-      type: 'select',
-      required: true,
-      options: IMPORT_TARGETS.map((value) => ({ label: value, value })),
+      type: 'row',
+      fields: [
+        { name: 'name', type: 'text', required: true },
+        {
+          name: 'recordType',
+          type: 'select',
+          required: true,
+          options: IMPORT_TARGETS.map((value) => ({ label: value, value })),
+        },
+      ],
     },
     {
       name: 'columns',

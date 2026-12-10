@@ -458,6 +458,9 @@ export interface Actor {
  */
 export interface Media {
   id: string;
+  /**
+   * What the image shows, for readers who cannot see it.
+   */
   alt: string;
   createdBy?: {
     relationTo: 'users';
@@ -572,6 +575,20 @@ export interface Claim {
   topic?: (string | null) | Topic;
   type?: (string | null) | ClaimType;
   tags?: string[] | null;
+  image?: (string | null) | Media;
+  imageCredit?: string | null;
+  /**
+   * The manifesto, speech or report the claim comes from.
+   */
+  source?: (string | null) | Document;
+  /**
+   * Shown as a link. The server never opens it.
+   */
+  sourceUrl?: string | null;
+  /**
+   * Where in the source, such as page 12.
+   */
+  sourceLocator?: string | null;
   /**
    * Where, such as a rally in Kisumu.
    */
@@ -588,18 +605,6 @@ export interface Claim {
    * The deadline in words, such as "End of term".
    */
   deadlineText?: string | null;
-  /**
-   * The manifesto, speech or report the claim comes from.
-   */
-  source?: (string | null) | Document;
-  /**
-   * Shown as a link. The server never opens it.
-   */
-  sourceUrl?: string | null;
-  /**
-   * Where in the source, such as page 12.
-   */
-  sourceLocator?: string | null;
   /**
    * Check the statement against the source, then set the verdict.
    */
@@ -622,8 +627,6 @@ export interface Claim {
      */
     verifiedBy?: (string | null) | User;
   };
-  image?: (string | null) | Media;
-  imageCredit?: string | null;
   /**
    * Made from the title when you save. Used in addresses, such as /en/ke/p/kibra-housing.
    */
@@ -1716,8 +1719,8 @@ export interface Partner {
   id: string;
   _order?: string | null;
   name: string;
-  logo?: (string | null) | Media;
   url: string;
+  logo?: (string | null) | Media;
   /**
    * Where they work with us. Empty for everywhere.
    */
@@ -1742,8 +1745,8 @@ export interface SisterTool {
   id: string;
   _order?: string | null;
   name: string;
-  description?: string | null;
   url: string;
+  description?: string | null;
   createdBy?: {
     relationTo: 'users';
     value: string | User;
@@ -2748,13 +2751,15 @@ export interface ClaimsSelect<T extends boolean = true> {
   topic?: T;
   type?: T;
   tags?: T;
+  image?: T;
+  imageCredit?: T;
+  source?: T;
+  sourceUrl?: T;
+  sourceLocator?: T;
   saidAt?: T;
   saidOn?: T;
   deadline?: T;
   deadlineText?: T;
-  source?: T;
-  sourceUrl?: T;
-  sourceLocator?: T;
   verification?:
     | T
     | {
@@ -2764,8 +2769,6 @@ export interface ClaimsSelect<T extends boolean = true> {
         reportUrl?: T;
         verifiedBy?: T;
       };
-  image?: T;
-  imageCredit?: T;
   slug?: T;
   country?: T;
   formerSlugs?: T;
@@ -3022,8 +3025,8 @@ export interface PagesSelect<T extends boolean = true> {
 export interface PartnersSelect<T extends boolean = true> {
   _order?: T;
   name?: T;
-  logo?: T;
   url?: T;
+  logo?: T;
   countries?: T;
   createdBy?: T;
   updatedBy?: T;
@@ -3038,8 +3041,8 @@ export interface PartnersSelect<T extends boolean = true> {
 export interface SisterToolsSelect<T extends boolean = true> {
   _order?: T;
   name?: T;
-  description?: T;
   url?: T;
+  description?: T;
   createdBy?: T;
   updatedBy?: T;
   updatedAt?: T;

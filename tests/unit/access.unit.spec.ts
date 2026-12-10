@@ -16,6 +16,7 @@ import {
   userCan,
 } from '@promisetracker/plugin-core'
 import type { Config, Field, Payload, PayloadRequest } from 'payload'
+import { flattenTopLevelFields } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
 const as = (...roles: Role[]) => ({
@@ -97,7 +98,8 @@ describe('the permission matrix in section 13.2', () => {
 
 describe('the users collection', () => {
   const field = (name: string) => {
-    const found = Users.fields.find((f) => 'name' in f && f.name === name)
+    // Rows hold fields without nesting their data, so look through them.
+    const found = flattenTopLevelFields(Users.fields).find((f) => 'name' in f && f.name === name)
     if (!found) throw new Error(`no field ${name}`)
     return found as Field & { access?: { update?: typeof signedIn; create?: typeof signedIn } }
   }

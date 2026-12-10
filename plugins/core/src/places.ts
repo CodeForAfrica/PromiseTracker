@@ -511,8 +511,13 @@ export const Offices: CollectionConfig = withTrash({
     afterDelete: [refreshPlaces],
   },
   fields: [
-    { name: 'name', type: 'text', localized: true, required: true },
-    { name: 'shortName', type: 'text', localized: true },
+    {
+      type: 'row',
+      fields: [
+        { name: 'name', type: 'text', localized: true, required: true },
+        { name: 'shortName', type: 'text', localized: true },
+      ],
+    },
     slugField,
     {
       name: 'areaType',
@@ -524,19 +529,24 @@ export const Offices: CollectionConfig = withTrash({
       },
     },
     {
-      name: 'holdersPerSeat',
-      type: 'number',
-      required: true,
-      defaultValue: 1,
-      min: 1,
-      admin: { description: 'More than one for seats with several members.' },
-    },
-    {
-      name: 'order',
-      type: 'number',
-      required: true,
-      defaultValue: 0,
-      admin: { description: 'Lower comes first. Put the highest office first.' },
+      type: 'row',
+      fields: [
+        {
+          name: 'holdersPerSeat',
+          type: 'number',
+          required: true,
+          defaultValue: 1,
+          min: 1,
+          admin: { description: 'More than one for seats with several members.' },
+        },
+        {
+          name: 'order',
+          type: 'number',
+          required: true,
+          defaultValue: 0,
+          admin: { description: 'Lower comes first. Put the highest office first.' },
+        },
+      ],
     },
     countryField,
     formerSlugsField,
