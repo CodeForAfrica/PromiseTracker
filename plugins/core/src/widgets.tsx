@@ -1,5 +1,5 @@
-import { Card } from '@payloadcms/ui'
 import type { Where, WidgetServerProps } from 'payload'
+import type { ReactNode } from 'react'
 
 import { userCan } from './access'
 import { EMPTY_SEARCH_DAYS, emptySearches } from './search'
@@ -13,8 +13,59 @@ import { AWAITING_VERIFICATION, whereToQuery } from './verificationQueue'
  */
 
 /**
+ * Payload's own widget card, as its collection-query widget draws it. Payload
+ * does not export the component, but its styles ship with the admin, so the
+ * same markup looks the same. `pt-widget` classes in custom.css add the rest.
+ */
+function WidgetCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="card widget-card pt-widget">
+      <div className="widget-card__header">
+        <h3 className="widget-card__title">{title}</h3>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** A count with what it counts, linking to the list behind it when there is one. */
+function Figure({
+  value,
+  label,
+  link,
+  attention = false,
+}: {
+  value: number
+  label: string
+  link?: { href: string; text: string }
+  attention?: boolean
+}) {
+  const className = `pt-widget__figure${attention ? ' pt-widget__figure--attention' : ''}`
+  const content = (
+    <>
+      <span className="pt-widget__value">{value}</span>
+      <span className="pt-widget__label">{label}</span>
+      {link ? <span className="pt-widget__action">{link.text}</span> : null}
+    </>
+  )
+  return link ? (
+    <a className={className} href={link.href}>
+      {content}
+    </a>
+  ) : (
+    <div className={className}>{content}</div>
+  )
+}
+
+const shortDate = new Intl.DateTimeFormat('en', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+/**
  * How many claims wait for verification, linking to the queue (section 5.1).
- * Built like Payload's own collections widget: a group heading over a card.
  * Shows nothing when no claim waits, so the dashboard holds only work to do.
  */
 export async function AwaitingVerification({ req }: WidgetServerProps) {
@@ -27,17 +78,15 @@ export async function AwaitingVerification({ req }: WidgetServerProps) {
   if (totalDocs === 0) return null
   // The same filter as the saved view, under the admin's configured route.
   const queue = `${req.payload.config.routes.admin}/collections/claims?${whereToQuery(AWAITING_VERIFICATION)}`
-  const title = `${totalDocs} ${totalDocs === 1 ? 'claim' : 'claims'} awaiting verification`
   return (
-    <div className="collections__group">
-      <h2 className="collections__label">Verification</h2>
-      <Card
-        id="card-awaiting-verification"
-        title={title}
-        href={queue}
-        buttonAriaLabel="Show the claims awaiting verification"
+    <WidgetCard title="Awaiting verification">
+      <Figure
+        value={totalDocs}
+        label={`${totalDocs === 1 ? 'claim waits' : 'claims wait'} for a reviewer`}
+        link={{ href: queue, text: 'Open the queue' }}
+        attention
       />
-    </div>
+    </WidgetCard>
   )
 }
 
@@ -56,24 +105,22 @@ export async function WaitingSubmissions({ req }: WidgetServerProps) {
   ])
   const queue = `${req.payload.config.routes.admin}/collections/${SUBMISSIONS}?${whereToQuery(WAITING_SUBMISSIONS)}`
   const n = waiting.totalDocs
-  const title =
-    n === 0 ? 'No submissions waiting' : `${n} ${n === 1 ? 'submission' : 'submissions'} waiting`
   const changed = accepted.totalDocs
   return (
-    <div className="collections__group">
-      <h2 className="collections__label">Submissions</h2>
-      <Card
-        id="card-waiting-submissions"
-        title={title}
-        href={queue}
-        buttonAriaLabel="Show the submissions waiting for a moderator"
-      />
-      <p style={{ marginTop: 'calc(var(--base) / 2)' }}>
-        {changed === 0
-          ? 'None has changed the record yet.'
-          : `${changed} ${changed === 1 ? 'has' : 'have'} changed the record.`}
-      </p>
-    </div>
+    <WidgetCard title="Submissions">
+      <div className="pt-widget__figures">
+        <Figure
+          value={n}
+          label={`${n === 1 ? 'submission waits' : 'submissions wait'} for a moderator`}
+          link={{ href: queue, text: 'Open the queue' }}
+          attention={n > 0}
+        />
+        <Figure
+          value={changed}
+          label={`${changed === 1 ? 'submission has' : 'submissions have'} changed the record`}
+        />
+      </div>
+    </WidgetCard>
   )
 }
 
@@ -82,8 +129,8 @@ const REVIEW_LIST = 5
 
 /**
  * The claims not reviewed for the longest time (section 8.4): never reviewed
- * first, then the oldest last-reviewed date. Built like Payload's own
- * collections widget. Shows nothing when there are no claims to list.
+ * first, then the oldest last-reviewed date. Shows nothing when there are no
+ * claims to list.
  */
 export async function LeastRecentlyReviewed({ req }: WidgetServerProps) {
   const find = (where: Where, sort: string, limit: number) =>
@@ -113,35 +160,25 @@ export async function LeastRecentlyReviewed({ req }: WidgetServerProps) {
   }[]
   if (claims.length === 0) return null
   const admin = req.payload.config.routes.admin
-  const when = (date?: string | null) =>
-    date
-      ? `last reviewed ${new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(date))}`
-      : 'never reviewed'
   return (
-    <div className="collections__group">
-      <h2 className="collections__label">Longest since review</h2>
-      {/* One card per row, full width, so a claim's title is not cut short. */}
-      <ul
-        style={{
-          display: 'grid',
-          gap: 'var(--spacer-2)',
-          listStyle: 'none',
-          margin: 0,
-          padding: 0,
-        }}
-      >
+    <WidgetCard title="Longest since review">
+      <ul className="widget-card__rows">
         {claims.map((claim) => (
-          <li key={claim.id}>
-            <Card
-              id={`card-review-${claim.id}`}
-              title={`${claim.title ?? 'Untitled'}, ${when(claim.lastReviewedAt)}`}
-              href={`${admin}/collections/claims/${claim.id}`}
-              buttonAriaLabel={`Open ${claim.title ?? 'the claim'}`}
-            />
+          <li className="widget-card__row" key={claim.id}>
+            <a className="widget-card__row-link" href={`${admin}/collections/claims/${claim.id}`}>
+              <span className="widget-card__row-main">
+                <span className="widget-card__row-title">{claim.title ?? 'Untitled'}</span>
+              </span>
+              <span className="widget-card__row-meta">
+                {claim.lastReviewedAt
+                  ? `Reviewed ${shortDate.format(new Date(claim.lastReviewedAt))}`
+                  : 'Never reviewed'}
+              </span>
+            </a>
           </li>
         ))}
       </ul>
-    </div>
+    </WidgetCard>
   )
 }
 
@@ -149,39 +186,31 @@ export async function LeastRecentlyReviewed({ req }: WidgetServerProps) {
  * Searches that found nothing in the last 30 days (sections 16.4 and 18). Only
  * editors and super-admins see any: the log holds what people typed.
  */
-const cell = { padding: '6px 8px', borderBottom: '1px solid var(--theme-elevation-100)' }
-
 export async function EmptySearches({ req, user }: WidgetServerProps) {
   const rows = await emptySearches(req.payload, user ?? null)
   return (
-    <div style={{ padding: 16 }}>
-      <h3 style={{ margin: '0 0 4px' }}>Searches that found nothing</h3>
-      <p style={{ margin: '0 0 12px', color: 'var(--theme-elevation-600)' }}>
+    <WidgetCard title="Searches that found nothing">
+      <p className="pt-widget__intro">
         The last {EMPTY_SEARCH_DAYS} days, most often first. A place here may be missing from the
         record, or spelt another way.
       </p>
       {rows.length === 0 ? (
-        <p style={{ margin: 0 }}>Every search found something.</p>
+        <p className="widget-card__empty">Every search found something.</p>
       ) : (
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th style={{ ...cell, textAlign: 'start' }}>Search</th>
-              <th style={{ ...cell, textAlign: 'end' }}>Times</th>
-              <th style={{ ...cell, textAlign: 'end' }}>Last</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.query}>
-                <td style={cell}>{row.query}</td>
-                <td style={{ ...cell, textAlign: 'end' }}>{row.times}</td>
-                <td style={{ ...cell, textAlign: 'end' }}>{row.last.slice(0, 10)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="widget-card__rows">
+          {rows.map((row) => (
+            <li className="widget-card__row pt-widget__row" key={row.query}>
+              <span className="widget-card__row-main">
+                <span className="widget-card__row-title">{row.query}</span>
+              </span>
+              <span className="widget-card__row-meta">
+                {row.times} {row.times === 1 ? 'time' : 'times'}, last{' '}
+                {shortDate.format(new Date(row.last))}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </WidgetCard>
   )
 }

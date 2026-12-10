@@ -120,12 +120,14 @@ export const corePlugin = definePromiseTrackerPlugin({
   widgets: [
     {
       slug: 'least-recently-reviewed',
+      label: 'Longest since review',
       Component: '@promisetracker/plugin-core/widgets#LeastRecentlyReviewed',
       minWidth: 'small',
       maxWidth: 'large',
     },
     {
       slug: 'awaiting-verification',
+      label: 'Awaiting verification',
       Component: '@promisetracker/plugin-core/widgets#AwaitingVerification',
       minWidth: 'small',
       maxWidth: 'medium',

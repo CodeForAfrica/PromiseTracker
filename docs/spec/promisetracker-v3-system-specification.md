@@ -268,6 +268,7 @@ A plugin is defined with Payload's `definePlugin`, with a slug and an order, and
 | Manifest entry | Purpose |
 |---|---|
 | `slug`, `version`, `order` | Identity and load order |
+| `label` | What the admin calls the plugin, such as its tab in Settings. The slug when absent |
 | `dependsOn` | Plugins that must be present |
 | `collections`, `globals` | Record types the plugin owns |
 | `extend` | Fields added to record types another plugin owns, section 4.5 |
