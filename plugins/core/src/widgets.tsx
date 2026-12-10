@@ -15,6 +15,7 @@ import { AWAITING_VERIFICATION, whereToQuery } from './verificationQueue'
 /**
  * How many claims wait for verification, linking to the queue (section 5.1).
  * Built like Payload's own collections widget: a group heading over a card.
+ * Shows nothing when no claim waits, so the dashboard holds only work to do.
  */
 export async function AwaitingVerification({ req }: WidgetServerProps) {
   const { totalDocs } = await req.payload.count({
@@ -23,12 +24,10 @@ export async function AwaitingVerification({ req }: WidgetServerProps) {
     overrideAccess: false,
     req,
   })
+  if (totalDocs === 0) return null
   // The same filter as the saved view, under the admin's configured route.
   const queue = `${req.payload.config.routes.admin}/collections/claims?${whereToQuery(AWAITING_VERIFICATION)}`
-  const title =
-    totalDocs === 0
-      ? 'No claims awaiting verification'
-      : `${totalDocs} ${totalDocs === 1 ? 'claim' : 'claims'} awaiting verification`
+  const title = `${totalDocs} ${totalDocs === 1 ? 'claim' : 'claims'} awaiting verification`
   return (
     <div className="collections__group">
       <h2 className="collections__label">Verification</h2>
@@ -84,7 +83,7 @@ const REVIEW_LIST = 5
 /**
  * The claims not reviewed for the longest time (section 8.4): never reviewed
  * first, then the oldest last-reviewed date. Built like Payload's own
- * collections widget.
+ * collections widget. Shows nothing when there are no claims to list.
  */
 export async function LeastRecentlyReviewed({ req }: WidgetServerProps) {
   const find = (where: Where, sort: string, limit: number) =>
@@ -112,6 +111,7 @@ export async function LeastRecentlyReviewed({ req }: WidgetServerProps) {
     title?: string | null
     lastReviewedAt?: string | null
   }[]
+  if (claims.length === 0) return null
   const admin = req.payload.config.routes.admin
   const when = (date?: string | null) =>
     date
@@ -120,31 +120,27 @@ export async function LeastRecentlyReviewed({ req }: WidgetServerProps) {
   return (
     <div className="collections__group">
       <h2 className="collections__label">Longest since review</h2>
-      {claims.length === 0 ? (
-        <p>No claims yet.</p>
-      ) : (
-        // One card per row, full width, so a claim's title is not cut short.
-        <ul
-          style={{
-            display: 'grid',
-            gap: 'var(--spacer-2)',
-            listStyle: 'none',
-            margin: 0,
-            padding: 0,
-          }}
-        >
-          {claims.map((claim) => (
-            <li key={claim.id}>
-              <Card
-                id={`card-review-${claim.id}`}
-                title={`${claim.title ?? 'Untitled'}, ${when(claim.lastReviewedAt)}`}
-                href={`${admin}/collections/claims/${claim.id}`}
-                buttonAriaLabel={`Open ${claim.title ?? 'the claim'}`}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
+      {/* One card per row, full width, so a claim's title is not cut short. */}
+      <ul
+        style={{
+          display: 'grid',
+          gap: 'var(--spacer-2)',
+          listStyle: 'none',
+          margin: 0,
+          padding: 0,
+        }}
+      >
+        {claims.map((claim) => (
+          <li key={claim.id}>
+            <Card
+              id={`card-review-${claim.id}`}
+              title={`${claim.title ?? 'Untitled'}, ${when(claim.lastReviewedAt)}`}
+              href={`${admin}/collections/claims/${claim.id}`}
+              buttonAriaLabel={`Open ${claim.title ?? 'the claim'}`}
+            />
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

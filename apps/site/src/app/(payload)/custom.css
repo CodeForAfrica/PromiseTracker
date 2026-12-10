@@ -1,0 +1,7 @@
+/*
+ * A dashboard widget with nothing to show renders nothing. Payload still wraps it in a padded
+ * slot, so drop the slot too, except while editing the dashboard, where it can be moved or removed.
+ */
+.modular-dashboard:not(.editing) .widget:has(.widget-content:empty) {
+  display: none;
+}
