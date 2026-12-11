@@ -31,21 +31,28 @@ export const settingsFields: Field[] = [
         "The workspace's short name, from its address in Check: checkmedia.org/{name}/all-items.",
     },
   },
-  encryptedSecretField({
-    name: 'apiKey',
-    label: 'API key',
-    admin: {
-      description: 'A key from the workspace’s settings, under API keys. Stored encrypted.',
-    },
-  }),
-  encryptedSecretField({
-    name: 'webhookSecret',
-    label: 'Webhook secret',
-    admin: {
-      description:
-        'Check sends this in the Authorization header of every webhook. Stored encrypted.',
-    },
-  }),
+  {
+    type: 'row',
+    fields: [
+      encryptedSecretField({
+        name: 'apiKey',
+        label: 'API key',
+        admin: {
+          description: 'A key from the workspace’s settings, under API keys. Stored encrypted.',
+          width: '50%',
+        },
+      }),
+      encryptedSecretField({
+        name: 'webhookSecret',
+        label: 'Webhook secret',
+        admin: {
+          description:
+            'Check sends this in the Authorization header of every webhook. Stored encrypted.',
+          width: '50%',
+        },
+      }),
+    ],
+  },
   {
     name: 'statuses',
     label: 'Statuses and verdicts',

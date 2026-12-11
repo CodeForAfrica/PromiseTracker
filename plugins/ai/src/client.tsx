@@ -11,7 +11,8 @@ import {
 } from '@payloadcms/ui'
 import type { QuoteMatch } from '@promisetracker/plugin-core/quote'
 import { findQuote } from '@promisetracker/plugin-core/quote'
-import { useCallback, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 
 /**
  * The admin's AI screens (section 9.5). Payload loads them by path, such as
@@ -65,44 +66,30 @@ const nameOf = (value: unknown): string => {
   return typeof name === 'string' ? name : ''
 }
 
-const box = {
-  border: 'var(--stroke-width-small, 1px) solid var(--color-border, var(--theme-elevation-150))',
-  borderRadius: 'var(--radius-medium, 4px)',
-  padding: 'var(--spacer-2-5, 16px)',
-  marginBottom: 'var(--spacer-2-5, 16px)',
-} as const
-
-const mark = {
-  background: 'var(--color-bg-warning-tertiary, var(--theme-warning-100))',
-  color: 'var(--color-text, inherit)',
-  borderRadius: 2,
-  padding: '0 2px',
-} as const
+/* The `pt-` classes are in the admin's custom.css. */
 
 function Quote({ match }: { match: QuoteMatch }) {
   return (
-    <blockquote style={{ margin: '8px 0', color: 'var(--theme-elevation-800)', lineHeight: 1.5 }}>
+    <blockquote className="pt-quote">
       {match.before}
-      <mark style={mark}>{match.quote}</mark>
+      <mark>{match.quote}</mark>
       {match.after}
     </blockquote>
   )
 }
 
-/** Native inputs, styled like Payload's own fields. */
-const input = {
-  display: 'block',
-  width: '100%',
-  marginTop: 4,
-  padding: '8px 12px',
-  font: 'inherit',
-  color: 'var(--color-text, inherit)',
-  background: 'var(--color-bg, transparent)',
-  border: 'var(--stroke-width-small, 1px) solid var(--color-border, #d4d4d4)',
-  borderRadius: 'var(--style-radius-s, 4px)',
-} as const
-
-const link = { textDecoration: 'underline', color: 'inherit' } as const
+/** A native input with a label, styled like Payload's own fields. */
+function Labelled({ label, children }: { label: string; children: (id: string) => ReactNode }) {
+  const id = useId()
+  return (
+    <div className="pt-input-field">
+      <label className="pt-input-field__label" htmlFor={id}>
+        {label}
+      </label>
+      {children(id)}
+    </div>
+  )
+}
 
 const DECISION_LABEL = { pending: 'Waiting', accepted: 'Accepted', rejected: 'Rejected' } as const
 
@@ -184,44 +171,46 @@ function CandidateCard({
 
   const claimId = idOf(candidate.claim)
   return (
-    <article style={box} data-candidate={candidate.id}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-        <h4 style={{ margin: 0 }}>{candidate.title}</h4>
-        <span style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-          {DECISION_LABEL[decision]}
-          {typeof candidate.confidence === 'number'
-            ? ` · ${Math.round(candidate.confidence * 100)}% sure`
-            : ''}
+    <article className="pt-candidate" data-candidate={candidate.id}>
+      <header className="pt-candidate__header">
+        <h4 className="pt-candidate__title">{candidate.title}</h4>
+        <span className="pt-candidate__status">
+          <span className={`pt-pill pt-pill--${decision}`}>{DECISION_LABEL[decision]}</span>
+          {typeof candidate.confidence === 'number' ? (
+            <span className="pt-candidate__meta">
+              {Math.round(candidate.confidence * 100)}% sure
+            </span>
+          ) : null}
         </span>
       </header>
-      <p style={{ margin: '8px 0' }}>{candidate.summary}</p>
+      {candidate.summary ? <p className="pt-candidate__summary">{candidate.summary}</p> : null}
       {candidate.topic ? (
-        <p style={{ margin: '0 0 8px', fontSize: 13 }}>Suggested topic: {candidate.topic}</p>
+        <p className="pt-candidate__meta">Suggested topic: {candidate.topic}</p>
       ) : null}
       {quotes.map((quote) => {
         const match = source ? findQuote(source.text, quote) : null
         return match ? (
           <Quote key={quote} match={match} />
         ) : (
-          <blockquote key={quote} style={{ margin: '8px 0' }}>
-            <mark style={mark}>{quote}</mark>
+          <blockquote key={quote} className="pt-quote">
+            <mark>{quote}</mark>
           </blockquote>
         )
       })}
       {decision === 'rejected' && candidate.reason ? (
-        <p style={{ fontSize: 13 }}>Why: {candidate.reason}</p>
+        <p className="pt-candidate__meta">Why: {candidate.reason}</p>
       ) : null}
       {decision === 'accepted' && claimId ? (
-        <p style={{ fontSize: 13 }}>
-          <a href={`${config.routes.admin}/collections/claims/${claimId}`} style={link}>
+        <p className="pt-candidate__meta">
+          <a className="pt-link" href={`${config.routes.admin}/collections/claims/${claimId}`}>
             Open the claim
           </a>
         </p>
       ) : null}
       {canReview && decision === 'pending' ? (
-        <div style={{ marginTop: 12 }}>
+        <div className="pt-candidate__review">
           {mode !== 'view' ? null : (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="pt-candidate__actions">
               <Button size="medium" onClick={() => acceptNow(false)} disabled={busy}>
                 Accept
               </Button>
@@ -234,58 +223,80 @@ function CandidateCard({
             </div>
           )}
           {mode !== 'view' && source && source.actors.length !== 1 ? (
-            <label style={{ display: 'block', margin: '8px 0' }}>
-              Actor{' '}
-              <select value={actor} onChange={(e) => setActor(e.target.value)} style={input}>
-                <option value="">Choose…</option>
-                {source.actors.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Labelled label="Actor">
+              {(id) => (
+                <select
+                  id={id}
+                  className="pt-input"
+                  value={actor}
+                  onChange={(e) => setActor(e.target.value)}
+                >
+                  <option value="">Choose…</option>
+                  {source.actors.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Labelled>
           ) : null}
           {mode === 'edit' ? (
-            <div style={{ display: 'grid', gap: 8 }}>
-              <label>
-                Title
-                <input value={title} onChange={(e) => setTitle(e.target.value)} style={input} />
-              </label>
-              <label>
-                Summary
-                <textarea
-                  value={summary}
-                  onChange={(e) => setSummary(e.target.value)}
-                  style={input}
-                />
-              </label>
-              <label>
-                Statement, the exact words
-                <select
-                  value={statement}
-                  onChange={(e) => setStatement(e.target.value)}
-                  style={input}
-                >
-                  {quotes.map((q) => (
-                    <option key={q} value={q}>
-                      {q}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Topic{' '}
-                <select value={topic} onChange={(e) => setTopic(e.target.value)} style={input}>
-                  <option value="">None</option>
-                  {topics.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div style={{ display: 'flex', gap: 8 }}>
+            <div className="pt-candidate__form">
+              <Labelled label="Title">
+                {(id) => (
+                  <input
+                    id={id}
+                    className="pt-input"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                )}
+              </Labelled>
+              <Labelled label="Summary">
+                {(id) => (
+                  <textarea
+                    id={id}
+                    className="pt-input"
+                    value={summary}
+                    onChange={(e) => setSummary(e.target.value)}
+                  />
+                )}
+              </Labelled>
+              <Labelled label="Statement, the exact words">
+                {(id) => (
+                  <select
+                    id={id}
+                    className="pt-input"
+                    value={statement}
+                    onChange={(e) => setStatement(e.target.value)}
+                  >
+                    {quotes.map((q) => (
+                      <option key={q} value={q}>
+                        {q}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Labelled>
+              <Labelled label="Topic">
+                {(id) => (
+                  <select
+                    id={id}
+                    className="pt-input"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                  >
+                    <option value="">None</option>
+                    {topics.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Labelled>
+              <div className="pt-candidate__actions">
                 <Button
                   size="medium"
                   onClick={() => acceptNow(true)}
@@ -300,17 +311,19 @@ function CandidateCard({
             </div>
           ) : null}
           {mode === 'reject' ? (
-            <div style={{ display: 'grid', gap: 8 }}>
-              <label>
-                Why is it rejected?
-                <textarea
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  placeholder="Not a commitment, a duplicate of another claim, …"
-                  style={input}
-                />
-              </label>
-              <div style={{ display: 'flex', gap: 8 }}>
+            <div className="pt-candidate__form">
+              <Labelled label="Why is it rejected?">
+                {(id) => (
+                  <textarea
+                    id={id}
+                    className="pt-input"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="Not a commitment, a duplicate of another claim, …"
+                  />
+                )}
+              </Labelled>
+              <div className="pt-candidate__actions">
                 <Button
                   size="medium"
                   onClick={() => post('reject', { reason })}
@@ -390,14 +403,14 @@ export function CandidateReview() {
 
   if (!id) return null
   if (error) return <Banner type="danger">{error}</Banner>
-  if (!extraction) return <p>Reading the extraction…</p>
+  if (!extraction) return <p className="pt-candidates__intro">Reading the extraction…</p>
   const candidates = extraction.candidates ?? []
   const canReview = hasRole(user, REVIEWERS)
   const pending = candidates.filter((c) => (c.decision ?? 'pending') === 'pending').length
   return (
-    <div className="field-type" style={{ marginBottom: 32 }}>
+    <div className="field-type pt-candidates">
       <FieldLabel label="Candidates" />
-      <p style={{ marginTop: 0 }}>
+      <p className="pt-candidates__intro">
         {candidates.length === 0
           ? extraction.status === 'running'
             ? 'AI is still reading the document.'
@@ -453,8 +466,8 @@ export function FindClaims() {
   return (
     <div className="field-type">
       <FieldLabel label="Claims found by AI" />
-      <p style={{ marginTop: 0 }}>
-        <a href={list} style={link}>
+      <p className="pt-candidates__intro">
+        <a className="pt-link" href={list}>
           See this document’s extractions
         </a>
       </p>

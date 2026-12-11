@@ -98,30 +98,35 @@ export const Users: CollectionConfig = {
   fields: [
     { name: 'name', type: 'text' },
     {
-      name: 'roles',
-      type: 'select',
-      hasMany: true,
-      required: true,
-      defaultValue: ['viewer'],
-      options: ROLES.map((role) => ({ label: role, value: role })),
-      // Only a super-admin hands out roles. Without this a user could promote themselves.
-      // Payload loads the user from the database on every request, so a change
-      // of roles takes effect on that user's next request, not at their next sign-in.
-      access: { create: can.manageUsers, update: can.manageUsers },
-    },
-    {
-      name: 'countries',
-      type: 'text',
-      hasMany: true,
-      admin: {
-        description:
-          'Two-letter country codes this user works on, such as ke. Not enforced in version 1.',
-      },
-      validate: (value: unknown) =>
-        !Array.isArray(value) || value.every((code) => COUNTRY_CODE.test(String(code)))
-          ? true
-          : 'Use two-letter country codes in lower case, such as ke.',
-      access: { create: can.manageUsers, update: can.manageUsers },
+      type: 'row',
+      fields: [
+        {
+          name: 'roles',
+          type: 'select',
+          hasMany: true,
+          required: true,
+          defaultValue: ['viewer'],
+          options: ROLES.map((role) => ({ label: role, value: role })),
+          // Only a super-admin hands out roles. Without this a user could promote themselves.
+          // Payload loads the user from the database on every request, so a change
+          // of roles takes effect on that user's next request, not at their next sign-in.
+          access: { create: can.manageUsers, update: can.manageUsers },
+        },
+        {
+          name: 'countries',
+          type: 'text',
+          hasMany: true,
+          admin: {
+            description:
+              'Two-letter country codes this user works on, such as ke. Not enforced in version 1.',
+          },
+          validate: (value: unknown) =>
+            !Array.isArray(value) || value.every((code) => COUNTRY_CODE.test(String(code)))
+              ? true
+              : 'Use two-letter country codes in lower case, such as ke.',
+          access: { create: can.manageUsers, update: can.manageUsers },
+        },
+      ],
     },
   ],
 }

@@ -8,6 +8,7 @@ import {
   whereToQuery,
 } from '@promisetracker/plugin-core'
 import type { Config, Field } from 'payload'
+import { flattenTopLevelFields } from 'payload'
 import { describe, expect, it } from 'vitest'
 
 /** Built-in verification (sections 4.5, 5.1 and 7.5). */
@@ -33,7 +34,10 @@ describe('verification', () => {
     const config = { collections: [Claims] } as unknown as Config
     const taken = applyManifest(config, checker, true)
     const claims = taken.collections?.find((c) => c.slug === 'claims')
-    const group = claims?.fields.find((f) => 'name' in f && f.name === 'verification')
+    // The claim's tabs hold fields without nesting their data, so look through them.
+    const group = flattenTopLevelFields(claims?.fields ?? []).find(
+      (f) => 'name' in f && f.name === 'verification',
+    )
     const inside = (fields: readonly Field[]): Field[] =>
       fields.flatMap((f) => ('name' in f ? [f] : 'fields' in f ? inside(f.fields) : []))
     const fields = group && 'fields' in group ? inside(group.fields) : []

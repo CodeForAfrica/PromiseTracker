@@ -7,6 +7,7 @@ import type {
   GlobalConfig,
   PayloadRequest,
   Plugin,
+  Tab,
 } from 'payload'
 // The only import of Payload's experimental plugin API (section 4.8, rule 6).
 // A change between Payload betas touches this file alone.
@@ -34,6 +35,8 @@ export interface PluginRoute {
 /** What a plugin declares (section 4.3). */
 export interface PluginManifest {
   slug: string
+  /** What the admin calls the plugin, such as the tab of its settings. The slug when absent. */
+  label?: string
   version: string
   /** Load order. A plugin loads after every plugin it depends on. */
   order: number
@@ -415,21 +418,30 @@ function disableWorkflow(slug: string, workflow: WorkflowConfig): WorkflowConfig
 
 function addSettings(globals: readonly GlobalConfig[], manifest: PluginManifest, enabled: boolean) {
   if (!manifest.settings?.length) return [...globals]
+  // The tab names the plugin, so the group that holds its data needs no heading of its own.
   const group: Field = {
     name: manifest.slug,
     type: 'group',
+    label: false,
     fields: [...manifest.settings],
+  }
+  // One tab per plugin, unnamed so each plugin's settings stay where they are stored.
+  const tab: Tab = {
+    label: manifest.label ?? manifest.slug,
+    fields: [group],
     // A disabled plugin's settings stay editable. They can be filled in before
     // it is switched on, and a setting that stops start-up, such as Check's
     // status mapping, can be fixed with the plugin off.
-    admin: enabled
+    ...(enabled
       ? {}
       : {
-          // A function, so the generated types, which keep plain descriptions,
-          // stay the same whichever plugins are switched on.
-          description: () =>
-            `Not in use. Add "${manifest.slug}" to PT_PLUGINS to switch it on. These can be filled in first.`,
-        },
+          admin: {
+            // A function, so the generated types, which keep plain descriptions,
+            // stay the same whichever plugins are switched on.
+            description: () =>
+              `Not in use. Add "${manifest.slug}" to PT_PLUGINS to switch it on. These can be filled in first.`,
+          },
+        }),
   }
   const existing = globals.find((g) => g.slug === SETTINGS_GLOBAL)
   if (!existing) {
@@ -457,12 +469,17 @@ function addSettings(globals: readonly GlobalConfig[], manifest: PluginManifest,
             },
           ],
         },
-        fields: [group],
+        fields: [{ type: 'tabs', tabs: [tab] }],
       } satisfies GlobalConfig,
     ]
   }
   return globals.map((g) =>
-    g.slug === SETTINGS_GLOBAL ? { ...g, fields: [...g.fields, group] } : g,
+    g.slug === SETTINGS_GLOBAL
+      ? {
+          ...g,
+          fields: g.fields.map((f) => (f.type === 'tabs' ? { ...f, tabs: [...f.tabs, tab] } : f)),
+        }
+      : g,
   )
 }
 

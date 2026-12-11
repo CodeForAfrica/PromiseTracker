@@ -449,10 +449,20 @@ export const NewsletterSignups: CollectionConfig = {
     delete: can.manageUsers,
   },
   fields: [
-    { name: 'email', type: 'email', required: true, unique: true },
-    { name: 'locale', type: 'text', required: true },
-    { name: 'confirmed', type: 'checkbox', defaultValue: false, index: true },
-    { name: 'confirmedAt', type: 'date' },
+    {
+      type: 'row',
+      fields: [
+        { name: 'email', type: 'email', required: true, unique: true },
+        { name: 'locale', type: 'text', required: true },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        { name: 'confirmed', type: 'checkbox', defaultValue: false, index: true },
+        { name: 'confirmedAt', type: 'date' },
+      ],
+    },
     { name: 'tokenHash', type: 'text', index: true, hidden: true },
     { name: 'tokenExpires', type: 'date', hidden: true },
   ],

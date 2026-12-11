@@ -40,7 +40,11 @@ import { submitForVerificationTask } from './verification'
 
 export const Media: CollectionConfig = {
   slug: 'media',
-  admin: { group: ADMIN_GROUPS.library },
+  admin: {
+    group: ADMIN_GROUPS.library,
+    useAsTitle: 'filename',
+    defaultColumns: ['filename', 'alt', 'updatedAt'],
+  },
   access: {
     // Media is public: actor photos and article images. Source documents are
     // a separate record type and are not.
@@ -49,7 +53,15 @@ export const Media: CollectionConfig = {
     update: can.editRecords,
     delete: can.deleteRecords,
   },
-  fields: [{ name: 'alt', type: 'text', required: true }],
+  fields: [
+    {
+      name: 'alt',
+      label: 'Alt text',
+      type: 'text',
+      required: true,
+      admin: { description: 'What the image shows, for readers who cannot see it.' },
+    },
+  ],
   upload: true,
 }
 
@@ -108,12 +120,14 @@ export const corePlugin = definePromiseTrackerPlugin({
   widgets: [
     {
       slug: 'least-recently-reviewed',
+      label: 'Longest since review',
       Component: '@promisetracker/plugin-core/widgets#LeastRecentlyReviewed',
       minWidth: 'small',
       maxWidth: 'large',
     },
     {
       slug: 'awaiting-verification',
+      label: 'Awaiting verification',
       Component: '@promisetracker/plugin-core/widgets#AwaitingVerification',
       minWidth: 'small',
       maxWidth: 'medium',

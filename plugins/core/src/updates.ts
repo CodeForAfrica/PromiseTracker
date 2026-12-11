@@ -871,14 +871,24 @@ export const RatingReviews: CollectionConfig = {
   fields: [
     { name: 'claim', type: 'relationship', relationTo: 'claims', required: true, index: true },
     {
-      name: 'outcome',
-      type: 'select',
-      required: true,
-      options: REVIEW_OUTCOMES.map((value) => ({ label: value, value })),
+      type: 'row',
+      fields: [
+        {
+          name: 'outcome',
+          type: 'select',
+          required: true,
+          options: REVIEW_OUTCOMES.map((value) => ({ label: value, value })),
+        },
+        { name: 'rating', type: 'text' },
+      ],
     },
-    { name: 'rating', type: 'text' },
-    { name: 'reviewer', type: 'relationship', relationTo: 'users' },
-    { name: 'date', type: 'date', required: true, index: true },
+    {
+      type: 'row',
+      fields: [
+        { name: 'reviewer', type: 'relationship', relationTo: 'users' },
+        { name: 'date', type: 'date', required: true, index: true },
+      ],
+    },
   ],
 }
 

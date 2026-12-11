@@ -23,6 +23,7 @@ import {
 import { Claims, corePlugin } from '@promisetracker/plugin-core'
 import { sitePlugin } from '@promisetracker/plugin-site'
 import type { Config, Field, Payload } from 'payload'
+import { flattenTopLevelFields } from 'payload'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { recordedCheck, recording } from '../check-api'
@@ -92,7 +93,10 @@ describe('the check adapter', () => {
       const claims = config.collections?.find((c) => c.slug === 'claims')
       const inside = (fields: readonly Field[]): Field[] =>
         fields.flatMap((f) => ('name' in f ? [f] : 'fields' in f ? inside(f.fields) : []))
-      const group = claims?.fields.find((f) => 'name' in f && f.name === 'verification')
+      // The claim's tabs hold fields without nesting their data, so look through them.
+      const group = flattenTopLevelFields(claims?.fields ?? []).find(
+        (f) => 'name' in f && f.name === 'verification',
+      )
       const fields = group && 'fields' in group ? inside(group.fields) : []
       const verdict = fields.find((f) => 'name' in f && f.name === 'verdict') as
         | { access?: { update?: (args: never) => boolean } }

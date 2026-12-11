@@ -1,6 +1,6 @@
 'use client'
 
-import { FieldDescription, TextInput, useField, useLocale } from '@payloadcms/ui'
+import { FieldDescription, TextInput, useField, useLocale, useRowLabel } from '@payloadcms/ui'
 import type { StringKey } from '@promisetracker/contract'
 import { STRING_KEYS } from '@promisetracker/contract'
 import type { JSONFieldClientProps } from 'payload'
@@ -56,4 +56,10 @@ export function InterfaceText({ path, readOnly }: JSONFieldClientProps) {
       ))}
     </div>
   )
+}
+
+/** Names a link row by its text, such as "Methodology", so a list of links reads at a glance. */
+export function LinkRowLabel() {
+  const { data, rowNumber } = useRowLabel<{ label?: string; url?: string }>()
+  return <span>{data?.label || data?.url || `Link ${(rowNumber ?? 0) + 1}`}</span>
 }

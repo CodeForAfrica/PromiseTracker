@@ -172,29 +172,10 @@ export function SourceQuote() {
   return (
     <div className="field-type">
       {label}
-      <blockquote
-        style={{
-          margin: 0,
-          padding: 'var(--spacer-2) var(--spacer-2-5)',
-          background: 'var(--color-bg-secondary)',
-          border: 'var(--stroke-width-small) solid var(--color-border)',
-          borderRadius: 'var(--radius-medium)',
-          color: 'var(--color-text-secondary)',
-          fontSize: 'var(--text-body-medium-font-size)',
-          lineHeight: 'var(--text-body-medium-line-height)',
-        }}
-      >
+      {/* Styled in the admin's custom.css, like the quotes on the AI review screen. */}
+      <blockquote className="pt-quote">
         {state.match.before}
-        <mark
-          style={{
-            background: 'var(--color-bg-warning-tertiary)',
-            color: 'var(--color-text)',
-            borderRadius: 'var(--radius-small)',
-            padding: '0 2px',
-          }}
-        >
-          {state.match.quote}
-        </mark>
+        <mark>{state.match.quote}</mark>
         {state.match.after}
       </blockquote>
       <FieldDescription path="verification.quote" description={`From ${state.title}.`} />
@@ -370,5 +351,23 @@ export function RatingPicker({ path, field, readOnly }: TextFieldClientProps) {
         {description ? <FieldDescription path={path} description={description} /> : null}
       </div>
     </div>
+  )
+}
+
+/**
+ * PromiseTracker's wordmark on the sign-in page, in place of Payload's. The
+ * public site serves the image. Its text is dark, so the admin's dark theme
+ * inverts it (custom.css).
+ */
+export function AdminLogo() {
+  return (
+    // biome-ignore lint/performance/noImgElement: plugin-core does not depend on Next.js, and this small image shows only on the sign-in page
+    <img
+      className="pt-admin-logo"
+      src="/images/promisetracker-logo.png"
+      alt="PromiseTracker"
+      width={285}
+      height={38}
+    />
   )
 }

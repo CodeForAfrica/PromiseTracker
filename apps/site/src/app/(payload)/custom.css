@@ -5,3 +5,271 @@
 .modular-dashboard:not(.editing) .widget:has(.widget-content:empty) {
   display: none;
 }
+
+/*
+ * PromiseTracker's dashboard widgets draw Payload's widget card (plugins/core/src/widgets.tsx).
+ * These add what Payload's card has no style for: a large count that links to its list.
+ */
+.pt-widget__intro {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-medium-font-size);
+  line-height: var(--text-body-medium-line-height);
+}
+
+.pt-widget__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--spacer-2);
+}
+
+.pt-widget__figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-1);
+  padding: var(--spacer-2) var(--spacer-2-5);
+  border: var(--stroke-width-small) solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background: var(--color-bg-secondary);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.pt-widget__figure:hover {
+  background: var(--color-bg-secondary-hover);
+  text-decoration: none;
+}
+
+a.pt-widget__figure:focus-visible {
+  outline: var(--stroke-width-small) solid var(--accessibility-focus-color);
+  outline-offset: 2px;
+}
+
+.pt-widget__figure--attention {
+  border-color: var(--color-border-warning);
+  background: var(--color-bg-warning-tertiary);
+}
+
+a.pt-widget__figure--attention:hover {
+  background: var(--color-bg-warning-tertiary-hover);
+}
+
+.pt-widget__value {
+  font-size: var(--text-heading-2xl-font-size);
+  font-weight: var(--text-heading-2xl-font-weight);
+  line-height: var(--text-heading-2xl-line-height);
+  letter-spacing: var(--text-heading-2xl-letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-widget__label {
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-medium-font-size);
+  line-height: var(--text-body-medium-line-height);
+}
+
+.pt-widget__action {
+  margin-top: var(--spacer-1);
+  color: var(--color-text-brand);
+  font-size: var(--text-body-medium-bold-font-size);
+  font-weight: var(--text-body-medium-bold-font-weight);
+  line-height: var(--text-body-medium-bold-line-height);
+}
+
+.pt-widget__action::after {
+  content: " →";
+}
+
+/* A row like Payload's linked widget rows, for a list that links nowhere. */
+.pt-widget__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacer-2);
+  min-height: var(--widget-card-row-height);
+  padding: var(--spacer-1) calc(var(--spacer-1) * 1.5);
+  border: var(--stroke-width-small) solid var(--color-border);
+  border-radius: var(--radius-small, 3px);
+}
+
+/*
+ * The PromiseTracker wordmark is dark text on a white box. Blending drops the box on either theme,
+ * and the dark theme inverts the text, keeping its red and blue.
+ */
+.pt-admin-logo {
+  mix-blend-mode: multiply;
+}
+
+html[data-theme="dark"] .pt-admin-logo {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
+}
+
+/*
+ * The AI review screen (plugins/ai/src/client.tsx): one card per candidate claim, with its quotes
+ * highlighted in the document's text.
+ */
+.pt-candidates {
+  margin-bottom: var(--spacer-5);
+}
+
+.pt-candidates__intro {
+  margin: 0 0 var(--spacer-2-5);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-medium-font-size);
+  line-height: var(--text-body-medium-line-height);
+}
+
+.pt-candidate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-1-5, 12px);
+  margin-bottom: var(--spacer-2-5);
+  padding: var(--spacer-2-5);
+  border: var(--stroke-width-small) solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-bg);
+}
+
+.pt-candidate__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacer-2);
+}
+
+.pt-candidate__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-heading-small-font-size);
+  font-weight: var(--text-heading-small-font-weight);
+  line-height: var(--text-heading-small-line-height);
+}
+
+.pt-candidate__status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacer-1);
+  white-space: nowrap;
+}
+
+.pt-candidate__summary {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-body-medium-paragraph-font-size, var(--text-body-medium-font-size));
+  line-height: var(--text-body-medium-paragraph-line-height, var(--text-body-medium-line-height));
+}
+
+.pt-candidate__meta {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-small-font-size);
+  line-height: var(--text-body-small-line-height);
+}
+
+.pt-candidate__review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-2);
+  margin-top: var(--spacer-1);
+  padding-top: var(--spacer-2);
+  border-top: var(--stroke-width-small) solid var(--color-border);
+}
+
+.pt-candidate__form {
+  display: grid;
+  gap: var(--spacer-2);
+}
+
+.pt-candidate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacer-1);
+}
+
+.pt-candidate__actions .btn {
+  margin: 0;
+}
+
+.pt-pill {
+  padding: 0 var(--spacer-1);
+  border-radius: var(--radius-medium);
+  background: var(--color-bg-tertiary);
+  color: var(--color-text);
+  font-size: var(--text-body-small-font-size);
+  line-height: var(--text-body-medium-line-height);
+}
+
+.pt-pill--pending {
+  background: var(--color-bg-warning);
+  color: var(--color-text-onwarning);
+}
+
+.pt-pill--accepted {
+  background: var(--color-bg-success);
+  color: var(--color-text-onsuccess);
+}
+
+/* A quote in its context, the matched words highlighted. */
+.pt-quote {
+  margin: 0;
+  padding: var(--spacer-1-5, 12px) var(--spacer-2);
+  border-inline-start: 3px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-medium-font-size);
+  line-height: var(--text-body-medium-paragraph-line-height, 1.5);
+}
+
+.pt-quote mark {
+  padding: 0 2px;
+  border-radius: var(--radius-small);
+  background: var(--color-bg-warning-tertiary);
+  color: var(--color-text);
+}
+
+.pt-link {
+  color: var(--color-text-brand);
+  text-decoration: underline;
+}
+
+/* Native inputs on the review screen, drawn like Payload's text fields. */
+.pt-input-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-1);
+}
+
+.pt-input-field__label {
+  color: var(--color-text);
+  font-size: var(--text-body-medium-bold-font-size);
+  font-weight: var(--text-body-medium-bold-font-weight);
+  line-height: var(--text-body-medium-bold-line-height);
+}
+
+.pt-input {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--spacer-1) calc(var(--spacer-1) * 1.5);
+  border: var(--stroke-width-small) solid var(--color-border-control, var(--color-border));
+  border-radius: var(--radius-medium);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+
+textarea.pt-input {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.pt-input:hover {
+  border-color: var(--color-border-control-strong, var(--color-border-strong));
+}
+
+.pt-input:focus-visible {
+  outline: var(--stroke-width-small) solid var(--accessibility-focus-color);
+  outline-offset: 0;
+}

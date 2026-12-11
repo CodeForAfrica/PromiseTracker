@@ -649,120 +649,139 @@ export const Claims: CollectionConfig = withPublishing(
     },
     fields: editorsOnly([
       {
-        name: 'title',
-        type: 'text',
-        localized: true,
-        required: true,
-        admin: { description: 'The headline, such as "Build 200,000 homes a year".' },
-      },
-      {
-        name: 'statement',
-        type: 'textarea',
-        admin: {
-          description: 'The exact words, in the language they were said. Never translated.',
-        },
-      },
-      { name: 'summary', type: 'textarea', localized: true },
-      {
-        type: 'row',
-        fields: [
+        type: 'tabs',
+        // Unnamed tabs: they arrange the form and store nothing.
+        tabs: [
           {
-            name: 'actor',
-            type: 'relationship',
-            relationTo: 'actors',
-            required: true,
-            index: true,
-          },
-          { name: 'coActors', type: 'relationship', relationTo: 'actors', hasMany: true },
-        ],
-      },
-      {
-        type: 'row',
-        fields: [
-          {
-            name: 'term',
-            type: 'relationship',
-            relationTo: 'terms',
-            filterOptions: ({ siblingData }) => {
-              const actor = idOf((siblingData as { actor?: unknown }).actor)
-              return actor ? { actor: { equals: actor } } : true
-            },
-          },
-          {
-            name: 'area',
-            type: 'relationship',
-            relationTo: 'areas',
-            admin: { description: 'Only when narrower than the actor’s seat.' },
-          },
-        ],
-      },
-      {
-        type: 'row',
-        fields: [
-          { name: 'topic', type: 'relationship', relationTo: 'topics', index: true },
-          { name: 'type', type: 'relationship', relationTo: 'claim-types', index: true },
-        ],
-      },
-      { name: 'tags', type: 'text', hasMany: true },
-      {
-        type: 'row',
-        fields: [
-          {
-            name: 'saidAt',
-            type: 'text',
-            admin: { description: 'Where, such as a rally in Kisumu.' },
-          },
-          partialDate('saidOn', 'When it was said.'),
-        ],
-      },
-      {
-        type: 'row',
-        fields: [
-          partialDate('deadline', 'When it is due.'),
-          {
-            name: 'deadlineText',
-            type: 'text',
-            localized: true,
-            admin: { description: 'The deadline in words, such as "End of term".' },
-          },
-        ],
-      },
-      {
-        name: 'source',
-        label: 'Source document',
-        type: 'relationship',
-        relationTo: 'documents',
-        index: true,
-        admin: { description: 'The manifesto, speech or report the claim comes from.' },
-      },
-      {
-        type: 'row',
-        fields: [
-          {
-            name: 'sourceUrl',
-            type: 'text',
-            admin: { description: 'Shown as a link. The server never opens it.' },
-            validate: (value: unknown) =>
-              value === null ||
-              value === undefined ||
-              value === '' ||
-              (typeof value === 'string' && /^https?:\/\/\S+$/.test(value))
-                ? true
-                : 'Give a full web address, starting with https://.',
+            label: 'Claim',
+            fields: [
+              {
+                name: 'title',
+                type: 'text',
+                localized: true,
+                required: true,
+                admin: { description: 'The headline, such as "Build 200,000 homes a year".' },
+              },
+              {
+                name: 'statement',
+                type: 'textarea',
+                admin: {
+                  description: 'The exact words, in the language they were said. Never translated.',
+                },
+              },
+              { name: 'summary', type: 'textarea', localized: true },
+              {
+                type: 'row',
+                fields: [
+                  {
+                    name: 'actor',
+                    type: 'relationship',
+                    relationTo: 'actors',
+                    required: true,
+                    index: true,
+                  },
+                  { name: 'coActors', type: 'relationship', relationTo: 'actors', hasMany: true },
+                ],
+              },
+              {
+                type: 'row',
+                fields: [
+                  {
+                    name: 'term',
+                    type: 'relationship',
+                    relationTo: 'terms',
+                    filterOptions: ({ siblingData }) => {
+                      const actor = idOf((siblingData as { actor?: unknown }).actor)
+                      return actor ? { actor: { equals: actor } } : true
+                    },
+                  },
+                  {
+                    name: 'area',
+                    type: 'relationship',
+                    relationTo: 'areas',
+                    admin: { description: 'Only when narrower than the actor’s seat.' },
+                  },
+                ],
+              },
+              {
+                type: 'row',
+                fields: [
+                  { name: 'topic', type: 'relationship', relationTo: 'topics', index: true },
+                  { name: 'type', type: 'relationship', relationTo: 'claim-types', index: true },
+                ],
+              },
+              { name: 'tags', type: 'text', hasMany: true },
+              {
+                type: 'row',
+                fields: [
+                  { name: 'image', type: 'upload', relationTo: 'media' },
+                  { name: 'imageCredit', type: 'text' },
+                ],
+              },
+            ],
           },
           {
-            name: 'sourceLocator',
-            type: 'text',
-            admin: { description: 'Where in the source, such as page 12.' },
+            label: 'Source and dates',
+            fields: [
+              {
+                name: 'source',
+                label: 'Source document',
+                type: 'relationship',
+                relationTo: 'documents',
+                index: true,
+                admin: { description: 'The manifesto, speech or report the claim comes from.' },
+              },
+              {
+                type: 'row',
+                fields: [
+                  {
+                    name: 'sourceUrl',
+                    type: 'text',
+                    admin: { description: 'Shown as a link. The server never opens it.' },
+                    validate: (value: unknown) =>
+                      value === null ||
+                      value === undefined ||
+                      value === '' ||
+                      (typeof value === 'string' && /^https?:\/\/\S+$/.test(value))
+                        ? true
+                        : 'Give a full web address, starting with https://.',
+                  },
+                  {
+                    name: 'sourceLocator',
+                    type: 'text',
+                    admin: { description: 'Where in the source, such as page 12.' },
+                  },
+                ],
+              },
+              {
+                type: 'row',
+                fields: [
+                  {
+                    name: 'saidAt',
+                    type: 'text',
+                    admin: { description: 'Where, such as a rally in Kisumu.' },
+                  },
+                  partialDate('saidOn', 'When it was said.'),
+                ],
+              },
+              {
+                type: 'row',
+                fields: [
+                  partialDate('deadline', 'When it is due.'),
+                  {
+                    name: 'deadlineText',
+                    type: 'text',
+                    localized: true,
+                    admin: { description: 'The deadline in words, such as "End of term".' },
+                  },
+                ],
+              },
+            ],
           },
-        ],
-      },
-      verificationField,
-      {
-        type: 'row',
-        fields: [
-          { name: 'image', type: 'upload', relationTo: 'media' },
-          { name: 'imageCredit', type: 'text' },
+          {
+            label: 'Verification',
+            fields: [verificationField],
+          },
         ],
       },
       {
