@@ -7,47 +7,47 @@ settings:
 catalogs:
   default:
     '@ai-sdk/anthropic':
-      specifier: 4.0.102
-      version: 4.0.102
+      specifier: 4.0.119
+      version: 4.0.119
     '@ai-sdk/cerebras':
-      specifier: 3.0.90
-      version: 3.0.90
+      specifier: 3.0.104
+      version: 3.0.104
     '@ai-sdk/cohere':
-      specifier: 4.0.81
-      version: 4.0.81
+      specifier: 4.0.95
+      version: 4.0.95
     '@ai-sdk/deepinfra':
-      specifier: 3.0.90
-      version: 3.0.90
+      specifier: 3.0.105
+      version: 3.0.105
     '@ai-sdk/deepseek':
-      specifier: 3.0.84
-      version: 3.0.84
+      specifier: 3.0.97
+      version: 3.0.97
     '@ai-sdk/fireworks':
-      specifier: 3.0.93
-      version: 3.0.93
+      specifier: 3.0.107
+      version: 3.0.107
     '@ai-sdk/google':
-      specifier: 4.0.117
-      version: 4.0.117
+      specifier: 4.0.137
+      version: 4.0.137
     '@ai-sdk/groq':
-      specifier: 4.0.81
-      version: 4.0.81
+      specifier: 4.0.94
+      version: 4.0.94
     '@ai-sdk/mistral':
-      specifier: 4.0.84
-      version: 4.0.84
+      specifier: 4.0.98
+      version: 4.0.98
     '@ai-sdk/openai':
-      specifier: 4.0.114
-      version: 4.0.114
+      specifier: 4.0.133
+      version: 4.0.133
     '@ai-sdk/openai-compatible':
-      specifier: 3.0.90
-      version: 3.0.90
+      specifier: 3.0.103
+      version: 3.0.103
     '@ai-sdk/perplexity':
-      specifier: 5.0.31
-      version: 5.0.31
+      specifier: 5.0.45
+      version: 5.0.45
     '@ai-sdk/togetherai':
-      specifier: 3.0.91
-      version: 3.0.91
+      specifier: 3.0.106
+      version: 3.0.106
     '@ai-sdk/xai':
-      specifier: 5.0.43
-      version: 5.0.43
+      specifier: 5.0.60
+      version: 5.0.60
     '@aws-sdk/client-s3':
       specifier: 3.1169.0
       version: 3.1169.0
@@ -112,8 +112,8 @@ catalogs:
       specifier: 5.1.1
       version: 5.1.1
     ai:
-      specifier: 7.0.169
-      version: 7.0.169
+      specifier: 7.1.4
+      version: 7.1.4
     csv-parse:
       specifier: 7.0.3
       version: 7.0.3
@@ -232,7 +232,7 @@ importers:
         version: 5.1.1(vitest@5.1.0)
       ai:
         specifier: 'catalog:'
-        version: 7.0.169(zod@4.6.7)
+        version: 7.1.4(zod@4.6.7)
       lefthook:
         specifier: 'catalog:'
         version: 2.2.2
@@ -454,46 +454,46 @@ importers:
     dependencies:
       '@ai-sdk/anthropic':
         specifier: 'catalog:'
-        version: 4.0.102(zod@4.6.7)
+        version: 4.0.119(zod@4.6.7)
       '@ai-sdk/cerebras':
         specifier: 'catalog:'
-        version: 3.0.90(zod@4.6.7)
+        version: 3.0.104(zod@4.6.7)
       '@ai-sdk/cohere':
         specifier: 'catalog:'
-        version: 4.0.81(zod@4.6.7)
+        version: 4.0.95(zod@4.6.7)
       '@ai-sdk/deepinfra':
         specifier: 'catalog:'
-        version: 3.0.90(zod@4.6.7)
+        version: 3.0.105(zod@4.6.7)
       '@ai-sdk/deepseek':
         specifier: 'catalog:'
-        version: 3.0.84(zod@4.6.7)
+        version: 3.0.97(zod@4.6.7)
       '@ai-sdk/fireworks':
         specifier: 'catalog:'
-        version: 3.0.93(zod@4.6.7)
+        version: 3.0.107(zod@4.6.7)
       '@ai-sdk/google':
         specifier: 'catalog:'
-        version: 4.0.117(zod@4.6.7)
+        version: 4.0.137(zod@4.6.7)
       '@ai-sdk/groq':
         specifier: 'catalog:'
-        version: 4.0.81(zod@4.6.7)
+        version: 4.0.94(zod@4.6.7)
       '@ai-sdk/mistral':
         specifier: 'catalog:'
-        version: 4.0.84(zod@4.6.7)
+        version: 4.0.98(zod@4.6.7)
       '@ai-sdk/openai':
         specifier: 'catalog:'
-        version: 4.0.114(zod@4.6.7)
+        version: 4.0.133(zod@4.6.7)
       '@ai-sdk/openai-compatible':
         specifier: 'catalog:'
-        version: 3.0.90(zod@4.6.7)
+        version: 3.0.103(zod@4.6.7)
       '@ai-sdk/perplexity':
         specifier: 'catalog:'
-        version: 5.0.31(zod@4.6.7)
+        version: 5.0.45(zod@4.6.7)
       '@ai-sdk/togetherai':
         specifier: 'catalog:'
-        version: 3.0.91(zod@4.6.7)
+        version: 3.0.106(zod@4.6.7)
       '@ai-sdk/xai':
         specifier: 'catalog:'
-        version: 5.0.43(zod@4.6.7)
+        version: 5.0.60(zod@4.6.7)
       '@promisetracker/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
@@ -502,7 +502,7 @@ importers:
         version: link:../core
       ai:
         specifier: 'catalog:'
-        version: 7.0.169(zod@4.6.7)
+        version: 7.1.4(zod@4.6.7)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -625,62 +625,62 @@ importers:
 
 packages:
 
-  '@ai-sdk/anthropic@4.0.102':
-    resolution: {integrity: sha512-uD7FjOP+f0/S5G38O1Qoi9SMKgHtcKXCLIqsQ5XIxZ8j9MCBRqUc0Rbyt6FZNqiu6r+M+whfunu4CvquE1hO2Q==}
+  '@ai-sdk/anthropic@4.0.119':
+    resolution: {integrity: sha512-OsaXgzMyWbIjmzmy0eKi/gtkjyfRx7HWCKkNYTPOGe8SBnSzvQm+xPGW5FrA4Un8zr0jn1sAWikJj57AXT4Itg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/cerebras@3.0.90':
-    resolution: {integrity: sha512-4a0TFkEppCE9AM9H09Qvndm2l54o9zVqjYvyVRGjM6nf3P9uVyolQg73Hf+fYXYTZOLXo0jFHfQRjNuKNJQCFw==}
+  '@ai-sdk/cerebras@3.0.104':
+    resolution: {integrity: sha512-uPPq03fOwPTWRO/BgU7xYQHjxu1jaMGQD9EGy3wsVJ5zEf1jAnUOv8Jg9c0j1sJm2WiVNixdIXwZNHwTzOkAWQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/cohere@4.0.81':
-    resolution: {integrity: sha512-4KKFrJ7lHQfUKAn9XHPw+TOG5C3KmliYf3VGBGriqZVSnd+KB0zw/G1LwtdIiXV/3l6nkwU77TJ8SZLvd5Y+hQ==}
+  '@ai-sdk/cohere@4.0.95':
+    resolution: {integrity: sha512-UO7jKpYmORyFZULhxUiUqlZYWoSt+xHrf/F+u5mgs1m1COVi6wjj3/mjD/wLeoCKKd5ymf0z5Yl2Stp5nmXjAA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/deepinfra@3.0.90':
-    resolution: {integrity: sha512-3kN1ZOx9DIB2oshIX6P4ZBzeUJB5W8OHsbHbbskknjRNnMn00aJEM1tffJP9/fGGb7yUoeJag+E3LSqZCYUPgw==}
+  '@ai-sdk/deepinfra@3.0.105':
+    resolution: {integrity: sha512-Ai1bOOV0z+FwSh0aZe4ShTOhd41ONNzQSK0Sb+H8RAXSqzoZeElnR5D3asceOUC1Di9OXsSIChzx2UT1vBbIzQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/deepseek@3.0.84':
-    resolution: {integrity: sha512-GJQq6zIPm7qItopUrtj1WU0XwJg3ervTiksE3/FrvAO9tRNn4yIFyBFbyzwFL2giy+z2Q+ZsXUTzhR7tSSCuzg==}
+  '@ai-sdk/deepseek@3.0.97':
+    resolution: {integrity: sha512-xT0Kum2D4Bhv2dyZiMwfC35XO0wQBTao/jpBYKp8k5UcuMarXy3/lZiH39LcdbkEqJVOB/1Y2gLMmTWLQeCF6g==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/fireworks@3.0.93':
-    resolution: {integrity: sha512-9yrj+TZ4KjpvGJqUBsCJjMfX1etqzNCwTHqjyIRpf88KMBMpNLTRzPI+bv6V8H6HZwRVfVFHe3yzpMvftKdVWw==}
+  '@ai-sdk/fireworks@3.0.107':
+    resolution: {integrity: sha512-fNsg2CCek0bGRnppXwU4DouOh0QHSJEiPfSxNF/cQn+OTbPF8253forX7++1FaCA21Z6RS8Eyg8CtyeVC/3OhA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/gateway@4.0.142':
-    resolution: {integrity: sha512-X5UpG2dMLT29OkHLOEknZ0/4/iEyPTuVEiNypiUc3ltuNz2k9ixssgBc/XcV4PylpBpz3RAdGQB4qDmVbUMX8A==}
+  '@ai-sdk/gateway@4.0.166':
+    resolution: {integrity: sha512-lZ3TjNFGISZNg3EkoV9N3AhL/zFu9nhu0Q+sivjY6HXsFxE6z0tm8nyicr02l20F0WGQDe0w7Dn/UA9Fhl2TrQ==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/google@4.0.117':
-    resolution: {integrity: sha512-Pi6WRjB3PnRdzPtyI/qjCYdXLD8nBLQ9gjZgKBTZcGcnOkDAaBkiQSUQ1SW5Q01D94zkWVEOwmgbL/vyK65Lyw==}
+  '@ai-sdk/google@4.0.137':
+    resolution: {integrity: sha512-zLowIm5C9pn6M4q3GAe2a4Et2rALQ1JG+r15yRgMqH6fUuNR2c3kjLzNQ2A9FPNGynjOUJUkGKGELLeqGY05rw==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/groq@4.0.81':
-    resolution: {integrity: sha512-tcHV0RCTk2Hyf/F+e8TsdDGACvDwt0yclTaaMbiB060XRrYSGSWRyEB3mqcbNG+tKsRd/WZ0sv2aun3f3qIRkw==}
+  '@ai-sdk/groq@4.0.94':
+    resolution: {integrity: sha512-BwzJh2BBq3d+nECvur7u8cFflx/qKaFMvVWzrzG4rMbD32VDoFfrwTu1Tqc/CC3TbEVis8GbpiR13sU2W0jspA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/mistral@4.0.84':
-    resolution: {integrity: sha512-g+MbLqaHeg5MO1UuSGFsDNUGMTXaMB2CCKSPAh3MX5MHx+WU4ucMkL+7ZbPNOryLAJGf7NDl2YucoXNto/tEAQ==}
+  '@ai-sdk/mistral@4.0.98':
+    resolution: {integrity: sha512-LAKdP2T99wffk1G4Y2IipDhx4MLynlgmS9+MZ/nypxLkU6VLkSAz82ukKEwiYQZF6EEqegwVVJkPdebB4CHnSQ==}
     engines: {node: '>=22'}
     peerDependencies:
       livekit-client: ^2.23.0
@@ -689,42 +689,42 @@ packages:
       livekit-client:
         optional: true
 
-  '@ai-sdk/openai-compatible@3.0.90':
-    resolution: {integrity: sha512-XIPiZ483cAnELGJ4xjYIqqnQWE/qRmL5YWx+1fFrVbA2yg1ioJAvv2Qs26bg21XwaxT3GSGIviBejKFqeZR/JQ==}
+  '@ai-sdk/openai-compatible@3.0.103':
+    resolution: {integrity: sha512-/BR79/TFwhvGH3CGVvlWBCuaTpGvXZ54XzTX/Uojvod8OVqUiC00nQTFrA8uTTenDs3zbeJNwDmo9eKofZwZ6A==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/openai@4.0.114':
-    resolution: {integrity: sha512-HceWOUPej4zSYvjZhICQVoQWzwXP3SyJY8GN/P0a+dqJaUMdn3NQMEW6KyhbS+/ltAgR6MauW9KgDx8NDbFe3g==}
+  '@ai-sdk/openai@4.0.133':
+    resolution: {integrity: sha512-6WSeyM5spF0W2cIFq6e5Yl0mVWxPBYvIxeLdDqPwiWNHaUEYZ5MGiHacNTNcNXpLxX1OybNfbd5Mo72je/17rw==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/perplexity@5.0.31':
-    resolution: {integrity: sha512-+28jp9zlsaSnDcc5VqIiYU8Wis9EgvLZ62OhCrRbtg5iWrc2mLlIfZP2gitF2TcgjTEyDnt1tkCTy4N1dghWGA==}
+  '@ai-sdk/perplexity@5.0.45':
+    resolution: {integrity: sha512-l0SjMBXVZoUHvkbrkq7DmuUG2LoFXTgNyICtO5PyhBBG/PHjxn/NqdhMScRbaeYI5OiSYSQDAUK4HMQv+t5RvA==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/provider-utils@5.0.79':
-    resolution: {integrity: sha512-IYu6MT0NDE3JFWBWEJWAXjhskHTSj6NfRp9FuEAOcyS2Jrj3qBePu7OEoXVmoCWT3pYPgrF4DBKzjjjOMRyw9Q==}
+  '@ai-sdk/provider-utils@5.0.91':
+    resolution: {integrity: sha512-gNjTUeXwwvVjZuHLl8jYBmrimK8Z8ah7ZoLkZmvDlHXImUEvMfMKT3S2rQRG1jBPxXXRYFygmC5X1cNoeUnSTg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/provider@4.0.37':
-    resolution: {integrity: sha512-4uPgZ3qiX/JaQFr0dQoibUzHImZit9u05ro2BxGUnJwU4fV28BOAbKUa2OjQvqtM1tMac3bTKkaXdyzGovQXqg==}
+  '@ai-sdk/provider@4.0.40':
+    resolution: {integrity: sha512-NtOF+ZFG6L1LIADoPAWy3yKMJgUOMlnB26eF/Qo9G5rMT6QkorqjJ03jX+i0t0Qm8fpC6ZkL7cInn92r6cmngA==}
     engines: {node: '>=22'}
 
-  '@ai-sdk/togetherai@3.0.91':
-    resolution: {integrity: sha512-TDGxlueUsFE61qYq+by+3m4I8a67eNxup2vyQvQZ1jQPxfSXELwHnz+AdDFsXfMXEpY0hLovOEq08cTIBnu3dg==}
+  '@ai-sdk/togetherai@3.0.106':
+    resolution: {integrity: sha512-XijnqntwoXSImeKwYVl0+T0UQ8Pg89Wit3HcbKomRFV2P54CyekCGCw3+F3hLJYFX2MA7kqgr5HsSkYs/DxCkg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
-  '@ai-sdk/xai@5.0.43':
-    resolution: {integrity: sha512-trSGvh7ZdtMXQ9dTHRxG0BDy5stgptJB6/EOJQFTe6r+v+SQdmHqttPRaGTrHBWTqA+ip0BNopZoEmaRFYDdVA==}
+  '@ai-sdk/xai@5.0.60':
+    resolution: {integrity: sha512-/caZ6BpFBSRTYGy17tckog0TbBiqcBwutscw9QLJLRR4igIhea5JNLjD5dOTFrSOs/ftyaYQeVxAlQSjxs/GCg==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -2859,8 +2859,8 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  ai@7.0.169:
-    resolution: {integrity: sha512-p2GHNRXnIP7EE5/pV8pq2RrFDtXrSMSAZB6/CQHYXCaFXrKqspzDyXn89wSg5bv61V3KukjQQtguSOVkN5KI9w==}
+  ai@7.1.4:
+    resolution: {integrity: sha512-4mxqX35u/jj9aldNSWFdNw0a4b1GV6MHrsfKwOWSFiZYtgs7em8n4aFJjx9hnKF1TeDB/U1Teo1RF4iqctM5Xw==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -4596,112 +4596,111 @@ packages:
 
 snapshots:
 
-  '@ai-sdk/anthropic@4.0.102(zod@4.6.7)':
+  '@ai-sdk/anthropic@4.0.119(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/cerebras@3.0.90(zod@4.6.7)':
+  '@ai-sdk/cerebras@3.0.104(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/openai-compatible': 3.0.90(zod@4.6.7)
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/openai-compatible': 3.0.103(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/cohere@4.0.81(zod@4.6.7)':
+  '@ai-sdk/cohere@4.0.95(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/deepinfra@3.0.90(zod@4.6.7)':
+  '@ai-sdk/deepinfra@3.0.105(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/openai-compatible': 3.0.90(zod@4.6.7)
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/openai-compatible': 3.0.103(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/deepseek@3.0.84(zod@4.6.7)':
+  '@ai-sdk/deepseek@3.0.97(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/fireworks@3.0.93(zod@4.6.7)':
+  '@ai-sdk/fireworks@3.0.107(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/openai-compatible': 3.0.90(zod@4.6.7)
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/openai-compatible': 3.0.103(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/gateway@4.0.142(zod@4.6.7)':
+  '@ai-sdk/gateway@4.0.166(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
-  '@ai-sdk/google@4.0.117(zod@4.6.7)':
+  '@ai-sdk/google@4.0.137(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/groq@4.0.81(zod@4.6.7)':
+  '@ai-sdk/groq@4.0.94(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/mistral@4.0.84(zod@4.6.7)':
+  '@ai-sdk/mistral@4.0.98(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/openai-compatible@3.0.90(zod@4.6.7)':
+  '@ai-sdk/openai-compatible@3.0.103(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/openai@4.0.114(zod@4.6.7)':
+  '@ai-sdk/openai@4.0.133(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/perplexity@5.0.31(zod@4.6.7)':
+  '@ai-sdk/perplexity@5.0.45(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/provider-utils@5.0.79(zod@4.6.7)':
+  '@ai-sdk/provider-utils@5.0.91(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
+      '@ai-sdk/provider': 4.0.40
       '@standard-schema/spec': 1.1.0
       '@workflow/serde': 4.1.0
       eventsource-parser: 3.1.1
-      undici: 7.30.1
       zod: 4.6.7
 
-  '@ai-sdk/provider@4.0.37':
+  '@ai-sdk/provider@4.0.40':
     dependencies:
       json-schema: 0.4.0
 
-  '@ai-sdk/togetherai@3.0.91(zod@4.6.7)':
+  '@ai-sdk/togetherai@3.0.106(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/openai-compatible': 3.0.90(zod@4.6.7)
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/openai-compatible': 3.0.103(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
-  '@ai-sdk/xai@5.0.43(zod@4.6.7)':
+  '@ai-sdk/xai@5.0.60(zod@4.6.7)':
     dependencies:
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
   '@alloc/quick-lru@5.3.0': {}
@@ -6734,11 +6733,11 @@ snapshots:
 
   acorn@8.16.0: {}
 
-  ai@7.0.169(zod@4.6.7):
+  ai@7.1.4(zod@4.6.7):
     dependencies:
-      '@ai-sdk/gateway': 4.0.142(zod@4.6.7)
-      '@ai-sdk/provider': 4.0.37
-      '@ai-sdk/provider-utils': 5.0.79(zod@4.6.7)
+      '@ai-sdk/gateway': 4.0.166(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.91(zod@4.6.7)
       zod: 4.6.7
 
   anymatch@3.1.3:
