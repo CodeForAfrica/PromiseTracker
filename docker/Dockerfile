@@ -3,7 +3,7 @@
 #   docker run codeforafrica/promisetracker-v3          # web (default)
 #   docker run codeforafrica/promisetracker-v3 worker   # background jobs
 
-FROM node:24.22.3-alpine AS base
+FROM node:24.24.0-alpine AS base
 # Corepack installs the pnpm version named in package.json's packageManager.
 RUN apk add --no-cache libc6-compat && corepack enable
 ENV NEXT_TELEMETRY_DISABLED=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -28,7 +28,7 @@ FROM deps AS builder
 COPY . .
 RUN pnpm --filter @promisetracker/site build
 
-FROM node:24.22.3-alpine AS runner
+FROM node:24.24.0-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
